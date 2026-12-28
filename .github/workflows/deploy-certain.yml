@@ -1,0 +1,279 @@
+# Build the Certain image, publish it to GHCR, and roll it out on the VPS.
+# Existing publish.yml still owns multi-arch release images; this workflow
+# only produces the linux/amd64 tags the VPS compose stack pulls.
+
+name: Deploy Certain
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'LICENSE'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-certain
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: lab-03/certain
+  HEALTH_URL: https://certain.saddev.tech/up
+
+jobs:
+  require-main:
+    name: Require main
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail unless this run is on main
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          if [[ "${REF}" != "refs/heads/main" ]]; then
+            echo "Deploy Certain only builds, publishes :latest, and deploys from main." >&2
+            echo "Refusing ${REF}." >&2
+            exit 1
+          fi
+          echo "Ref ${REF} is allowed."
+
+  build-and-push:
+    name: Build and push image
+    needs: require-main
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      short_sha: ${{ steps.tags.outputs.short_sha }}
+      image: ${{ steps.tags.outputs.image }}
+
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@4d04d5d9486b7bd6fa91e7baf45bbb4f8b9deedd # v4.0.0
+
+      - name: Log in to GHCR
+        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4.1.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute image tags
+        id: tags
+        run: |
+          set -euo pipefail
+          short_sha="${GITHUB_SHA::7}"
+          image="${REGISTRY}/${IMAGE_NAME}:sha-${short_sha}"
+          echo "short_sha=${short_sha}" >> "$GITHUB_OUTPUT"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and push
+        uses: docker/build-push-action@bcafcacb16a39f128d818304e6c9c0c18556b85f # v7.1.0
+        with:
+          context: .
+          file: ./Dockerfile
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: |
+            BUILD_COMMIT_SHA=${{ github.sha }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+            ${{ steps.tags.outputs.image }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to VPS
+    needs: build-and-push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Deploy over SSH
+        id: deploy
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          CERTAIN_IMAGE: ${{ needs.build-and-push.outputs.image }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          missing=()
+          [[ -n "${VPS_HOST}" ]] || missing+=(VPS_HOST)
+          [[ -n "${VPS_USER}" ]] || missing+=(VPS_USER)
+          [[ -n "${VPS_SSH_KEY}" ]] || missing+=(VPS_SSH_KEY)
+          [[ -n "${VPS_KNOWN_HOSTS}" ]] || missing+=(VPS_KNOWN_HOSTS)
+          if (( ${#missing[@]} > 0 )); then
+            echo "VPS deploy secrets are not configured yet (missing: ${missing[*]})."
+            echo "Skipping SSH deploy. The image was still published to GHCR."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if [[ ! "${CERTAIN_IMAGE}" =~ ^ghcr\.io/lab-03/certain:sha-[0-9a-f]{7}$ ]]; then
+            echo "Refusing to deploy unexpected image tag: ${CERTAIN_IMAGE}" >&2
+            exit 1
+          fi
+
+          port="${VPS_SSH_PORT:-22}"
+          KEY_FILE="${RUNNER_TEMP}/vps_ssh_key"
+          KNOWN_HOSTS_FILE="${RUNNER_TEMP}/vps_known_hosts"
+          trap 'rm -f "$KEY_FILE" "$KNOWN_HOSTS_FILE"' EXIT
+
+          umask 077
+          printf '%s\n' "${VPS_SSH_KEY}" > "${KEY_FILE}"
+          chmod 600 "${KEY_FILE}"
+          printf '%s\n' "${VPS_KNOWN_HOSTS}" > "${KNOWN_HOSTS_FILE}"
+          chmod 600 "${KNOWN_HOSTS_FILE}"
+
+          ssh_opts=(
+            -i "${KEY_FILE}"
+            -p "${port}"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="${KNOWN_HOSTS_FILE}"
+          )
+
+          ssh "${ssh_opts[@]}" "${VPS_USER}@${VPS_HOST}" bash -s -- "${CERTAIN_IMAGE}" <<'REMOTE'
+          set -euo pipefail
+          CERTAIN_IMAGE="$1"
+          cd /opt/apps/certain
+
+          if [[ -f .env ]]; then
+            if grep -q '^CERTAIN_IMAGE=' .env; then
+              sed -i "s|^CERTAIN_IMAGE=.*|CERTAIN_IMAGE=${CERTAIN_IMAGE}|" .env
+            else
+              printf '\nCERTAIN_IMAGE=%s\n' "${CERTAIN_IMAGE}" >> .env
+            fi
+          fi
+
+          export CERTAIN_IMAGE
+          docker pull "${CERTAIN_IMAGE}"
+
+          compose_images="$(docker compose config --images)"
+          if ! grep -Fxq "${CERTAIN_IMAGE}" <<< "${compose_images}"; then
+            echo "Compose is not pinned to ${CERTAIN_IMAGE}." >&2
+            echo "Resolved Compose images:" >&2
+            printf '%s\n' "${compose_images}" >&2
+            exit 1
+          fi
+
+          docker compose pull
+          docker compose up -d
+          REMOTE
+
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Check application health
+        if: steps.deploy.outputs.configured == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Rails boots and runs db:prepare on container start, so poll /up.
+          for attempt in {1..24}; do
+            if curl --fail --silent --show-error --max-time 15 "${HEALTH_URL}" > /dev/null; then
+              echo "Certain is healthy at ${HEALTH_URL}."
+              exit 0
+            fi
+
+            echo "Health check attempt ${attempt}/24 failed; retrying in 10 seconds."
+            sleep 10
+          done
+
+          echo "Certain did not become healthy at ${HEALTH_URL}." >&2
+          exit 1
+
+      - name: Verify the web service is running the new image
+        if: steps.deploy.outputs.configured == 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          CERTAIN_IMAGE: ${{ needs.build-and-push.outputs.image }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          port="${VPS_SSH_PORT:-22}"
+          KEY_FILE="${RUNNER_TEMP}/vps_ssh_key"
+          KNOWN_HOSTS_FILE="${RUNNER_TEMP}/vps_known_hosts"
+          trap 'rm -f "$KEY_FILE" "$KNOWN_HOSTS_FILE"' EXIT
+
+          umask 077
+          printf '%s\n' "${VPS_SSH_KEY}" > "${KEY_FILE}"
+          chmod 600 "${KEY_FILE}"
+          printf '%s\n' "${VPS_KNOWN_HOSTS}" > "${KNOWN_HOSTS_FILE}"
+          chmod 600 "${KNOWN_HOSTS_FILE}"
+
+          ssh_opts=(
+            -i "${KEY_FILE}"
+            -p "${port}"
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="${KNOWN_HOSTS_FILE}"
+          )
+
+          ssh "${ssh_opts[@]}" "${VPS_USER}@${VPS_HOST}" bash -s -- "${CERTAIN_IMAGE}" <<'REMOTE'
+          set -euo pipefail
+          CERTAIN_IMAGE="$1"
+          cd /opt/apps/certain
+
+          mapfile -t container_ids < <(docker compose ps -q web)
+          if (( ${#container_ids[@]} != 1 )) || [[ -z "${container_ids[0]}" ]]; then
+            echo "Expected exactly one running Compose container for service web." >&2
+            docker compose ps web >&2 || true
+            exit 1
+          fi
+          container_id="${container_ids[0]}"
+
+          running="$(docker inspect "${container_id}" --format '{{.State.Running}}')"
+          if [[ "${running}" != "true" ]]; then
+            echo "Compose service web container ${container_id} is not running." >&2
+            exit 1
+          fi
+
+          docker pull "${CERTAIN_IMAGE}"
+          expected_id="$(docker image inspect "${CERTAIN_IMAGE}" --format '{{.Id}}')"
+          actual_id="$(docker inspect "${container_id}" --format '{{.Image}}')"
+          actual_image="$(docker inspect "${container_id}" --format '{{.Config.Image}}')"
+
+          echo "web container=${container_id}"
+          echo "web Config.Image=${actual_image}"
+          echo "web Image=${actual_id}"
+          echo "expected ${CERTAIN_IMAGE} Id=${expected_id}"
+
+          if [[ "${actual_id}" != "${expected_id}" ]]; then
+            echo "Compose service web is not running ${CERTAIN_IMAGE}." >&2
+            exit 1
+          fi
+
+          echo "Compose service web is running ${CERTAIN_IMAGE}."
+          REMOTE
