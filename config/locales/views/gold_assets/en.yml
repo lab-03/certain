@@ -34,6 +34,10 @@ en:
       purchase_price_per_pound_hint: Egyptian gold pounds are quoted per coin, not per gram.
       workmanship_fees: Workmanship fees (EGP)
       purchase_date: Purchase date
+      zakat_exempt: Exempt from Zakat
+      zakat_exempt_hint: Mark personal-use jewelry as exempt. Bullion, coins, and investment gold stay zakatable by default.
+      hawl_start_date: Hawl start date
+      hawl_start_date_hint: Leave blank to use the purchase date. Override this when you want to track a custom Hawl anniversary.
       auto_update: Update value from Egyptian market prices
       manual_resale_price: Manual resale price (dealer buys)
       manual_market_buy_price: Manual market buy price (dealer sells)
@@ -93,3 +97,15 @@ en:
         price_unavailable: Price unavailable
         edit_account_details: Edit account details
         manual_source: Manual prices
+        zakat_title: Zakat
+        zakat_exempt: Exempt
+        zakat_zakatable: Zakatable
+        zakat_pure_grams: Pure 24K equivalent
+        zakat_hawl: Hawl status
+        zakat_share: This holding's Zakat share
+        zakat_share_exempt: Not zakatable
+        zakat_family_nisab: Family Nisab
+        zakat_nisab_met: Combined gold meets 85g Nisab
+        zakat_nisab_not_met: Combined gold is below 85g Nisab
+        zakat_hawl_note: Zakat is due once total zakatable gold reaches Nisab (85g pure 24K) and a full lunar year (Hawl, 354 days) has passed.
+        zakat_open_calculator: Open Gold Zakat Calculator

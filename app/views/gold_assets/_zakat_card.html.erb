@@ -1,0 +1,50 @@
+<%# locals: (account:, gold_asset:) %>
+<% calculator = Gold::ZakatCalculator.new(family: account.family) %>
+<% holding = calculator.holding_for(account) %>
+
+<%= render DS::Card.new do %>
+  <div class="flex items-start justify-between gap-3 mb-3">
+    <h3 class="text-sm font-medium text-primary"><%= t("gold_assets.tabs.overview.zakat_title") %></h3>
+    <%= render DS::Pill.new(
+          label: gold_asset.zakat_exempt? ? t("gold_assets.tabs.overview.zakat_exempt") : t("gold_assets.tabs.overview.zakat_zakatable"),
+          tone: gold_asset.zakat_exempt? ? :neutral : :success,
+          marker: false
+        ) %>
+  </div>
+
+  <dl class="space-y-2">
+    <%= render DS::DetailRow.new(
+          label: t("gold_assets.tabs.overview.zakat_pure_grams"),
+          value: format_gold_grams(gold_asset.pure_24k_grams)
+        ) %>
+    <%= render DS::DetailRow.new(
+          label: t("gold_assets.tabs.overview.zakat_hawl"),
+          value: holding ? gold_hawl_status(holding) : t("gold_zakats.show.unavailable")
+        ) %>
+    <%= render DS::DetailRow.new(
+          label: t("gold_assets.tabs.overview.zakat_share"),
+          value: gold_asset.zakat_exempt? ? t("gold_assets.tabs.overview.zakat_share_exempt") : format_gold_egp(holding&.share_of_zakat),
+          value_class: "privacy-sensitive"
+        ) %>
+    <%= render DS::DetailRow.new(
+          label: t("gold_assets.tabs.overview.zakat_family_nisab"),
+          value: calculator.nisab_met? ? t("gold_assets.tabs.overview.zakat_nisab_met") : t("gold_assets.tabs.overview.zakat_nisab_not_met")
+        ) %>
+  </dl>
+
+  <% unless calculator.snapshot_available? %>
+    <div class="mt-3">
+      <%= render DS::Alert.new(message: t("gold_zakats.show.missing_snapshot"), variant: :warning) %>
+    </div>
+  <% end %>
+
+  <p class="text-xs text-secondary mt-3"><%= t("gold_assets.tabs.overview.zakat_hawl_note") %></p>
+
+  <div class="flex justify-end mt-4">
+    <%= render DS::Link.new(
+          text: t("gold_assets.tabs.overview.zakat_open_calculator"),
+          href: gold_zakat_path,
+          variant: :outline
+        ) %>
+  </div>
+<% end %>

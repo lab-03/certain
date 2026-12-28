@@ -136,6 +136,36 @@ class Family::DataExporterTest < ActiveSupport::TestCase
     end
   end
 
+  test "exports gold zakat exemption and hawl start date with the accountable" do
+    gold_asset = GoldAsset.create!(
+      subtype: "jewelry",
+      karat: "21k",
+      weight_grams: 10,
+      purchase_price_per_gram: 5000,
+      zakat_exempt: true,
+      hawl_start_date: Date.new(2025, 3, 1)
+    )
+    @family.accounts.create!(
+      name: "Exported zakat gold",
+      accountable: gold_asset,
+      balance: 52500,
+      currency: "EGP"
+    )
+
+    zip_data = @exporter.generate_export
+
+    Zip::File.open_buffer(zip_data) do |zip|
+      account_line = zip.read("all.ndjson").each_line.find do |line|
+        payload = JSON.parse(line)
+        payload["type"] == "Account" && payload.dig("data", "name") == "Exported zakat gold"
+      end
+      accountable = JSON.parse(account_line).dig("data", "accountable")
+
+      assert_equal true, accountable["zakat_exempt"]
+      assert_equal "2025-03-01", accountable["hawl_start_date"]
+    end
+  end
+
   test "exports gold invoice and photo attachments in the manifest" do
     gold_asset = GoldAsset.create!(
       subtype: "bar",

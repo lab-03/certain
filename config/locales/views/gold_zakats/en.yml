@@ -1,0 +1,60 @@
+---
+en:
+  gold_zakats:
+    show:
+      title: Gold Zakat Calculator
+      subtitle: Family-wide Zakat on zakatable gold, using live Egyptian dealer buy prices.
+      hawl_note: Zakat is due once total zakatable gold reaches Nisab (85g pure 24K) and a full lunar year (Hawl, 354 days) has passed.
+      missing_snapshot: Live 24K dealer prices are not available yet. Nisab in EGP and Zakat amounts will appear after the next successful gold price refresh.
+      empty_title: No gold holdings yet
+      empty_description: Add a gold account to calculate family Nisab and Zakat.
+      empty_action: Add gold
+      total_zakatable_gold: Total zakatable gold
+      total_zakatable_gold_hint: Live resale value %{amount}
+      zakat_due_now: Zakat due now
+      zakat_due_now_hint: 2.5% of resale value for holdings whose Hawl is complete, when family Nisab is met
+      projected_annual_zakat: Projected annual Zakat
+      projected_annual_zakat_hint: 2.5% of all zakatable gold once Hawl completes, when family Nisab is met
+      nisab_title: Nisab
+      nisab_progress: "%{current} of %{nisab} pure 24K"
+      nisab_progress_aria: Progress toward the 85 gram gold Nisab
+      nisab_weight: Nisab weight
+      nisab_weight_value: "%{pure} pure 24K, equivalent to %{karat_21} of 21K or %{karat_18} of 18K"
+      nisab_egp: Live Nisab threshold
+      nisab_status: Family Nisab status
+      nisab_met: Nisab met
+      nisab_not_met: Below Nisab
+      holdings_title: Family gold holdings
+      holdings_table_label: Family gold holdings and Zakat
+      col_name: Name
+      col_karat: Karat
+      col_weight: Weight
+      col_pure: Pure 24K
+      col_resale: Resale value
+      col_hawl: Hawl
+      col_status: Status
+      col_zakat: Zakat due
+      exempt: Exempt
+      zakatable: Zakatable
+      unavailable: Unavailable
+      grams_value: "%{grams} g"
+      coins_value: "%{count} gold pounds"
+      hawl_exempt: Exempt
+      hawl_due_now: Hawl met (due %{date})
+      hawl_overdue:
+        one: Hawl met (overdue by %{count} day, due %{date})
+        other: Hawl met (overdue by %{count} days, due %{date})
+      hawl_remaining:
+        one: "%{count} day remaining (due %{date})"
+        other: "%{count} days remaining (due %{date})"
+      what_if_title: What-if calculator
+      what_if_hint: Enter any weight or coin count to see pure 24K grams, Nisab status, and 2.5% Zakat. This does not change your saved holdings.
+      what_if_karat: Karat
+      what_if_amount_grams: Weight (grams)
+      what_if_amount_coins: Number of gold pounds
+      what_if_price_grams: Dealer buy price (EGP per gram)
+      what_if_price_coins: Dealer buy price (EGP per coin)
+      what_if_price_hint: Prefills from the latest live dealer buy price. You can enter a custom price.
+      what_if_pure: Pure 24K equivalent
+      what_if_nisab: Nisab status
+      what_if_zakat: Zakat (2.5%)

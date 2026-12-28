@@ -38,6 +38,7 @@ class Family::DataImporter
   GOLD_ASSET_DETAIL_ATTRIBUTES = %w[
     karat weight_grams coin_quantity purchase_price_per_gram workmanship_fees
     purchase_date auto_update manual_buy_price manual_sell_price notes
+    zakat_exempt hawl_start_date
   ].freeze
   ACCOUNTABLE_TYPE_CLASSES = {
     "Depository" => Depository, "Investment" => Investment, "Crypto" => Crypto,
