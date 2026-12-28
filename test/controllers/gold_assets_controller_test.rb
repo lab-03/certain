@@ -203,6 +203,30 @@ class GoldAssetsControllerTest < ActionDispatch::IntegrationTest
     assert_equal Date.new(2025, 4, 15), @gold_asset.hawl_start_date
   end
 
+  test "overview zakat card ignores an unshared same-family gold account" do
+    member = users(:family_member)
+    member_gold = GoldAsset.create!(
+      subtype: "bar",
+      karat: "24k",
+      weight_grams: 10,
+      purchase_price_per_gram: 5000,
+      purchase_date: 400.days.ago.to_date
+    )
+    member_account = families(:dylan_family).accounts.create!(
+      name: "Member gold",
+      accountable: member_gold,
+      balance: 60000,
+      currency: "EGP",
+      owner: member
+    )
+
+    sign_in member
+    get account_path(member_account, tab: "overview")
+    assert_response :success
+    assert_includes response.body, "Combined accessible gold is below 85g Nisab"
+    refute_includes response.body, "Family Gold"
+  end
+
   test "gold accounts are included in net worth" do
     ExchangeRate.create!(from_currency: "EGP", to_currency: "USD", rate: 0.02, date: Date.current)
     balance_sheet = @user.family.balance_sheet(user: @user)

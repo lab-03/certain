@@ -67,4 +67,29 @@ class GoldZakatsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes response.body, "Live 24K dealer prices are not available yet"
   end
+
+  test "hides an unshared same-family gold account from another member" do
+    member = users(:family_member)
+    member_gold = GoldAsset.create!(
+      subtype: "bar",
+      karat: "24k",
+      weight_grams: 10,
+      purchase_price_per_gram: 5000,
+      purchase_date: 400.days.ago.to_date
+    )
+    families(:dylan_family).accounts.create!(
+      name: "Member gold",
+      accountable: member_gold,
+      balance: 60000,
+      currency: "EGP",
+      owner: member
+    )
+
+    sign_in member
+    get gold_zakat_path
+    assert_response :success
+    assert_includes response.body, "Member gold"
+    refute_includes response.body, "Family Gold"
+    assert_includes response.body, "Below Nisab"
+  end
 end

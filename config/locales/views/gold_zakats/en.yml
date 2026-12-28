@@ -3,7 +3,7 @@ en:
   gold_zakats:
     show:
       title: Gold Zakat Calculator
-      subtitle: Family-wide Zakat on zakatable gold, using live Egyptian dealer buy prices.
+      subtitle: Zakat on zakatable gold you can access, using live Egyptian dealer buy prices.
       hawl_note: Zakat is due once total zakatable gold reaches Nisab (85g pure 24K) and a full lunar year (Hawl, 354 days) has passed.
       missing_snapshot: Live 24K dealer prices are not available yet. Nisab in EGP and Zakat amounts will appear after the next successful gold price refresh.
       empty_title: No gold holdings yet
@@ -58,3 +58,4 @@ en:
       what_if_pure: Pure 24K equivalent
       what_if_nisab: Nisab status
       what_if_zakat: Zakat (2.5%)
+      what_if_zakat_below_nisab: 0 EGP due (below 85g Nisab)

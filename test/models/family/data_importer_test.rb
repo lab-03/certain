@@ -261,6 +261,29 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     assert_equal "actual_360", card.day_count_convention
   end
 
+  test "round trips gold zakat exemption and hawl start date through full export" do
+    source_family = Family.create!(name: "Source Gold Family", currency: "EGP", locale: "en", date_format: "%Y-%m-%d")
+    source_family.accounts.create!(
+      name: "Round Trip Gold",
+      balance: 52500,
+      currency: "EGP",
+      accountable: GoldAsset.new(
+        subtype: "jewelry",
+        karat: "21k",
+        weight_grams: 10,
+        purchase_price_per_gram: 5000,
+        zakat_exempt: true,
+        hawl_start_date: Date.new(2025, 3, 1)
+      )
+    )
+
+    Family::DataImporter.new(@family, full_export_ndjson(source_family)).import!
+
+    gold = @family.accounts.find_by!(name: "Round Trip Gold").accountable
+    assert gold.zakat_exempt?
+    assert_equal Date.new(2025, 3, 1), gold.hawl_start_date
+  end
+
   test "round trips vehicle details through full export" do
     source_family = Family.create!(name: "Source Vehicle Family", currency: "EUR", locale: "en", date_format: "%Y-%m-%d")
     source_family.accounts.create!(

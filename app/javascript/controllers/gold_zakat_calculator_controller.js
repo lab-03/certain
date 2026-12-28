@@ -25,6 +25,7 @@ export default class extends Controller {
     prices: Object,
     nisabMetLabel: String,
     nisabNotMetLabel: String,
+    belowNisabZakatLabel: String,
     unavailableLabel: String,
     gramsLabel: String,
     coinsLabel: String,
@@ -56,8 +57,9 @@ export default class extends Controller {
 
   recalculate() {
     const karat = this.karatTarget.value;
-    const amount = this.parseNumber(this.amountTarget.value) ?? 0;
+    const amount = this.nonNegative(this.parseNumber(this.amountTarget.value));
     const price = this.parseNumber(this.priceTarget.value);
+    const safePrice = price === null ? null : this.nonNegative(price);
     const pureGrams = this.pure24kGrams(karat, amount);
     const nisabMet = pureGrams >= Number.parseFloat(this.nisabGramsValue);
 
@@ -69,13 +71,23 @@ export default class extends Controller {
       ? this.nisabMetLabelValue
       : this.nisabNotMetLabelValue;
 
-    if (price === null) {
+    if (!nisabMet) {
+      this.zakatResultTarget.textContent = this.belowNisabZakatLabelValue;
+      return;
+    }
+
+    if (safePrice === null) {
       this.zakatResultTarget.textContent = this.unavailableLabelValue;
       return;
     }
 
-    const zakat = amount * price * Number.parseFloat(this.zakatRateValue);
+    const zakat = amount * safePrice * Number.parseFloat(this.zakatRateValue);
     this.zakatResultTarget.textContent = this.formatEgp(zakat);
+  }
+
+  nonNegative(value) {
+    if (value === null || value < 0) return 0;
+    return value;
   }
 
   pure24kGrams(karat, amount) {

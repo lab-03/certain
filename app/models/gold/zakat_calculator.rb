@@ -39,10 +39,11 @@ class Gold::ZakatCalculator
     end
   end
 
-  attr_reader :family, :as_of
+  attr_reader :family, :user, :as_of
 
-  def initialize(family:, as_of: Date.current)
+  def initialize(family:, user:, as_of: Date.current)
     @family = family
+    @user = user
     @as_of = as_of
   end
 
@@ -136,7 +137,9 @@ class Gold::ZakatCalculator
 
   private
     def gold_accounts
-      family.accounts
+      # Same sharing boundary as AccountsController: owned or shared with the
+      # viewer. Admins are not exempt, so an unshared holding stays hidden.
+      user.accessible_accounts
         .where(accountable_type: "GoldAsset", status: "active")
         .includes(:accountable)
         .order(:name)

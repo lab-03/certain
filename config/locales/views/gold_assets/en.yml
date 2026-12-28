@@ -104,8 +104,8 @@ en:
         zakat_hawl: Hawl status
         zakat_share: This holding's Zakat share
         zakat_share_exempt: Not zakatable
-        zakat_family_nisab: Family Nisab
-        zakat_nisab_met: Combined gold meets 85g Nisab
-        zakat_nisab_not_met: Combined gold is below 85g Nisab
+        zakat_family_nisab: Accessible gold Nisab
+        zakat_nisab_met: Combined accessible gold meets 85g Nisab
+        zakat_nisab_not_met: Combined accessible gold is below 85g Nisab
         zakat_hawl_note: Zakat is due once total zakatable gold reaches Nisab (85g pure 24K) and a full lunar year (Hawl, 354 days) has passed.
         zakat_open_calculator: Open Gold Zakat Calculator

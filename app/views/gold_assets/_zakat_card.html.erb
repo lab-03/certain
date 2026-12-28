@@ -1,5 +1,5 @@
 <%# locals: (account:, gold_asset:) %>
-<% calculator = Gold::ZakatCalculator.new(family: account.family) %>
+<% calculator = Gold::ZakatCalculator.new(family: account.family, user: Current.user) %>
 <% holding = calculator.holding_for(account) %>
 
 <%= render DS::Card.new do %>
