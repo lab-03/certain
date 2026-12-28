@@ -172,6 +172,16 @@ jobs:
           fi
 
           export CERTAIN_IMAGE
+          docker pull "${CERTAIN_IMAGE}"
+
+          compose_images="$(docker compose config --images)"
+          if ! grep -Fxq "${CERTAIN_IMAGE}" <<< "${compose_images}"; then
+            echo "Compose is not pinned to ${CERTAIN_IMAGE}." >&2
+            echo "Resolved Compose images:" >&2
+            printf '%s\n' "${compose_images}" >&2
+            exit 1
+          fi
+
           docker compose pull
           docker compose up -d
           REMOTE
@@ -250,6 +260,7 @@ jobs:
             exit 1
           fi
 
+          docker pull "${CERTAIN_IMAGE}"
           expected_id="$(docker image inspect "${CERTAIN_IMAGE}" --format '{{.Id}}')"
           actual_id="$(docker inspect "${container_id}" --format '{{.Image}}')"
           actual_image="$(docker inspect "${container_id}" --format '{{.Config.Image}}')"
