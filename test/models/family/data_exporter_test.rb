@@ -136,6 +136,68 @@ class Family::DataExporterTest < ActiveSupport::TestCase
     end
   end
 
+  test "exports gold invoice and photo attachments in the manifest" do
+    gold_asset = GoldAsset.create!(
+      subtype: "bar",
+      karat: "21k",
+      weight_grams: 10,
+      purchase_price_per_gram: 5000
+    )
+    gold_account = @family.accounts.create!(
+      name: "Exported gold",
+      accountable: gold_asset,
+      balance: 52500,
+      currency: "EGP"
+    )
+    gold_asset.attachments.attach(
+      io: StringIO.new("%PDF-1.4 gold invoice"),
+      filename: "gold-invoice.pdf",
+      content_type: "application/pdf"
+    )
+    gold_asset.attachments.attach(
+      io: File.open(Rails.root.join("test/fixtures/files/square-placeholder.png")),
+      filename: "gold-photo.png",
+      content_type: "image/png"
+    )
+
+    other_gold = GoldAsset.create!(
+      subtype: "bar",
+      karat: "21k",
+      weight_grams: 5,
+      purchase_price_per_gram: 5000
+    )
+    @other_family.accounts.create!(
+      name: "Other family gold",
+      accountable: other_gold,
+      balance: 26250,
+      currency: "EGP"
+    )
+    other_gold.attachments.attach(
+      io: StringIO.new("%PDF-1.4 other invoice"),
+      filename: "other-gold-invoice.pdf",
+      content_type: "application/pdf"
+    )
+
+    zip_data = @exporter.generate_export
+
+    Zip::File.open_buffer(zip_data) do |zip|
+      manifest = JSON.parse(zip.read("attachments.json"))
+      attachments = manifest["attachments"]
+      filenames = attachments.map { |attachment| attachment["filename"] }
+
+      assert_includes filenames, "gold-invoice.pdf"
+      assert_includes filenames, "gold-photo.png"
+      refute_includes filenames, "other-gold-invoice.pdf"
+
+      invoice_item = attachments.find { |attachment| attachment["filename"] == "gold-invoice.pdf" }
+      assert_equal "GoldAsset", invoice_item["record_type"]
+      assert_equal gold_asset.id, invoice_item["record_id"]
+      assert_equal gold_account.id, invoice_item["account_id"]
+      assert_equal "attachments", invoice_item["name"]
+      assert_equal false, invoice_item["binary_included"]
+    end
+  end
+
   test "exports split parent receipts in attachment manifest" do
     split_parent = create_transaction_entry(
       @account,

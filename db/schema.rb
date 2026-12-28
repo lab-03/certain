@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1204,6 +1204,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_130000) do
     t.check_constraint "state::text = ANY (ARRAY['active'::character varying::text, 'paused'::character varying::text, 'completed'::character varying::text, 'archived'::character varying::text])", name: "chk_savings_goals_state_enum"
     t.check_constraint "target_amount > 0::numeric", name: "chk_savings_goals_target_amount_positive"
     t.check_constraint "target_mode::text = ANY (ARRAY['fixed'::character varying::text, 'months_of_expenses'::character varying::text])", name: "chk_goals_target_mode_enum"
+  end
+
+  create_table "gold_assets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.boolean "auto_update", default: true, null: false
+    t.decimal "coin_quantity", precision: 10, scale: 2
+    t.datetime "created_at", null: false
+    t.string "karat", null: false
+    t.jsonb "locked_attributes", default: {}, null: false
+    t.decimal "manual_buy_price", precision: 14, scale: 2
+    t.decimal "manual_sell_price", precision: 14, scale: 2
+    t.text "notes"
+    t.date "purchase_date"
+    t.decimal "purchase_price_per_gram", precision: 14, scale: 2, null: false
+    t.string "subtype", null: false
+    t.datetime "updated_at", null: false
+    t.decimal "weight_grams", precision: 12, scale: 4
+    t.decimal "workmanship_fees", precision: 14, scale: 2, default: "0.0", null: false
+  end
+
+  create_table "gold_price_snapshots", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "currency", default: "EGP", null: false
+    t.decimal "dealer_buy_price", precision: 14, scale: 2, null: false
+    t.decimal "dealer_sell_price", precision: 14, scale: 2, null: false
+    t.datetime "fetched_at", null: false
+    t.string "karat", null: false
+    t.string "source", null: false
+    t.datetime "updated_at", null: false
+    t.index ["karat", "fetched_at"], name: "index_gold_price_snapshots_on_karat_and_fetched_at"
   end
 
   create_table "holding_lot_disposals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

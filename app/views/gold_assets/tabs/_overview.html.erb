@@ -1,0 +1,115 @@
+<%# locals: (account:) %>
+<% gold_asset = account.gold_asset %>
+<% snapshot = gold_asset.latest_snapshot %>
+<% trend_points = GoldPriceSnapshot.trend_for(gold_asset.karat) %>
+
+<div class="space-y-4">
+  <div class="grid grid-cols-1 gap-3 @lg:grid-cols-3">
+    <%= render DS::Card.new do %>
+      <%= render DS::Stat.new(
+            label: t(".if_you_sell_now"),
+            value: gold_asset.resale_value ? format_money(Money.new(gold_asset.resale_value, account.currency)) : t(".price_unavailable"),
+            hint: t(".if_you_sell_now_hint"),
+            value_class: "privacy-sensitive"
+          ) %>
+    <% end %>
+
+    <%= render DS::Card.new do %>
+      <%= render DS::Stat.new(
+            label: t(".total_purchase_cost"),
+            value: format_money(Money.new(gold_asset.total_cost, account.currency)),
+            hint: gold_asset.gold_pound? ? t(".total_purchase_cost_hint_pound") : t(".total_purchase_cost_hint"),
+            value_class: "privacy-sensitive"
+          ) %>
+    <% end %>
+
+    <%= render DS::Card.new do %>
+      <% gain = gold_asset.unrealized_gain_loss %>
+      <% tone = gain.nil? ? :primary : (gain.negative? ? :warning : :success) %>
+      <%= render DS::Stat.new(
+            label: t(".unrealized_gain_loss"),
+            value: gain ? format_money(Money.new(gain, account.currency)) : t(".price_unavailable"),
+            hint: gold_asset.unrealized_gain_loss_pct ? t(".unrealized_gain_loss_pct", pct: number_with_precision(gold_asset.unrealized_gain_loss_pct, precision: 2)) : nil,
+            tone: tone,
+            value_class: "privacy-sensitive"
+          ) %>
+    <% end %>
+  </div>
+
+  <%= render DS::Card.new do %>
+    <h3 class="text-sm font-medium text-primary mb-3"><%= t(".market_prices") %></h3>
+    <dl class="space-y-2">
+      <%= render DS::DetailRow.new(
+            label: t(".resale_price"),
+            value: gold_asset.current_dealer_buy_price ? format_money(Money.new(gold_asset.current_dealer_buy_price, account.currency)) : t(".price_unavailable"),
+            value_class: "privacy-sensitive"
+          ) %>
+      <%= render DS::DetailRow.new(
+            label: t(".market_buy_price"),
+            value: gold_asset.current_dealer_sell_price ? format_money(Money.new(gold_asset.current_dealer_sell_price, account.currency)) : t(".price_unavailable"),
+            value_class: "privacy-sensitive"
+          ) %>
+      <%= render DS::DetailRow.new(
+            label: t(".spread"),
+            value: gold_asset.dealer_spread ? t(".spread_value", amount: format_money(Money.new(gold_asset.dealer_spread, account.currency)), pct: number_with_precision(gold_asset.dealer_spread_pct, precision: 2)) : t(".price_unavailable"),
+            value_class: "privacy-sensitive"
+          ) %>
+      <%= render DS::DetailRow.new(label: t(".price_source"), value: gold_asset.price_source_name.presence || t(".price_unavailable")) %>
+      <%= render DS::DetailRow.new(
+            label: t(".last_updated"),
+            value: gold_asset.prices_updated_at ? l(gold_asset.prices_updated_at, format: :long) : t(".price_unavailable")
+          ) %>
+      <%= render DS::DetailRow.new(label: t(".karat"), value: t("gold_assets.karats.#{gold_asset.karat}")) %>
+      <%= render DS::DetailRow.new(
+            label: gold_asset.gold_pound? ? t(".coin_quantity") : t(".weight_grams"),
+            value: gold_asset.gold_pound? ? gold_asset.coin_quantity.to_s : gold_asset.weight_grams.to_s
+          ) %>
+    </dl>
+
+    <% if gold_asset.prices_stale? %>
+      <div class="mt-3">
+        <%= render DS::Alert.new(message: t(".stale_prices"), variant: :warning) %>
+      </div>
+    <% end %>
+
+    <div class="flex justify-end mt-4">
+      <%= render DS::Button.new(
+            text: t(".refresh_prices"),
+            href: refresh_valuation_gold_asset_path(account),
+            variant: :outline,
+            icon: "refresh-cw"
+          ) %>
+    </div>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h3 class="text-sm font-medium text-primary mb-3"><%= t(".trend_chart") %></h3>
+    <% if trend_points.size >= 2 %>
+      <div class="h-64"
+           data-controller="gold-price-trend-chart"
+           data-gold-price-trend-chart-data-value="<%= { points: trend_points, buy_label: t(".resale_price"), sell_label: t(".market_buy_price") }.to_json %>"
+           data-gold-price-trend-chart-currency-value="<%= account.currency %>">
+      </div>
+    <% else %>
+      <p class="text-sm text-secondary"><%= t(".trend_chart_empty") %></p>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h3 class="text-sm font-medium text-primary mb-3"><%= t(".attachments_title") %></h3>
+    <%= render "gold_assets/attachments",
+               account: account,
+               gold_asset: gold_asset,
+               can_upload: AccountPolicy.new(Current.user, account).annotate?,
+               can_delete: AccountPolicy.new(Current.user, account).update? %>
+  <% end %>
+
+  <div class="flex justify-center py-4">
+    <%= render DS::Link.new(
+      text: t(".edit_account_details"),
+      variant: "ghost",
+      href: edit_gold_asset_path(account),
+      frame: :modal
+    ) %>
+  </div>
+</div>

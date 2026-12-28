@@ -22,6 +22,15 @@ class Valuation::NameTest < ActiveSupport::TestCase
     assert_equal "Original purchase price", name.to_s
   end
 
+  test "generates opening anchor name for GoldAsset" do
+    name = Valuation::Name.new("opening_anchor", "GoldAsset")
+    assert_equal "Original purchase price", name.to_s
+  end
+
+  test "names a same-day gold opening as the resale valuation" do
+    assert_equal "Opening resale value", Valuation.build_opening_resale_name
+  end
+
   test "generates opening anchor name for Crypto" do
     name = Valuation::Name.new("opening_anchor", "Crypto")
     assert_equal "Opening account value", name.to_s

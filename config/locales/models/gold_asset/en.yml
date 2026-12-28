@@ -1,0 +1,12 @@
+---
+en:
+  activerecord:
+    errors:
+      models:
+        gold_asset:
+          attributes:
+            attachments:
+              too_many: "cannot exceed %{max} files per gold asset"
+              empty_file: "file %{index} is empty"
+              too_large: "file %{index} is too large (maximum %{max_mb}MB)"
+              invalid_format: "file %{index} has unsupported format (%{file_format})"

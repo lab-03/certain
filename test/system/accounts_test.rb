@@ -105,6 +105,37 @@ class AccountsTest < ApplicationSystemTestCase
     end
   end
 
+  test "can create gold account" do
+    GoldPriceSnapshot.record_board!(
+      {
+        "24k" => { dealer_buy_price: 6000, dealer_sell_price: 6100 },
+        "21k" => { dealer_buy_price: 5250, dealer_sell_price: 5350 },
+        "18k" => { dealer_buy_price: 4500, dealer_sell_price: 4600 },
+        "gold_pound" => { dealer_buy_price: 42000, dealer_sell_price: 42800 }
+      },
+      source: "iSagha"
+    )
+
+    click_link "Gold"
+    assert_text "Enter gold details"
+    fill_in "Account name", with: "[system test] Gold Account"
+    select "Gold bar", from: "Form"
+    select "21K", from: "Karat"
+    fill_in "Weight (grams)", with: "10"
+    fill_gold_money_field "account[accountable_attributes][purchase_price_per_gram]", "5000"
+    fill_gold_money_field "account[accountable_attributes][workmanship_fees]", "0"
+    click_button "Create Account"
+
+    assert_text "[system test] Gold Account"
+    created_account = Account.find_by!(name: "[system test] Gold Account")
+    assert_equal "GoldAsset", created_account.accountable_type
+    assert_equal "EGP", created_account.currency
+    assert_equal 52500, created_account.balance
+
+    click_on "Overview"
+    assert_text "If you sell now"
+  end
+
   test "can create other asset account" do
     assert_account_created("OtherAsset")
   end
@@ -133,6 +164,12 @@ class AccountsTest < ApplicationSystemTestCase
   end
 
   private
+
+    def fill_gold_money_field(name, value)
+      field = find("input[name='#{name}']")
+      field.set(value)
+      field.send_keys(:tab)
+    end
 
     def open_new_account_modal
       within "[data-controller='DS--tabs']" do

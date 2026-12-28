@@ -233,6 +233,7 @@ en:
       crypto: Crypto
       property: Property
       vehicle: Vehicle
+      gold_asset: Gold
       other_asset: Other Asset
       credit_card: Credit Card
       loan: Loan
@@ -243,6 +244,7 @@ en:
       crypto: Crypto
       property: Properties
       vehicle: Vehicles
+      gold_asset: Gold
       other_asset: Other Assets
       credit_card: Credit Cards
       loan: Loans

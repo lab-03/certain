@@ -233,6 +233,8 @@ class UI::Account::Chart < ApplicationComponent
       I18n.t("UI.account.chart.title.estimated_property_value")
     when "Vehicle"
       I18n.t("UI.account.chart.title.estimated_vehicle_value")
+    when "GoldAsset"
+      I18n.t("UI.account.chart.title.estimated_gold_value")
     when "CreditCard", "OtherLiability"
       I18n.t("UI.account.chart.title.debt_balance")
     when "Loan"

@@ -35,9 +35,13 @@ class Family::DataImporter
   PROPERTY_DETAIL_ATTRIBUTES = %w[year_built area_value area_unit].freeze
   PROPERTY_ADDRESS_ATTRIBUTES = %w[line1 line2 locality region county postal_code country].freeze
   VEHICLE_DETAIL_ATTRIBUTES = %w[make model year mileage_value mileage_unit].freeze
+  GOLD_ASSET_DETAIL_ATTRIBUTES = %w[
+    karat weight_grams coin_quantity purchase_price_per_gram workmanship_fees
+    purchase_date auto_update manual_buy_price manual_sell_price notes
+  ].freeze
   ACCOUNTABLE_TYPE_CLASSES = {
     "Depository" => Depository, "Investment" => Investment, "Crypto" => Crypto,
-    "Property" => Property, "Vehicle" => Vehicle, "OtherAsset" => OtherAsset,
+    "Property" => Property, "Vehicle" => Vehicle, "GoldAsset" => GoldAsset, "OtherAsset" => OtherAsset,
     "CreditCard" => CreditCard, "Loan" => Loan, "OtherLiability" => OtherLiability
   }.freeze
 
@@ -471,6 +475,7 @@ class Family::DataImporter
 
           assign_property_details(accountable, accountable_data) if accountable.is_a?(Property)
           assign_vehicle_details(accountable, accountable_data) if accountable.is_a?(Vehicle)
+          assign_gold_asset_details(accountable, accountable_data) if accountable.is_a?(GoldAsset)
 
           account = @family.accounts.build(accountable: accountable)
         end
@@ -529,6 +534,10 @@ class Family::DataImporter
     # default, such as the mileage unit.
     def assign_vehicle_details(vehicle, accountable_data)
       vehicle.assign_attributes(accountable_data.slice(*VEHICLE_DETAIL_ATTRIBUTES).compact)
+    end
+
+    def assign_gold_asset_details(gold_asset, accountable_data)
+      gold_asset.assign_attributes(accountable_data.slice(*GOLD_ASSET_DETAIL_ATTRIBUTES).compact)
     end
 
     def importable_account_status(status)

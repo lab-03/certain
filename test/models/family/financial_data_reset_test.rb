@@ -150,6 +150,40 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
     assert_not ActiveStorage::Attachment.exists?(attachment.id)
   end
 
+  test "destructive reset clears gold invoice and photo attachments" do
+    gold_asset = GoldAsset.create!(
+      subtype: "bar",
+      karat: "21k",
+      weight_grams: 10,
+      purchase_price_per_gram: 5000
+    )
+    @family.accounts.create!(
+      name: "Reset gold",
+      accountable: gold_asset,
+      balance: 52500,
+      currency: "EGP",
+      owner: @user
+    )
+    gold_asset.attachments.attach(
+      io: StringIO.new("%PDF-1.4 gold invoice"),
+      filename: "gold-invoice.pdf",
+      content_type: "application/pdf"
+    )
+    gold_asset.attachments.attach(
+      io: File.open(Rails.root.join("test/fixtures/files/square-placeholder.png")),
+      filename: "gold-photo.png",
+      content_type: "image/png"
+    )
+    attachment_ids = gold_asset.attachments.map(&:id)
+
+    Family::FinancialDataReset.new(user: @user, dry_run: false, confirmed: true).call
+
+    attachment_ids.each do |attachment_id|
+      assert_not ActiveStorage::Attachment.exists?(attachment_id)
+    end
+    assert_not GoldAsset.exists?(gold_asset.id)
+  end
+
   test "destructive reset is idempotent" do
     first = Family::FinancialDataReset.new(user: @user, dry_run: false, confirmed: true).call
     second = Family::FinancialDataReset.new(user: @user, dry_run: false, confirmed: true).call

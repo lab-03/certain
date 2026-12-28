@@ -811,6 +811,12 @@ Rails.application.routes.draw do
     end
   end
   resources :vehicles, only: %i[new create edit update]
+  resources :gold_assets, only: %i[new create edit update] do
+    member do
+      post :refresh_valuation
+    end
+    resources :attachments, only: %i[show create destroy], controller: :gold_asset_attachments
+  end
   resources :credit_cards, only: %i[new create edit update]
   resources :loans, only: %i[new create edit update]
   resources :cryptos, only: %i[new create edit update]

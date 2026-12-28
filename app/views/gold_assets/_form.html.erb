@@ -1,0 +1,104 @@
+<%# locals: (account:, url:) %>
+
+<% if @error_message.present? %>
+  <%= render DS::Alert.new(message: @error_message, variant: :error) %>
+<% end %>
+
+<%= styled_form_with model: account, url: url, scope: :account, data: { turbo: account.persisted? ? nil : false }, class: "flex flex-col gap-4 justify-between grow text-primary" do |form| %>
+  <div class="grow space-y-2">
+    <%= form.hidden_field :accountable_type %>
+    <%= form.hidden_field :return_to, value: params[:return_to] %>
+    <%= form.hidden_field :currency, value: GoldAsset::CURRENCY %>
+
+    <%= form.text_field :name, placeholder: t("accounts.form.name_placeholder"), required: "required", label: t("accounts.form.name_label") %>
+
+    <%= render "shared/ruler", classes: "my-4" %>
+
+    <div class="space-y-2"
+         data-controller="gold-asset-form"
+         data-gold-asset-form-gram-price-label-value="<%= t("gold_assets.form.purchase_price_per_gram") %>"
+         data-gold-asset-form-coin-price-label-value="<%= t("gold_assets.form.purchase_price_per_pound") %>"
+         data-gold-asset-form-gram-hint-value="<%= t("gold_assets.form.purchase_price_per_gram_hint") %>"
+         data-gold-asset-form-coin-hint-value="<%= t("gold_assets.form.purchase_price_per_pound_hint") %>">
+      <%= form.fields_for :accountable do |gold_form| %>
+        <%= gold_form.select :subtype,
+                             GoldAsset.subtype_options_for_select,
+                             { label: t("gold_assets.form.subtype"), prompt: t("gold_assets.form.subtype_prompt") },
+                             required: true %>
+
+        <%= gold_form.select :karat,
+                             GoldAsset.karat_options_for_select,
+                             { label: t("gold_assets.form.karat"), prompt: t("gold_assets.form.karat_prompt") },
+                             required: true,
+                             data: { gold_asset_form_target: "karat", action: "change->gold-asset-form#toggleUnits" } %>
+
+        <div data-gold-asset-form-target="gramsFields">
+          <%= gold_form.number_field :weight_grams,
+                                     label: t("gold_assets.form.weight_grams"),
+                                     placeholder: t("gold_assets.form.weight_grams_placeholder"),
+                                     min: 0,
+                                     step: "0.0001" %>
+        </div>
+
+        <div data-gold-asset-form-target="coinFields" class="hidden">
+          <%= gold_form.number_field :coin_quantity,
+                                     label: t("gold_assets.form.coin_quantity"),
+                                     placeholder: t("gold_assets.form.coin_quantity_placeholder"),
+                                     min: 0,
+                                     step: "0.01" %>
+        </div>
+
+        <div data-gold-asset-form-target="purchasePrice">
+          <%= gold_form.money_field :purchase_price_per_gram,
+                                    label: gold_form.object.gold_pound? ? t("gold_assets.form.purchase_price_per_pound") : t("gold_assets.form.purchase_price_per_gram"),
+                                    default_currency: GoldAsset::CURRENCY,
+                                    hide_currency: true %>
+          <p class="text-xs text-secondary" data-gold-asset-form-target="purchasePriceHint">
+            <%= gold_form.object.gold_pound? ? t("gold_assets.form.purchase_price_per_pound_hint") : t("gold_assets.form.purchase_price_per_gram_hint") %>
+          </p>
+        </div>
+
+        <%= gold_form.money_field :workmanship_fees,
+                                  label: t("gold_assets.form.workmanship_fees"),
+                                  default_currency: GoldAsset::CURRENCY,
+                                  hide_currency: true %>
+
+        <%= gold_form.date_field :purchase_date,
+                                 label: t("gold_assets.form.purchase_date"),
+                                 value: gold_form.object.purchase_date || Date.current,
+                                 required: true %>
+        <%= form.hidden_field :opening_balance_date, value: gold_form.object.purchase_date || Date.current, data: { gold_asset_form_target: "openingDate" } %>
+
+        <div class="flex items-center justify-between gap-3 py-2">
+          <p class="text-sm text-primary"><%= t("gold_assets.form.auto_update") %></p>
+          <%= gold_form.toggle :auto_update %>
+        </div>
+
+        <%= gold_form.money_field :manual_buy_price,
+                                  label: t("gold_assets.form.manual_resale_price"),
+                                  default_currency: GoldAsset::CURRENCY,
+                                  hide_currency: true %>
+
+        <%= gold_form.money_field :manual_sell_price,
+                                  label: t("gold_assets.form.manual_market_buy_price"),
+                                  default_currency: GoldAsset::CURRENCY,
+                                  hide_currency: true %>
+
+        <%= gold_form.text_area :notes, label: t("gold_assets.form.notes"), rows: 3 %>
+
+        <% unless account.persisted? %>
+          <%= gold_form.file_field :attachments,
+                                   multiple: true,
+                                   accept: GoldAsset::ALLOWED_CONTENT_TYPES.join(","),
+                                   label: t("gold_assets.form.attachments") %>
+          <p class="text-xs text-secondary"><%= t("gold_assets.form.attachments_hint") %></p>
+        <% end %>
+      <% end %>
+    </div>
+
+    <p class="text-sm text-secondary"><%= t("gold_assets.form.currency_locked", currency: GoldAsset::CURRENCY) %></p>
+    <p class="text-sm text-secondary"><%= t("gold_assets.form.balance_computed") %></p>
+  </div>
+
+  <%= form.submit %>
+<% end %>
