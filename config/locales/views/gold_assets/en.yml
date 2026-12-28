@@ -1,0 +1,89 @@
+---
+en:
+  gold_assets:
+    karats:
+      24k: 24K
+      21k: 21K
+      18k: 18K
+      gold_pound: Gold pound
+    subtypes:
+      bar:
+        short: Bar
+        long: Gold bar
+      coin:
+        short: Coin
+        long: Gold coin
+      jewelry:
+        short: Jewelry
+        long: Gold jewelry
+      other:
+        short: Other
+        long: Other gold
+    form:
+      subtype: Form
+      subtype_prompt: Select a form
+      karat: Karat
+      karat_prompt: Select a karat
+      weight_grams: Weight (grams)
+      weight_grams_placeholder: "10"
+      coin_quantity: Number of gold pounds
+      coin_quantity_placeholder: "1"
+      purchase_price_per_gram: Purchase price per gram (EGP)
+      workmanship_fees: Workmanship fees (EGP)
+      purchase_date: Purchase date
+      auto_update: Update value from Egyptian market prices
+      manual_buy_price: Manual resale price
+      manual_sell_price: Manual shop selling price
+      notes: Notes
+      attachments: Invoices and photos
+      attachments_hint: JPEG, PNG, GIF, WebP, or PDF up to 10 MB each. You can add more later.
+      currency_locked: This account is valued in %{currency}.
+      balance_computed: Current value is calculated from weight and the Egyptian dealer buy price.
+    new:
+      title: Enter gold details
+    edit:
+      edit: Edit %{account}
+    refresh_valuation:
+      queued: Gold price refresh queued
+      throttled: Gold prices were refreshed recently. Try again in a few minutes.
+    attachments:
+      browse_to_add: Browse to add invoices or photos
+      upload: Upload
+      uploaded_one: Attachment uploaded successfully
+      uploaded_many: "%{count} attachments uploaded successfully"
+      attachment_deleted: Attachment deleted
+      upload_failed: Could not upload the attachment
+      delete_failed: Could not delete the attachment
+      failed_upload: "Upload failed: %{error}"
+      no_files_selected: No files selected
+      too_many_parts: Too many files in one upload (max %{count})
+      cannot_exceed: Cannot exceed %{count} attachments
+      select_up_to: Up to %{count} files, %{size} MB each (%{used} used)
+      max_reached: Maximum of %{max} attachments reached (%{count} uploaded)
+      no_attachments: No invoices or photos yet
+    overview:
+      manual_source: Manual prices
+    tabs:
+      overview:
+        if_you_sell_now: If you sell now
+        if_you_sell_now_hint: Based on the dealer buy price
+        total_purchase_cost: Total purchase cost
+        total_purchase_cost_hint: Weight times purchase price, plus workmanship fees
+        unrealized_gain_loss: Unrealized gain/loss
+        unrealized_gain_loss_pct: "%{pct}%"
+        market_prices: Current Egyptian market prices
+        dealer_buy_price: Dealer buy price
+        dealer_sell_price: Dealer sell price
+        price_source: Source
+        last_updated: Last updated
+        karat: Karat
+        weight_grams: Weight (grams)
+        coin_quantity: Gold pounds
+        stale_prices: These market prices are more than 12 hours old.
+        refresh_prices: Refresh prices
+        trend_chart: Buy vs. sell price trend
+        trend_chart_empty: Price history will appear after the next successful market refresh.
+        attachments_title: Invoices and photos
+        price_unavailable: Price unavailable
+        edit_account_details: Edit account details
+        manual_source: Manual prices

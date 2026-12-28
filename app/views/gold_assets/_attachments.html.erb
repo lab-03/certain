@@ -1,0 +1,105 @@
+<%# locals: (account:, gold_asset:, can_upload: false, can_delete: false) %>
+
+<div id="gold_asset_attachments_<%= gold_asset.id %>" class="space-y-4">
+  <% if can_upload && gold_asset.attachments.count < GoldAsset::MAX_ATTACHMENTS %>
+    <%= styled_form_with url: gold_asset_attachments_path(account),
+          method: :post,
+          multipart: true,
+          local: true,
+          data: {
+            controller: "attachment-upload",
+            attachment_upload_max_files_value: GoldAsset::MAX_ATTACHMENTS - gold_asset.attachments.count,
+            attachment_upload_max_size_value: GoldAsset::MAX_ATTACHMENT_SIZE
+          } do |form| %>
+      <div class="space-y-3">
+        <div class="flex flex-col items-center justify-center w-full py-8 border border-secondary border-dashed rounded-xl cursor-pointer bg-surface-inset hover:bg-surface-inset-hover transition-colors text-center px-4"
+             data-action="click->attachment-upload#triggerFileInput">
+          <div data-attachment-upload-target="uploadText" class="flex flex-col items-center">
+            <%= icon "plus", size: "lg", class: "mb-2 text-secondary" %>
+            <p class="text-sm font-medium text-primary"><%= t("gold_assets.attachments.browse_to_add") %></p>
+          </div>
+          <div data-attachment-upload-target="fileName" class="flex flex-col items-center hidden w-full px-2">
+            <%= icon "file-text", size: "lg", class: "mb-2 text-secondary" %>
+            <p class="text-sm font-medium text-primary truncate w-full"></p>
+          </div>
+          <%= form.file_field :attachments,
+                multiple: true,
+                accept: GoldAsset::ALLOWED_CONTENT_TYPES.join(","),
+                class: "hidden",
+                data: {
+                  attachment_upload_target: "fileInput",
+                  action: "change->attachment-upload#updateSubmitButton"
+                } %>
+        </div>
+        <p class="text-xs text-secondary text-center">
+          <%= t("gold_assets.attachments.select_up_to",
+                count: GoldAsset::MAX_ATTACHMENTS,
+                size: GoldAsset::MAX_ATTACHMENT_SIZE / 1.megabyte,
+                used: gold_asset.attachments.count) %>
+        </p>
+        <div class="flex justify-end">
+          <%= render DS::Button.new(
+                text: t("gold_assets.attachments.upload"),
+                variant: :primary,
+                type: :submit,
+                data: { attachment_upload_target: "submitButton" }
+              ) %>
+        </div>
+      </div>
+    <% end %>
+  <% elsif can_upload %>
+    <%= render DS::Alert.new(message: t("gold_assets.attachments.max_reached", count: gold_asset.attachments.count, max: GoldAsset::MAX_ATTACHMENTS), variant: :warning) %>
+  <% end %>
+
+  <% if gold_asset.attachments.any? %>
+    <div class="space-y-2">
+      <% gold_asset.attachments.each do |attachment| %>
+        <div class="flex items-center justify-between p-3 border border-primary rounded-lg bg-container">
+          <div class="flex items-center gap-3 min-w-0">
+            <% if attachment.image? && attachment.representable? %>
+              <%= image_tag attachment.variant(:thumbnail), class: "h-10 w-10 rounded object-cover", alt: attachment.filename.to_s %>
+            <% elsif attachment.image? %>
+              <%= icon "image", size: "sm", color: "secondary" %>
+            <% else %>
+              <%= icon "file", size: "sm", color: "secondary" %>
+            <% end %>
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-primary truncate"><%= attachment.filename %></p>
+              <p class="text-xs text-secondary"><%= number_to_human_size(attachment.byte_size) %></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <%= render DS::Link.new(
+                  href: gold_asset_attachment_path(account, attachment, disposition: :inline),
+                  variant: :outline,
+                  size: :sm,
+                  icon: "eye",
+                  text: "",
+                  target: "_blank"
+                ) %>
+            <%= render DS::Link.new(
+                  href: gold_asset_attachment_path(account, attachment, disposition: :attachment),
+                  variant: :outline,
+                  size: :sm,
+                  icon: "download",
+                  text: "",
+                  data: { turbo: false }
+                ) %>
+            <% if can_delete %>
+              <%= render DS::Button.new(
+                    href: gold_asset_attachment_path(account, attachment),
+                    method: :delete,
+                    variant: :outline_destructive,
+                    size: :sm,
+                    icon: "trash-2",
+                    confirm: CustomConfirm.for_noun_deletion("attachment")
+                  ) %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="text-sm text-secondary"><%= t("gold_assets.attachments.no_attachments") %></p>
+  <% end %>
+</div>

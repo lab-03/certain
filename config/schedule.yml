@@ -67,6 +67,13 @@ sync_property_valuations:
   queue: "scheduled"
   description: "Refreshes AVM property valuations once a month (providers enforce tight monthly request caps)"
 
+sync_egyptian_gold_prices:
+  cron: "15 0,6,12,18 * * * Africa/Cairo"
+  class: "SyncEgyptianGoldPricesJob"
+  active_job: true
+  queue: "scheduled"
+  description: "Refreshes Egyptian gold prices and gold asset valuations every 6 hours"
+
 clean_data:
   cron: "0 3 * * *" # daily at 3:00 AM
   class: "DataCleanerJob"
