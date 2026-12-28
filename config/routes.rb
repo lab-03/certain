@@ -817,6 +817,7 @@ Rails.application.routes.draw do
     end
     resources :attachments, only: %i[show create destroy], controller: :gold_asset_attachments
   end
+  resource :gold_zakat, only: :show
   resources :credit_cards, only: %i[new create edit update]
   resources :loans, only: %i[new create edit update]
   resources :cryptos, only: %i[new create edit update]

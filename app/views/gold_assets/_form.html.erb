@@ -70,6 +70,18 @@
         <%= form.hidden_field :opening_balance_date, value: gold_form.object.purchase_date || Date.current, data: { gold_asset_form_target: "openingDate" } %>
 
         <div class="flex items-center justify-between gap-3 py-2">
+          <div>
+            <p class="text-sm text-primary"><%= t("gold_assets.form.zakat_exempt") %></p>
+            <p class="text-xs text-secondary"><%= t("gold_assets.form.zakat_exempt_hint") %></p>
+          </div>
+          <%= gold_form.toggle :zakat_exempt %>
+        </div>
+
+        <%= gold_form.date_field :hawl_start_date,
+                                 label: t("gold_assets.form.hawl_start_date"),
+                                 help_text: t("gold_assets.form.hawl_start_date_hint") %>
+
+        <div class="flex items-center justify-between gap-3 py-2">
           <p class="text-sm text-primary"><%= t("gold_assets.form.auto_update") %></p>
           <%= gold_form.toggle :auto_update %>
         </div>

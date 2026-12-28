@@ -108,4 +108,47 @@ class GoldAssetTest < ActiveSupport::TestCase
     assert_not gold.valid?
     assert_includes gold.errors.full_messages_for(:attachments).join, "unsupported format"
   end
+
+  test "converts each karat to pure 24k grams with BigDecimal math" do
+    gold_24 = GoldAsset.new(subtype: "bar", karat: "24k", weight_grams: BigDecimal("10.5"), purchase_price_per_gram: 5000)
+    gold_21 = GoldAsset.new(subtype: "jewelry", karat: "21k", weight_grams: BigDecimal("8"), purchase_price_per_gram: 5000)
+    gold_18 = GoldAsset.new(subtype: "jewelry", karat: "18k", weight_grams: BigDecimal("8"), purchase_price_per_gram: 4000)
+    gold_pound = GoldAsset.new(subtype: "coin", karat: "gold_pound", coin_quantity: BigDecimal("2"), purchase_price_per_gram: 40000)
+    gold_pound.valid?
+
+    assert_equal BigDecimal("10.5"), gold_24.pure_24k_grams
+    assert_equal BigDecimal("7.0"), gold_21.pure_24k_grams
+    assert_equal BigDecimal("6.0"), gold_18.pure_24k_grams
+    assert_equal BigDecimal("14.0"), gold_pound.pure_24k_grams
+    assert_instance_of BigDecimal, gold_pound.pure_24k_grams
+  end
+
+  test "uses coin quantity rather than stored grams for gold pound purity" do
+    gold = GoldAsset.new(
+      subtype: "coin",
+      karat: "gold_pound",
+      coin_quantity: 3,
+      weight_grams: 99,
+      purchase_price_per_gram: 40000
+    )
+
+    assert_equal BigDecimal("21.0"), gold.pure_24k_grams
+  end
+
+  test "defaults hawl start to purchase date and honors a custom anniversary" do
+    gold = GoldAsset.new(
+      subtype: "bar",
+      karat: "24k",
+      weight_grams: 10,
+      purchase_price_per_gram: 5000,
+      purchase_date: Date.new(2025, 1, 1)
+    )
+
+    assert_equal Date.new(2025, 1, 1), gold.effective_hawl_start_date
+    assert_equal Date.new(2025, 1, 1) + 354, gold.hawl_due_date
+
+    gold.hawl_start_date = Date.new(2025, 6, 1)
+    assert_equal Date.new(2025, 6, 1), gold.effective_hawl_start_date
+    assert_equal Date.new(2025, 6, 1) + 354, gold.hawl_due_date
+  end
 end

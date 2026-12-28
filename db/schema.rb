@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1210,6 +1210,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120100) do
     t.boolean "auto_update", default: true, null: false
     t.decimal "coin_quantity", precision: 10, scale: 2
     t.datetime "created_at", null: false
+    t.date "hawl_start_date"
     t.string "karat", null: false
     t.jsonb "locked_attributes", default: {}, null: false
     t.decimal "manual_buy_price", precision: 14, scale: 2
@@ -1221,6 +1222,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_120100) do
     t.datetime "updated_at", null: false
     t.decimal "weight_grams", precision: 12, scale: 4
     t.decimal "workmanship_fees", precision: 14, scale: 2, default: "0.0", null: false
+    t.boolean "zakat_exempt", default: false, null: false
   end
 
   create_table "gold_price_snapshots", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

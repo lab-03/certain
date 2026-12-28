@@ -1,0 +1,85 @@
+<%# locals: (dealer_buy_prices:) %>
+<% default_karat = "24k" %>
+<% default_price = dealer_buy_prices[default_karat] %>
+
+<%= render DS::Card.new do %>
+  <h2 class="text-sm font-medium text-primary mb-1"><%= t("gold_zakats.show.what_if_title") %></h2>
+  <p class="text-sm text-secondary mb-4"><%= t("gold_zakats.show.what_if_hint") %></p>
+
+  <div class="space-y-3"
+       data-controller="gold-zakat-calculator"
+       data-gold-zakat-calculator-nisab-grams-value="<%= Gold::ZakatCalculator::NISAB_PURE_GRAMS.to_s("F") %>"
+       data-gold-zakat-calculator-zakat-rate-value="<%= Gold::ZakatCalculator::ZAKAT_RATE.to_s("F") %>"
+       data-gold-zakat-calculator-gold-pound-grams-value="<%= GoldAsset::GOLD_POUND_GRAMS.to_s("F") %>"
+       data-gold-zakat-calculator-prices-value="<%= dealer_buy_prices.transform_values { |price| price&.to_s("F") }.to_json %>"
+       data-gold-zakat-calculator-nisab-met-label-value="<%= t("gold_zakats.show.nisab_met") %>"
+       data-gold-zakat-calculator-nisab-not-met-label-value="<%= t("gold_zakats.show.nisab_not_met") %>"
+       data-gold-zakat-calculator-below-nisab-zakat-label-value="<%= t("gold_zakats.show.what_if_zakat_below_nisab") %>"
+       data-gold-zakat-calculator-unavailable-label-value="<%= t("gold_zakats.show.unavailable") %>"
+       data-gold-zakat-calculator-grams-label-value="<%= t("gold_zakats.show.what_if_amount_grams") %>"
+       data-gold-zakat-calculator-coins-label-value="<%= t("gold_zakats.show.what_if_amount_coins") %>"
+       data-gold-zakat-calculator-gram-price-label-value="<%= t("gold_zakats.show.what_if_price_grams") %>"
+       data-gold-zakat-calculator-coin-price-label-value="<%= t("gold_zakats.show.what_if_price_coins") %>"
+       data-gold-zakat-calculator-grams-result-value="<%= t("gold_zakats.show.grams_value", grams: "__GRAMS__") %>">
+    <div>
+      <label class="block text-sm font-medium text-primary mb-1" for="gold-zakat-what-if-karat"><%= t("gold_zakats.show.what_if_karat") %></label>
+      <select id="gold-zakat-what-if-karat"
+              class="form-field__input w-full"
+              data-gold-zakat-calculator-target="karat"
+              data-action="change->gold-zakat-calculator#karatChanged">
+        <% GoldAsset.karat_options_for_select.each do |label, value| %>
+          <option value="<%= value %>" <%= "selected" if value == default_karat %>><%= label %></option>
+        <% end %>
+      </select>
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-primary mb-1"
+             for="gold-zakat-what-if-amount"
+             data-gold-zakat-calculator-target="amountLabel"><%= t("gold_zakats.show.what_if_amount_grams") %></label>
+      <input id="gold-zakat-what-if-amount"
+             type="number"
+             min="0"
+             step="0.0001"
+             value="0"
+             autocomplete="off"
+             class="form-field__input w-full"
+             data-gold-zakat-calculator-target="amount"
+             data-action="input->gold-zakat-calculator#recalculate">
+    </div>
+
+    <div>
+      <label class="block text-sm font-medium text-primary mb-1"
+             for="gold-zakat-what-if-price"
+             data-gold-zakat-calculator-target="priceLabel"><%= t("gold_zakats.show.what_if_price_grams") %></label>
+      <input id="gold-zakat-what-if-price"
+             type="number"
+             min="0"
+             step="0.01"
+             value="<%= default_price %>"
+             autocomplete="off"
+             class="form-field__input w-full"
+             data-gold-zakat-calculator-target="price"
+             data-action="input->gold-zakat-calculator#recalculate">
+      <p class="text-xs text-secondary mt-1"><%= t("gold_zakats.show.what_if_price_hint") %></p>
+    </div>
+
+    <dl class="space-y-2 pt-2">
+      <%= render DS::DetailRow.new(label: t("gold_zakats.show.what_if_pure")) do |row| %>
+        <% row.with_value do %>
+          <span data-gold-zakat-calculator-target="pureResult"><%= format_gold_grams(0) %></span>
+        <% end %>
+      <% end %>
+      <%= render DS::DetailRow.new(label: t("gold_zakats.show.what_if_nisab")) do |row| %>
+        <% row.with_value do %>
+          <span data-gold-zakat-calculator-target="nisabResult"><%= t("gold_zakats.show.nisab_not_met") %></span>
+        <% end %>
+      <% end %>
+      <%= render DS::DetailRow.new(label: t("gold_zakats.show.what_if_zakat")) do |row| %>
+        <% row.with_value do %>
+          <span class="privacy-sensitive" data-gold-zakat-calculator-target="zakatResult"><%= format_gold_egp(0) %></span>
+        <% end %>
+      <% end %>
+    </dl>
+  </div>
+<% end %>

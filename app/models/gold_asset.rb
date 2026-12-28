@@ -4,6 +4,15 @@ class GoldAsset < ApplicationRecord
   CURRENCY = "EGP"
   KARATS = GoldPriceSnapshot::KARATS
   GOLD_POUND_GRAMS = BigDecimal("8.0")
+  GOLD_POUND_KARAT = 21
+  KARAT_NUMERATORS = {
+    "24k" => 24,
+    "21k" => 21,
+    "18k" => 18,
+    "gold_pound" => GOLD_POUND_KARAT
+  }.freeze
+  PURE_KARAT = 24
+  HAWL_DAYS = 354
   MAX_ATTACHMENTS = 10
   MAX_ATTACHMENT_SIZE = 10.megabytes
   ALLOWED_CONTENT_TYPES = %w[
@@ -58,8 +67,53 @@ class GoldAsset < ApplicationRecord
     karat == "gold_pound"
   end
 
+  def zakatable?
+    !zakat_exempt?
+  end
+
   def effective_units
     gold_pound? ? coin_quantity.to_d : weight_grams.to_d
+  end
+
+  # Pure 24K grams. Gold pounds are stored as a coin count; each coin is 8g of
+  # 21K, so quantity × 8 × 21/24 = quantity × 7. Bars, jewelry, and other forms
+  # convert from stored grams at the holding's karat.
+  def pure_24k_grams
+    grams = gold_pound? ? coin_quantity.to_d * GOLD_POUND_GRAMS : weight_grams.to_d
+    numerator = KARAT_NUMERATORS[karat]
+    return BigDecimal("0") if numerator.nil? || grams.blank?
+
+    grams * BigDecimal(numerator.to_s) / BigDecimal(PURE_KARAT.to_s)
+  end
+
+  def effective_hawl_start_date
+    hawl_start_date.presence || purchase_date.presence || account&.created_at&.to_date || created_at&.to_date
+  end
+
+  def hawl_due_date
+    start_date = effective_hawl_start_date
+    return if start_date.blank?
+
+    start_date + HAWL_DAYS
+  end
+
+  def hawl_met?(as_of: Date.current)
+    due = hawl_due_date
+    due.present? && as_of >= due
+  end
+
+  def hawl_days_remaining(as_of: Date.current)
+    due = hawl_due_date
+    return if due.blank? || as_of >= due
+
+    (due - as_of).to_i
+  end
+
+  def hawl_days_overdue(as_of: Date.current)
+    due = hawl_due_date
+    return 0 if due.blank? || as_of < due
+
+    (as_of - due).to_i
   end
 
   # Gold pounds are quoted per coin in Egypt; bars, jewelry, and other forms

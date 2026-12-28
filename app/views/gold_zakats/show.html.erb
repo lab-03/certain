@@ -1,0 +1,115 @@
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header>
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+  </header>
+
+  <%= render DS::Alert.new(message: t(".hawl_note"), variant: :info) %>
+
+  <% unless @calculator.snapshot_available? %>
+    <%= render DS::Alert.new(message: t(".missing_snapshot"), variant: :warning) %>
+  <% end %>
+
+  <% if @calculator.holdings.empty? %>
+    <%= render DS::EmptyState.new(
+          icon: "gem",
+          title: t(".empty_title"),
+          description: t(".empty_description")
+        ) do |empty| %>
+      <% empty.with_action do %>
+        <%= render DS::Link.new(text: t(".empty_action"), href: new_gold_asset_path, variant: :primary, frame: :modal) %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <section class="grid grid-cols-1 @3xl:grid-cols-3 gap-3">
+      <%= render DS::Card.new do %>
+        <%= render DS::Stat.new(
+              label: t(".total_zakatable_gold"),
+              value: format_gold_grams(@calculator.total_pure_grams),
+              hint: t(".total_zakatable_gold_hint", amount: format_gold_egp(@calculator.total_resale_value))
+            ) %>
+      <% end %>
+
+      <%= render DS::Card.new do %>
+        <%= render DS::Stat.new(
+              label: t(".zakat_due_now"),
+              value: format_gold_egp(@calculator.zakat_due_now),
+              hint: t(".zakat_due_now_hint"),
+              value_class: "privacy-sensitive"
+            ) %>
+      <% end %>
+
+      <%= render DS::Card.new do %>
+        <%= render DS::Stat.new(
+              label: t(".projected_annual_zakat"),
+              value: format_gold_egp(@calculator.projected_annual_zakat),
+              hint: t(".projected_annual_zakat_hint"),
+              value_class: "privacy-sensitive"
+            ) %>
+      <% end %>
+    </section>
+
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-3"><%= t(".nisab_title") %></h2>
+      <div class="flex items-baseline justify-between gap-3 mb-2">
+        <p class="text-sm text-secondary">
+          <%= t(".nisab_progress", current: format_gold_grams(@calculator.total_pure_grams), nisab: format_gold_grams(Gold::ZakatCalculator::NISAB_PURE_GRAMS)) %>
+        </p>
+        <%= render DS::Pill.new(
+              label: @calculator.nisab_met? ? t(".nisab_met") : t(".nisab_not_met"),
+              tone: @calculator.nisab_met? ? :success : :warning,
+              marker: false
+            ) %>
+      </div>
+      <div class="relative h-1.5 rounded-full bg-surface-inset overflow-hidden"
+           role="progressbar"
+           aria-valuemin="0"
+           aria-valuemax="100"
+           aria-valuenow="<%= @calculator.nisab_progress_percent.round %>"
+           aria-label="<%= t(".nisab_progress_aria") %>">
+        <div class="absolute inset-y-0 left-0 <%= @calculator.nisab_met? ? "bg-success" : "bg-warning" %>"
+             style="width: <%= @calculator.nisab_progress_percent.round(2) %>%;"></div>
+      </div>
+      <dl class="space-y-2 mt-4">
+        <%= render DS::DetailRow.new(
+              label: t(".nisab_weight"),
+              value: t(".nisab_weight_value",
+                       pure: format_gold_grams(Gold::ZakatCalculator::NISAB_PURE_GRAMS),
+                       karat_21: format_gold_grams(Gold::ZakatCalculator::NISAB_21K_GRAMS),
+                       karat_18: format_gold_grams(Gold::ZakatCalculator::NISAB_18K_GRAMS))
+            ) %>
+        <%= render DS::DetailRow.new(
+              label: t(".nisab_egp"),
+              value: format_gold_egp(@calculator.nisab_egp_threshold),
+              value_class: "privacy-sensitive"
+            ) %>
+        <%= render DS::DetailRow.new(
+              label: t(".nisab_status"),
+              value: @calculator.nisab_met? ? t(".nisab_met") : t(".nisab_not_met")
+            ) %>
+      </dl>
+    <% end %>
+
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-3"><%= t(".holdings_title") %></h2>
+      <%= render DS::Table.new(rows: @calculator.holdings, inset: true, label: t(".holdings_table_label")) do |table| %>
+        <% table.with_column(t(".col_name")) { |holding| link_to holding.name, account_path(holding.account), class: "text-primary hover:underline" } %>
+        <% table.with_column(t(".col_karat")) { |holding| t("gold_assets.karats.#{holding.karat}") } %>
+        <% table.with_column(t(".col_weight"), numeric: true) { |holding| gold_holding_weight(holding) } %>
+        <% table.with_column(t(".col_pure"), numeric: true) { |holding| format_gold_grams(holding.pure_24k_grams) } %>
+        <% table.with_column(t(".col_resale"), numeric: true, class: "privacy-sensitive") { |holding| format_gold_egp(holding.resale_value) } %>
+        <% table.with_column(t(".col_hawl")) { |holding| gold_hawl_status(holding) } %>
+        <% table.with_column(t(".col_status")) do |holding| %>
+          <%= render DS::Pill.new(
+                label: holding.exempt? ? t(".exempt") : t(".zakatable"),
+                tone: holding.exempt? ? :neutral : :success,
+                marker: false
+              ) %>
+        <% end %>
+        <% table.with_column(t(".col_zakat"), numeric: true, class: "privacy-sensitive") { |holding| format_gold_egp(holding.zakat_due) } %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render "gold_zakats/what_if", dealer_buy_prices: @dealer_buy_prices %>
+</div>

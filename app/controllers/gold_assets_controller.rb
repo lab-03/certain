@@ -5,7 +5,8 @@ class GoldAssetsController < ApplicationController
 
   permitted_accountable_attributes(
     :id, :subtype, :karat, :weight_grams, :coin_quantity, :purchase_price_per_gram,
-    :workmanship_fees, :purchase_date, :auto_update, :manual_buy_price, :manual_sell_price, :notes
+    :workmanship_fees, :purchase_date, :auto_update, :manual_buy_price, :manual_sell_price, :notes,
+    :zakat_exempt, :hawl_start_date
   )
 
   def new
