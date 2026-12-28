@@ -174,7 +174,6 @@ jobs:
           export CERTAIN_IMAGE
           docker compose pull
           docker compose up -d
-          docker image prune -f
           REMOTE
 
           echo "configured=true" >> "$GITHUB_OUTPUT"
@@ -199,7 +198,7 @@ jobs:
           echo "Certain did not become healthy at ${HEALTH_URL}." >&2
           exit 1
 
-      - name: Verify certain-web is running the new image
+      - name: Verify the web service is running the new image
         if: steps.deploy.outputs.configured == 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -235,30 +234,35 @@ jobs:
           ssh "${ssh_opts[@]}" "${VPS_USER}@${VPS_HOST}" bash -s -- "${CERTAIN_IMAGE}" <<'REMOTE'
           set -euo pipefail
           CERTAIN_IMAGE="$1"
+          cd /opt/apps/certain
 
-          if ! docker inspect certain-web >/dev/null 2>&1; then
-            echo "Container certain-web was not found after deploy." >&2
+          mapfile -t container_ids < <(docker compose ps -q web)
+          if (( ${#container_ids[@]} != 1 )) || [[ -z "${container_ids[0]}" ]]; then
+            echo "Expected exactly one running Compose container for service web." >&2
+            docker compose ps web >&2 || true
             exit 1
           fi
+          container_id="${container_ids[0]}"
 
-          running="$(docker inspect certain-web --format '{{.State.Running}}')"
+          running="$(docker inspect "${container_id}" --format '{{.State.Running}}')"
           if [[ "${running}" != "true" ]]; then
-            echo "Container certain-web is not running." >&2
+            echo "Compose service web container ${container_id} is not running." >&2
             exit 1
           fi
 
           expected_id="$(docker image inspect "${CERTAIN_IMAGE}" --format '{{.Id}}')"
-          actual_id="$(docker inspect certain-web --format '{{.Image}}')"
-          actual_image="$(docker inspect certain-web --format '{{.Config.Image}}')"
+          actual_id="$(docker inspect "${container_id}" --format '{{.Image}}')"
+          actual_image="$(docker inspect "${container_id}" --format '{{.Config.Image}}')"
 
-          echo "certain-web Config.Image=${actual_image}"
-          echo "certain-web Image=${actual_id}"
+          echo "web container=${container_id}"
+          echo "web Config.Image=${actual_image}"
+          echo "web Image=${actual_id}"
           echo "expected ${CERTAIN_IMAGE} Id=${expected_id}"
 
           if [[ "${actual_id}" != "${expected_id}" ]]; then
-            echo "certain-web is not running ${CERTAIN_IMAGE}." >&2
+            echo "Compose service web is not running ${CERTAIN_IMAGE}." >&2
             exit 1
           fi
 
-          echo "certain-web is running ${CERTAIN_IMAGE}."
+          echo "Compose service web is running ${CERTAIN_IMAGE}."
           REMOTE
