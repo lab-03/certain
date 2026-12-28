@@ -16,6 +16,10 @@ class Valuation::Name
     end
   end
 
+  def self.opening_resale_name
+    "Opening resale value"
+  end
+
   # Returns the I18n key suffix for this valuation type and account type.
   def translation_key
     case valuation_kind

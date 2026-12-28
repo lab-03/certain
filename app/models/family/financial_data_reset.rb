@@ -283,6 +283,10 @@ class Family::FinancialDataReset
       scope(:accounts).select(:id)
     end
 
+    def gold_asset_ids
+      family.accounts.where(accountable_type: "GoldAsset").select(:accountable_id)
+    end
+
     def active_storage_attachments_count
       active_storage_attachment_scopes.sum(&:count)
     end
@@ -293,7 +297,8 @@ class Family::FinancialDataReset
         attachment_scope(AccountStatement, scope(:account_statements).select(:id)),
         attachment_scope(FamilyExport, scope(:family_exports).select(:id)),
         attachment_scope(Import, scope(:imports).select(:id)),
-        attachment_scope(Transaction, scope(:transactions).select(:id))
+        attachment_scope(Transaction, scope(:transactions).select(:id)),
+        attachment_scope(GoldAsset, gold_asset_ids)
       ]
 
       provider_item_associations.filter_map do |association|

@@ -14,7 +14,12 @@
 
     <%= render "shared/ruler", classes: "my-4" %>
 
-    <div class="space-y-2" data-controller="gold-asset-form">
+    <div class="space-y-2"
+         data-controller="gold-asset-form"
+         data-gold-asset-form-gram-price-label-value="<%= t("gold_assets.form.purchase_price_per_gram") %>"
+         data-gold-asset-form-coin-price-label-value="<%= t("gold_assets.form.purchase_price_per_pound") %>"
+         data-gold-asset-form-gram-hint-value="<%= t("gold_assets.form.purchase_price_per_gram_hint") %>"
+         data-gold-asset-form-coin-hint-value="<%= t("gold_assets.form.purchase_price_per_pound_hint") %>">
       <%= form.fields_for :accountable do |gold_form| %>
         <%= gold_form.select :subtype,
                              GoldAsset.subtype_options_for_select,
@@ -43,10 +48,15 @@
                                      step: "0.01" %>
         </div>
 
-        <%= gold_form.money_field :purchase_price_per_gram,
-                                  label: t("gold_assets.form.purchase_price_per_gram"),
-                                  default_currency: GoldAsset::CURRENCY,
-                                  hide_currency: true %>
+        <div data-gold-asset-form-target="purchasePrice">
+          <%= gold_form.money_field :purchase_price_per_gram,
+                                    label: gold_form.object.gold_pound? ? t("gold_assets.form.purchase_price_per_pound") : t("gold_assets.form.purchase_price_per_gram"),
+                                    default_currency: GoldAsset::CURRENCY,
+                                    hide_currency: true %>
+          <p class="text-xs text-secondary" data-gold-asset-form-target="purchasePriceHint">
+            <%= gold_form.object.gold_pound? ? t("gold_assets.form.purchase_price_per_pound_hint") : t("gold_assets.form.purchase_price_per_gram_hint") %>
+          </p>
+        </div>
 
         <%= gold_form.money_field :workmanship_fees,
                                   label: t("gold_assets.form.workmanship_fees"),
@@ -65,12 +75,12 @@
         </div>
 
         <%= gold_form.money_field :manual_buy_price,
-                                  label: t("gold_assets.form.manual_buy_price"),
+                                  label: t("gold_assets.form.manual_resale_price"),
                                   default_currency: GoldAsset::CURRENCY,
                                   hide_currency: true %>
 
         <%= gold_form.money_field :manual_sell_price,
-                                  label: t("gold_assets.form.manual_sell_price"),
+                                  label: t("gold_assets.form.manual_market_buy_price"),
                                   default_currency: GoldAsset::CURRENCY,
                                   hide_currency: true %>
 

@@ -217,7 +217,7 @@ class Family::DataExporter
     end
 
     def attachment_manifest_items
-      (transaction_attachment_manifest_items + family_document_attachment_manifest_items)
+      (transaction_attachment_manifest_items + family_document_attachment_manifest_items + gold_asset_attachment_manifest_items)
         .sort_by { |item| [ item[:record_type], item[:record_id].to_s, item[:filename].to_s, item[:id].to_s ] }
     end
 
@@ -234,6 +234,26 @@ class Family::DataExporter
               extra: {
                 entry_id: transaction.entry.id,
                 account_id: transaction.entry.account_id
+              }
+            )
+          end
+        end
+    end
+
+    def gold_asset_attachment_manifest_items
+      gold_asset_ids = @family.accounts.where(accountable_type: "GoldAsset").select(:accountable_id)
+
+      GoldAsset.where(id: gold_asset_ids)
+        .with_attached_attachments
+        .includes(:account, :attachments_attachments)
+        .flat_map do |gold_asset|
+          gold_asset.attachments.map do |attachment|
+            attachment_manifest_item(
+              attachment,
+              record_type: "GoldAsset",
+              record_id: gold_asset.id,
+              extra: {
+                account_id: gold_asset.account&.id
               }
             )
           end

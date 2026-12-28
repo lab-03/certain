@@ -88,10 +88,44 @@ class GoldAssetsControllerTest < ActionDispatch::IntegrationTest
     }
 
     account = Account.order(:created_at).last
+    opening_entry = account.valuations.opening_anchor.includes(:entry).first.entry
     assert_equal 50000, account.gold_asset.total_cost
     assert_equal 60000, account.balance
     assert_equal 60000, account.opening_anchor_balance
     assert_equal Date.current, account.opening_anchor_date
+    assert_equal "Opening resale value", opening_entry.name
+  end
+
+  test "historical purchase opens at cost and keeps the purchase price label" do
+    post gold_assets_path, params: {
+      account: {
+        name: "Bought last year",
+        accountable_type: "GoldAsset",
+        accountable_attributes: {
+          subtype: "bar",
+          karat: "24k",
+          weight_grams: 10,
+          purchase_price_per_gram: 5000,
+          workmanship_fees: 0,
+          purchase_date: 1.year.ago.to_date,
+          auto_update: true
+        }
+      }
+    }
+
+    created = Account.order(:created_at).last
+    opening_entry = created.valuations.opening_anchor.includes(:entry).first.entry
+    assert_equal 50000, created.gold_asset.total_cost
+    assert_equal 50000, created.opening_anchor_balance
+    assert_equal "Original purchase price", opening_entry.name
+  end
+
+  test "new gold pound form labels purchase price per coin" do
+    Family.any_instance.stubs(:get_link_token).returns("test-link-token")
+
+    get new_gold_asset_path
+    assert_response :success
+    assert_select "[data-gold-asset-form-coin-price-label-value=?]", "Purchase price per pound (coin) (EGP)"
   end
 
   test "currency stays EGP on update" do
@@ -104,6 +138,14 @@ class GoldAssetsControllerTest < ActionDispatch::IntegrationTest
     }
 
     assert_equal "EGP", @account.reload.currency
+  end
+
+  test "overview shows resale, market buy, and spread labels" do
+    get account_path(@account, tab: "overview")
+    assert_response :success
+    assert_includes response.body, "Resale price (dealer buys)"
+    assert_includes response.body, "Market buy price (dealer sells)"
+    assert_includes response.body, "Buy vs sell spread"
   end
 
   test "gold accounts are included in net worth" do

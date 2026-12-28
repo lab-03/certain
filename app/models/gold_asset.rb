@@ -62,8 +62,15 @@ class GoldAsset < ApplicationRecord
     gold_pound? ? coin_quantity.to_d : weight_grams.to_d
   end
 
+  # Gold pounds are quoted per coin in Egypt; bars, jewelry, and other forms
+  # are quoted per gram. The stored column is the unit price for whichever
+  # unit the karat uses.
+  def purchase_unit_price
+    purchase_price_per_gram
+  end
+
   def total_cost
-    (effective_units * purchase_price_per_gram.to_d) + workmanship_fees.to_d
+    (effective_units * purchase_unit_price.to_d) + workmanship_fees.to_d
   end
 
   def latest_snapshot
@@ -96,6 +103,22 @@ class GoldAsset < ApplicationRecord
     return if gain.nil? || total_cost.zero?
 
     (gain / total_cost) * 100
+  end
+
+  def dealer_spread
+    buy = current_dealer_buy_price
+    sell = current_dealer_sell_price
+    return if buy.blank? || sell.blank?
+
+    sell.to_d - buy.to_d
+  end
+
+  def dealer_spread_pct
+    spread = dealer_spread
+    buy = current_dealer_buy_price
+    return if spread.nil? || buy.to_d.zero?
+
+    (spread / buy.to_d) * 100
   end
 
   def price_source_name

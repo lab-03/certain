@@ -34,6 +34,21 @@ class ValuationTest < ActiveSupport::TestCase
     assert_equal "Réévaluation annuelle", valuation.display_name(entry)
   end
 
+  test "localizes a same-day gold opening resale valuation" do
+    gold_asset = GoldAsset.create!(subtype: "bar", karat: "24k", weight_grams: 5, purchase_price_per_gram: 5000)
+    account = families(:dylan_family).accounts.create!(
+      name: "Gold opening label",
+      accountable: gold_asset,
+      balance: 30000,
+      currency: "EGP",
+      owner: users(:family_admin)
+    )
+    entry = Entry.new(name: "Opening resale value", account: account)
+    valuation = Valuation.new(kind: "opening_anchor")
+
+    assert_equal "Opening resale value", valuation.display_name(entry)
+  end
+
   test "uses the existing localized opening balance when the new name is unavailable" do
     entry = Entry.new(name: "Opening balance", account: accounts(:depository))
     valuation = Valuation.new(kind: "opening_anchor")

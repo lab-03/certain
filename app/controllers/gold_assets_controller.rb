@@ -151,6 +151,11 @@ class GoldAssetsController < ApplicationController
       result = manager.set_opening_balance(balance: opening_value, date: opening_balance_date)
       raise result.error if result.error
 
+      if opening_balance_date >= Date.current
+        opening_entry = account.valuations.opening_anchor.includes(:entry).first&.entry
+        opening_entry&.update!(name: Valuation.build_opening_resale_name)
+      end
+
       if opening_value != current_value && manager.opening_date < Date.current
         reconciliation = Account::ReconciliationManager.new(account).reconcile_balance(
           balance: current_value,

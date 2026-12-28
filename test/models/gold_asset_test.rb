@@ -36,7 +36,7 @@ class GoldAssetTest < ActiveSupport::TestCase
     assert_equal 36000, gold_18.resale_value
   end
 
-  test "calculates gold pound resale from coin quantity and defaults weight" do
+  test "calculates gold pound cost from coin quantity and price per coin" do
     gold = GoldAsset.new(
       subtype: "coin",
       karat: "gold_pound",
@@ -47,9 +47,37 @@ class GoldAssetTest < ActiveSupport::TestCase
     gold.valid?
 
     assert_equal 16, gold.weight_grams
+    assert_equal 40000, gold.purchase_unit_price
     assert_equal 80100, gold.total_cost
     assert_equal 84000, gold.resale_value
     assert_equal 3900, gold.unrealized_gain_loss
+  end
+
+  test "does not treat a gold pound purchase price as a per-gram amount" do
+    gold = GoldAsset.new(
+      subtype: "coin",
+      karat: "gold_pound",
+      coin_quantity: 1,
+      purchase_price_per_gram: 42000,
+      workmanship_fees: 0
+    )
+    gold.valid?
+
+    assert_equal 8, gold.weight_grams
+    assert_equal 42000, gold.total_cost
+    assert_not_equal 8 * 42000, gold.total_cost
+  end
+
+  test "reports the dealer buy versus sell spread in EGP and percent" do
+    gold = GoldAsset.new(
+      subtype: "bar",
+      karat: "24k",
+      weight_grams: 10,
+      purchase_price_per_gram: 5000
+    )
+
+    assert_equal 100, gold.dealer_spread
+    assert_in_delta 1.67, gold.dealer_spread_pct, 0.01
   end
 
   test "uses manual prices when auto update is off" do

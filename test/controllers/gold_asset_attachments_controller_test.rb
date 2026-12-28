@@ -40,4 +40,33 @@ class GoldAssetAttachmentsControllerTest < ActionDispatch::IntegrationTest
       post gold_asset_attachments_path(@account), params: { attachments: [ file ] }
     end
   end
+
+  test "destroys an attachment" do
+    @gold_asset.attachments.attach(
+      io: StringIO.new("%PDF-1.4 gold invoice"),
+      filename: "invoice.pdf",
+      content_type: "application/pdf"
+    )
+    attachment = @gold_asset.attachments.first
+
+    assert_difference "@gold_asset.attachments.count", -1 do
+      delete gold_asset_attachment_path(@account, attachment)
+    end
+  end
+
+  test "another family cannot destroy a gold attachment" do
+    @gold_asset.attachments.attach(
+      io: StringIO.new("%PDF-1.4 gold invoice"),
+      filename: "invoice.pdf",
+      content_type: "application/pdf"
+    )
+    attachment = @gold_asset.attachments.first
+    sign_in users(:empty)
+
+    assert_no_difference "@gold_asset.attachments.count" do
+      delete gold_asset_attachment_path(@account, attachment)
+    end
+
+    assert_response :not_found
+  end
 end

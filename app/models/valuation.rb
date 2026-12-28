@@ -18,6 +18,11 @@ class Valuation < ApplicationRecord
       Valuation::Name.new("opening_anchor", accountable_type).to_s
     end
 
+    # Same-day gold openings record the current resale valuation, not cost.
+    def build_opening_resale_name
+      Valuation::Name.opening_resale_name
+    end
+
     # Returns the stable, persisted name for a provider-managed current valuation.
     def build_current_anchor_name(accountable_type)
       Valuation::Name.new("current_anchor", accountable_type).to_s
@@ -27,6 +32,9 @@ class Valuation < ApplicationRecord
   # Localizes generated names for display while preserving custom entry names.
   def display_name(entry)
     name = Valuation::Name.new(kind, entry.account.accountable_type)
+    if opening_anchor? && entry.name == Valuation.build_opening_resale_name
+      return I18n.t("valuations.names.opening_resale_value")
+    end
     return entry.name unless entry.name == name.to_s
 
     # A reconciliation on a linked account was left by a sync, not typed in,

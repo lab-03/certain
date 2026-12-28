@@ -50,6 +50,13 @@ class GoldPriceSnapshot < ApplicationRecord
       normalized = normalize_board(quotes)
       validate_board!(normalized)
 
+      existing = unchanged_latest_board(normalized, source)
+      if existing
+        # Keep last-updated current without adding duplicate trend points.
+        existing.each { |snapshot| snapshot.update!(fetched_at: fetched_at) }
+        return existing
+      end
+
       transaction do
         KARATS.map do |karat|
           quote = normalized.fetch(karat)
@@ -99,6 +106,22 @@ class GoldPriceSnapshot < ApplicationRecord
     end
 
     private
+      def unchanged_latest_board(normalized, source)
+        latest = latest_by_karat
+        return if latest.size != KARATS.size
+        return unless latest.values.all? { |snapshot| snapshot.source == source }
+
+        unchanged = KARATS.all? do |karat|
+          snapshot = latest[karat]
+          quote = normalized.fetch(karat)
+          snapshot.dealer_buy_price.to_d == quote[:dealer_buy_price].to_d &&
+            snapshot.dealer_sell_price.to_d == quote[:dealer_sell_price].to_d
+        end
+        return unless unchanged
+
+        KARATS.map { |karat| latest.fetch(karat) }
+      end
+
       def normalize_board(quotes)
         quotes.to_h.each_with_object({}) do |(karat, quote), board|
           key = karat.to_s

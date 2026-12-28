@@ -20,6 +20,7 @@ class SyncEgyptianGoldPricesJob < ApplicationJob
       metadata: { error_class: e.class.name }
     )
     Rails.logger.error("Egyptian gold price sync failed: #{e.class} - #{e.message}")
+    raise
   end
 
   def self.refresh_allowed?

@@ -18,7 +18,7 @@
       <%= render DS::Stat.new(
             label: t(".total_purchase_cost"),
             value: format_money(Money.new(gold_asset.total_cost, account.currency)),
-            hint: t(".total_purchase_cost_hint"),
+            hint: gold_asset.gold_pound? ? t(".total_purchase_cost_hint_pound") : t(".total_purchase_cost_hint"),
             value_class: "privacy-sensitive"
           ) %>
     <% end %>
@@ -40,13 +40,18 @@
     <h3 class="text-sm font-medium text-primary mb-3"><%= t(".market_prices") %></h3>
     <dl class="space-y-2">
       <%= render DS::DetailRow.new(
-            label: t(".dealer_buy_price"),
+            label: t(".resale_price"),
             value: gold_asset.current_dealer_buy_price ? format_money(Money.new(gold_asset.current_dealer_buy_price, account.currency)) : t(".price_unavailable"),
             value_class: "privacy-sensitive"
           ) %>
       <%= render DS::DetailRow.new(
-            label: t(".dealer_sell_price"),
+            label: t(".market_buy_price"),
             value: gold_asset.current_dealer_sell_price ? format_money(Money.new(gold_asset.current_dealer_sell_price, account.currency)) : t(".price_unavailable"),
+            value_class: "privacy-sensitive"
+          ) %>
+      <%= render DS::DetailRow.new(
+            label: t(".spread"),
+            value: gold_asset.dealer_spread ? t(".spread_value", amount: format_money(Money.new(gold_asset.dealer_spread, account.currency)), pct: number_with_precision(gold_asset.dealer_spread_pct, precision: 2)) : t(".price_unavailable"),
             value_class: "privacy-sensitive"
           ) %>
       <%= render DS::DetailRow.new(label: t(".price_source"), value: gold_asset.price_source_name.presence || t(".price_unavailable")) %>
@@ -82,7 +87,7 @@
     <% if trend_points.size >= 2 %>
       <div class="h-64"
            data-controller="gold-price-trend-chart"
-           data-gold-price-trend-chart-data-value="<%= { points: trend_points, buy_label: t(".dealer_buy_price"), sell_label: t(".dealer_sell_price") }.to_json %>"
+           data-gold-price-trend-chart-data-value="<%= { points: trend_points, buy_label: t(".resale_price"), sell_label: t(".market_buy_price") }.to_json %>"
            data-gold-price-trend-chart-currency-value="<%= account.currency %>">
       </div>
     <% else %>

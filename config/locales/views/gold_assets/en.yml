@@ -29,11 +29,14 @@ en:
       coin_quantity: Number of gold pounds
       coin_quantity_placeholder: "1"
       purchase_price_per_gram: Purchase price per gram (EGP)
+      purchase_price_per_gram_hint: Enter the price you paid for each gram.
+      purchase_price_per_pound: Purchase price per pound (coin) (EGP)
+      purchase_price_per_pound_hint: Egyptian gold pounds are quoted per coin, not per gram.
       workmanship_fees: Workmanship fees (EGP)
       purchase_date: Purchase date
       auto_update: Update value from Egyptian market prices
-      manual_buy_price: Manual resale price
-      manual_sell_price: Manual shop selling price
+      manual_resale_price: Manual resale price (dealer buys)
+      manual_market_buy_price: Manual market buy price (dealer sells)
       notes: Notes
       attachments: Invoices and photos
       attachments_hint: JPEG, PNG, GIF, WebP, or PDF up to 10 MB each. You can add more later.
@@ -68,12 +71,15 @@ en:
         if_you_sell_now: If you sell now
         if_you_sell_now_hint: Based on the dealer buy price
         total_purchase_cost: Total purchase cost
-        total_purchase_cost_hint: Weight times purchase price, plus workmanship fees
+        total_purchase_cost_hint: Weight times purchase price per gram, plus workmanship fees
+        total_purchase_cost_hint_pound: Number of gold pounds times purchase price per coin, plus workmanship fees
         unrealized_gain_loss: Unrealized gain/loss
         unrealized_gain_loss_pct: "%{pct}%"
         market_prices: Current Egyptian market prices
-        dealer_buy_price: Dealer buy price
-        dealer_sell_price: Dealer sell price
+        resale_price: Resale price (dealer buys)
+        market_buy_price: Market buy price (dealer sells)
+        spread: Buy vs sell spread
+        spread_value: "%{amount} (%{pct}%)"
         price_source: Source
         last_updated: Last updated
         karat: Karat

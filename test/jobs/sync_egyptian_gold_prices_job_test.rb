@@ -47,10 +47,32 @@ class SyncEgyptianGoldPricesJobTest < ActiveJob::TestCase
     stub_request(:get, "https://www.gold-price-today.com/egypt/").to_return(status: 500, body: "down")
 
     assert_no_difference "GoldPriceSnapshot.count" do
-      SyncEgyptianGoldPricesJob.perform_now
+      assert_raises(Gold::PriceFetcher::FetchError) { SyncEgyptianGoldPricesJob.perform_now }
     end
 
     assert_equal 50000, @account.reload.balance
+  end
+
+  test "falls back to Gold Price Today when iSagha fails" do
+    fallback_html = file_fixture("gold/gold_price_today.html").read
+    stub_request(:get, "https://market.isagha.com/").to_return(status: 500, body: "down")
+    stub_request(:get, "https://www.gold-price-today.com/egypt/").to_return(status: 200, body: fallback_html)
+
+    assert_difference "GoldPriceSnapshot.count", 4 do
+      SyncEgyptianGoldPricesJob.perform_now
+    end
+
+    assert_equal "Gold Price Today", GoldPriceSnapshot.latest_for("21k").source
+  end
+
+  test "does not add duplicate snapshots when a refresh returns the same prices" do
+    stub_request(:get, "https://market.isagha.com/").to_return(status: 200, body: @html)
+
+    SyncEgyptianGoldPricesJob.perform_now
+
+    assert_no_difference "GoldPriceSnapshot.count" do
+      SyncEgyptianGoldPricesJob.perform_now
+    end
   end
 
   test "same-day purchase keeps cost basis on the gold asset after a price refresh" do

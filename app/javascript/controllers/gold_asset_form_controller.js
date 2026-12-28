@@ -1,7 +1,20 @@
 import { Controller } from "@hotwired/stimulus";
 
 export default class extends Controller {
-  static targets = ["karat", "gramsFields", "coinFields", "openingDate"];
+  static targets = [
+    "karat",
+    "gramsFields",
+    "coinFields",
+    "openingDate",
+    "purchasePrice",
+    "purchasePriceHint",
+  ];
+  static values = {
+    gramPriceLabel: String,
+    coinPriceLabel: String,
+    gramHint: String,
+    coinHint: String,
+  };
 
   connect() {
     this.toggleUnits();
@@ -17,6 +30,24 @@ export default class extends Controller {
     const goldPound = this.karatTarget.value === "gold_pound";
     this.gramsFieldsTarget.classList.toggle("hidden", goldPound);
     this.coinFieldsTarget.classList.toggle("hidden", !goldPound);
+    this.updatePurchasePriceCopy(goldPound);
+  }
+
+  updatePurchasePriceCopy(goldPound) {
+    if (this.hasPurchasePriceTarget) {
+      const label = this.purchasePriceTarget.querySelector("label");
+      if (label) {
+        label.textContent = goldPound
+          ? this.coinPriceLabelValue
+          : this.gramPriceLabelValue;
+      }
+    }
+
+    if (this.hasPurchasePriceHintTarget) {
+      this.purchasePriceHintTarget.textContent = goldPound
+        ? this.coinHintValue
+        : this.gramHintValue;
+    }
   }
 
   syncOpeningDate = () => {

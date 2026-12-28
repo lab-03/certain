@@ -61,4 +61,28 @@ class GoldPriceSnapshotTest < ActiveSupport::TestCase
 
     assert GoldPriceSnapshot.stale?
   end
+
+  test "does not insert duplicate snapshots when the latest board is unchanged" do
+    first_fetch = 2.hours.ago
+    GoldPriceSnapshot.record_board!(valid_quotes, source: "iSagha", fetched_at: first_fetch)
+
+    assert_no_difference "GoldPriceSnapshot.count" do
+      GoldPriceSnapshot.record_board!(valid_quotes, source: "iSagha", fetched_at: Time.current)
+    end
+
+    assert_equal 4, GoldPriceSnapshot.count
+    assert GoldPriceSnapshot.latest_for("21k").fetched_at > first_fetch
+    assert_equal 1, GoldPriceSnapshot.trend_for("21k").size
+  end
+
+  test "inserts a new board when prices change" do
+    GoldPriceSnapshot.record_board!(valid_quotes, source: "iSagha")
+    changed = valid_quotes.deep_dup
+    changed["21k"][:dealer_buy_price] = 5560
+    changed["21k"][:dealer_sell_price] = 5610
+
+    assert_difference "GoldPriceSnapshot.count", 4 do
+      GoldPriceSnapshot.record_board!(changed, source: "iSagha")
+    end
+  end
 end
