@@ -117,19 +117,21 @@ class AccountsTest < ApplicationSystemTestCase
     )
 
     click_link "Gold"
+    assert_text "Enter gold details"
     fill_in "Account name", with: "[system test] Gold Account"
     select "Gold bar", from: "Form"
     select "21K", from: "Karat"
     fill_in "Weight (grams)", with: "10"
-    fill_in "Purchase price per gram (EGP)", with: "5000"
-    fill_in "Workmanship fees (EGP)", with: "0"
+    fill_gold_money_field "account[accountable_attributes][purchase_price_per_gram]", "5000"
+    fill_gold_money_field "account[accountable_attributes][workmanship_fees]", "0"
     click_button "Create Account"
 
-    created_account = Account.order(:created_at).last
+    assert_text "[system test] Gold Account"
+    created_account = Account.find_by!(name: "[system test] Gold Account")
     assert_equal "GoldAsset", created_account.accountable_type
     assert_equal "EGP", created_account.currency
     assert_equal 52500, created_account.balance
-    visit account_url(created_account)
+
     click_on "Overview"
     assert_text "If you sell now"
   end
@@ -162,6 +164,12 @@ class AccountsTest < ApplicationSystemTestCase
   end
 
   private
+
+    def fill_gold_money_field(name, value)
+      field = find("input[name='#{name}']")
+      field.set(value)
+      field.send_keys(:tab)
+    end
 
     def open_new_account_modal
       within "[data-controller='DS--tabs']" do
