@@ -114,6 +114,19 @@ class CashRunwayTest < ActiveSupport::TestCase
     assert_equal BigDecimal("1500"), nxt.property_installments
   end
 
+  test "includes developer charge installments in property payments" do
+    property = properties(:one)
+    charge = property.developer_charges.create!(
+      kind: "club_membership",
+      amount: 2400,
+      due_date: @as_of.next_month.beginning_of_month + 5.days
+    )
+    charge.adopt_existing_or_generate!
+
+    runway = CashRunway.new(user: @user, setting: @setting, as_of: @as_of)
+    assert_equal BigDecimal("2400"), runway.months.second.property_installments
+  end
+
   test "runway if income stopped uses cash and spending" do
     accounts(:depository).update!(balance: 1000)
     accounts(:connected).update!(balance: 0)
