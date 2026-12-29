@@ -811,6 +811,8 @@ Rails.application.routes.draw do
     end
 
     resource :installment_plan, only: %i[create update destroy], controller: "property_installment_plans"
+    resource :purchase_contract, only: %i[create update], controller: "property_purchase_contracts"
+    resources :developer_charges, only: %i[create destroy], controller: "property_developer_charges"
     resources :installments, only: %i[create update destroy], controller: "property_installments" do
       resources :payments, only: %i[create destroy], controller: "property_installment_payments"
     end

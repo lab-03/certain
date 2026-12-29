@@ -1,0 +1,67 @@
+<%# locals: (account:, property:, can_write:, as_of:) %>
+<% charges = property.developer_charges.includes(:installments).chronological %>
+<% orphan_extras = property.extra_charge_installments.where(property_developer_charge_id: nil).chronological %>
+
+<%= render DS::Card.new do %>
+  <h3 class="text-sm font-medium text-primary mb-3"><%= t("properties.developer_charges.title") %></h3>
+  <p class="text-xs text-secondary mb-3"><%= t("properties.developer_charges.hint") %></p>
+
+  <% if charges.any? || orphan_extras.any? %>
+    <ul class="space-y-3">
+      <% charges.each do |charge| %>
+        <li class="border border-primary rounded-lg p-3">
+          <div class="flex items-start justify-between gap-3 text-sm">
+            <div class="min-w-0">
+              <p class="font-medium text-primary"><%= charge.label.presence || t("property_developer_charges.kinds.#{charge.kind}") %></p>
+              <p class="text-xs text-secondary">
+                <%= t("properties.payment_statuses.#{charge.payment_status(as_of: as_of)}") %>
+                <% if charge.first_due_date %> · <%= l(charge.first_due_date, format: "%-d %b %Y") %><% end %>
+                <% if charge.schedule_count > 1 %> · <%= t("properties.developer_charges.payments_count", count: charge.schedule_count) %><% end %>
+              </p>
+            </div>
+            <p class="privacy-sensitive shrink-0 whitespace-nowrap"><%= format_money(Money.new(charge.schedule_amount, account.currency)) %></p>
+          </div>
+          <% if can_write && charge.installments.none? { |installment| installment.payments.any? } %>
+            <div class="mt-2">
+              <%= render DS::Button.new(text: t("properties.developer_charges.remove"), href: property_developer_charge_path(account, charge), method: :delete, variant: :outline_destructive, confirm: CustomConfirm.for_noun_deletion("charge")) %>
+            </div>
+          <% end %>
+        </li>
+      <% end %>
+      <% orphan_extras.each do |installment| %>
+        <li class="flex items-start justify-between gap-3 text-sm">
+          <div class="min-w-0">
+            <p class="text-primary"><%= installment.label.presence || t("property_installments.kinds.#{installment.kind}") %></p>
+            <p class="text-xs text-secondary"><%= l(installment.due_date, format: "%-d %b %Y") %> · <%= t("properties.payment_statuses.#{installment.status(as_of: as_of)}") %></p>
+          </div>
+          <p class="privacy-sensitive shrink-0 whitespace-nowrap"><%= format_money(Money.new(installment.amount, account.currency)) %></p>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="text-sm text-secondary"><%= t("properties.developer_charges.empty") %></p>
+  <% end %>
+<% end %>
+
+<% if can_write %>
+  <%= render DS::Disclosure.new(title: t("properties.developer_charges.add"), variant: :card) do %>
+    <%= styled_form_with model: PropertyDeveloperCharge.new(kind: "maintenance_deposit", installment_count: 1, due_date: Date.current), url: property_developer_charges_path(account) do |form| %>
+      <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+        <%= form.select :kind, PropertyDeveloperCharge::KINDS.map { |kind| [ t("property_developer_charges.kinds.#{kind}"), kind ] }, { label: t("properties.developer_charges.kind") } %>
+        <%= form.text_field :label, label: t("properties.developer_charges.label") %>
+        <%= form.money_field :amount, label: t("properties.developer_charges.amount"), default_currency: account.currency %>
+        <%= form.date_field :due_date, label: t("properties.developer_charges.due_date") %>
+        <%= form.number_field :installment_count, label: t("properties.developer_charges.installment_count"), min: 1, max: Property::InstallmentSchedule::MAX_INSTALLMENTS %>
+        <%= form.date_field :start_date, label: t("properties.developer_charges.start_date") %>
+        <%= form.select :frequency, PropertyDeveloperCharge::FREQUENCIES.map { |frequency| [ t("properties.frequencies.#{frequency}"), frequency ] }, { label: t("properties.developer_charges.frequency"), include_blank: t("properties.developer_charges.single_payment") } %>
+        <%= form.number_field :grace_period_days, label: t("properties.developer_charges.grace_period_days"), min: 0, max: 90 %>
+        <%= form.text_field :payee, label: t("properties.developer_charges.payee") %>
+      </div>
+      <%= form.text_area :notes, label: t("properties.developer_charges.notes"), rows: 2 %>
+      <p class="text-xs text-secondary mt-2"><%= t("properties.developer_charges.reuse_hint") %></p>
+      <div class="flex justify-end mt-3">
+        <%= render DS::Button.new(text: t("properties.developer_charges.save"), type: :submit) %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

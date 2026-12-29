@@ -27,7 +27,9 @@ class Property < ApplicationRecord
 
   has_one :address, as: :addressable, dependent: :destroy
   has_one :installment_plan, class_name: "PropertyInstallmentPlan", dependent: :destroy
+  has_one :purchase_contract, class_name: "PropertyPurchaseContract", dependent: :destroy
   has_many :installments, class_name: "PropertyInstallment", dependent: :destroy
+  has_many :developer_charges, class_name: "PropertyDeveloperCharge", dependent: :destroy
   has_many :rent_contracts, class_name: "PropertyRentContract", dependent: :destroy
   has_many :expenses, class_name: "PropertyExpense", dependent: :destroy
   has_many :property_attachments, as: :attachable, dependent: :destroy
@@ -182,6 +184,18 @@ class Property < ApplicationRecord
   def filtered_rent_dues(contract, status, as_of: Date.current)
     rows = contract.dues.includes(:receipts).chronological.select { |due| contract.counts_due?(due) }
     filter_schedule_rows(rows, status, as_of)
+  end
+
+  def cost_of_ownership
+    Property::CostOfOwnership.new(self)
+  end
+
+  def delivery_tracker(as_of: Date.current)
+    Property::DeliveryTracker.new(self, as_of: as_of)
+  end
+
+  def extra_charge_installments
+    installments.where(kind: PropertyInstallment::EXTRA_CHARGE_KINDS)
   end
 
   def analytics(as_of: Date.current)

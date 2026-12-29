@@ -8,6 +8,8 @@
 
 <div class="@container space-y-4">
   <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_installment"), record: property.next_installment(as_of: as_of), kind: :installment, as_of: as_of, can_write: can_write %>
+  <%= render "properties/cost_of_ownership", account: account, cost: property.cost_of_ownership %>
+  <%= render "properties/developer_charges", account: account, property: property, can_write: can_write, as_of: as_of %>
 
   <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-4">
     <%= render DS::Card.new do %>
@@ -89,7 +91,7 @@
     <%= render DS::Disclosure.new(title: t(".add_one_off"), variant: :card) do %>
       <%= styled_form_with model: PropertyInstallment.new, url: property_installments_path(account) do |form| %>
         <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
-          <%= form.select :kind, %w[maintenance_deposit delivery one_off].map { |kind| [ t("property_installments.kinds.#{kind}"), kind ] }, { label: t(".kind") } %>
+          <%= form.select :kind, PropertyInstallment::EXTRA_CHARGE_KINDS.map { |kind| [ t("property_installments.kinds.#{kind}"), kind ] }, { label: t(".kind") } %>
           <%= form.text_field :label, label: t(".label") %>
           <%= form.date_field :due_date, label: t(".due_date") %>
           <%= form.money_field :amount, label: t(".amount"), default_currency: account.currency %>

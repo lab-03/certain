@@ -83,6 +83,20 @@ class Property::RemindersTest < ActiveSupport::TestCase
     end
   end
 
+  test "includes unpaid developer charge installments in due reminders" do
+    travel_to Time.find_zone("Africa/Cairo").local(2026, 6, 10, 8, 15) do
+      charge = @property.developer_charges.create!(kind: "club_membership", amount: 12_000, due_date: Date.new(2026, 6, 10))
+      charge.generate_schedule!
+      installment = charge.installments.first
+
+      items = Property::Reminders.new(@user).due_items
+      match = items.find { |item| item.remindable.id == installment.id }
+      assert match
+      assert_equal "installment_due", match.kind
+      assert_equal "installments", match.tab
+    end
+  end
+
   test "skips a contract that already has a renewal" do
     travel_to Time.find_zone("Africa/Cairo").local(2026, 6, 10, 8, 15) do
       contract = create_contract(end_date: Date.new(2026, 7, 10))
