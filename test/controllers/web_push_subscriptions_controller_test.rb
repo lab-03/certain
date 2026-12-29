@@ -20,11 +20,11 @@ class WebPushSubscriptionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_url
   end
 
-  test "registration requires preview opt in" do
+  test "registration does not require preview opt in" do
     @user.update!(preferences: {})
-    assert_no_difference "WebPushSubscription.count" do
+    assert_difference "WebPushSubscription.count", 1 do
       post "/web_push_subscriptions", params: @attributes, as: :json
-      assert_response :forbidden
+      assert_response :created
     end
   end
 

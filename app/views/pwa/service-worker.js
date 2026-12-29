@@ -57,14 +57,24 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-// Only notification links into the insight feed are accepted. Provider payloads
-// never grant an arbitrary URL permission to open or navigate a browser window.
-function insightNotificationPath(value) {
+// Only same-origin insight, properties, and property-account links are accepted.
+// Provider payloads never grant an arbitrary URL permission to open a window.
+function notificationPath(value) {
   try {
     const url = new URL(value, self.location.origin);
-    if (url.origin === self.location.origin && url.pathname === "/insights") {
+    if (url.origin !== self.location.origin) return "/insights";
+    if (url.pathname === "/insights") {
       const anchor = /^#insight_[0-9a-f-]{36}$/i.test(url.hash) ? url.hash : "";
       return `/insights${anchor}`;
+    }
+    if (url.pathname === "/properties") return "/properties";
+    const account = url.pathname.match(/^\/accounts\/([0-9a-f-]{36})$/i);
+    if (account) {
+      const tab = url.searchParams.get("tab");
+      if (tab === "installments" || tab === "rent" || tab === "overview") {
+        return `/accounts/${account[1]}?tab=${tab}`;
+      }
+      return `/accounts/${account[1]}`;
     }
   } catch {
     // A malformed or absent destination returns to the feed.
@@ -86,14 +96,14 @@ self.addEventListener("push", (event) => {
       body: typeof payload.body === "string" ? payload.body : "",
       icon: "/android-chrome-192x192.png",
       tag: typeof payload.tag === "string" ? payload.tag : "sure-financial-alert",
-      data: { path: insightNotificationPath(payload.data?.path) },
+      data: { path: notificationPath(payload.data?.path) },
     }),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const path = insightNotificationPath(event.notification.data?.path);
+  const path = notificationPath(event.notification.data?.path);
   const destination = new URL(path, self.location.origin);
 
   event.waitUntil(

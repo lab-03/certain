@@ -2238,6 +2238,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
     t.index ["property_id"], name: "index_property_purchase_contracts_on_property_id", unique: true
   end
 
+  create_table "property_reminder_digests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.date "local_date", null: false
+    t.string "path", null: false
+    t.jsonb "items", default: [], null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "local_date"], name: "index_property_reminder_digests_on_user_id_and_local_date", unique: true
+    t.index ["user_id"], name: "index_property_reminder_digests_on_user_id"
+  end
+
+  create_table "property_reminder_dispatches", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.uuid "property_reminder_digest_id", null: false
+    t.string "remindable_type", null: false
+    t.uuid "remindable_id", null: false
+    t.string "kind", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_reminder_digest_id"], name: "idx_on_property_reminder_digest_id_4c651d48bc"
+    t.index ["user_id", "remindable_type", "remindable_id", "kind"], name: "index_property_reminder_dispatches_uniqueness", unique: true
+    t.index ["user_id"], name: "index_property_reminder_dispatches_on_user_id"
+  end
+
   create_table "property_rent_contracts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "property_id", null: false
     t.string "tenant_name", null: false
@@ -2325,11 +2349,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
     t.uuid "subscription_id", null: false
     t.string "subscription_type", null: false
     t.datetime "updated_at", null: false
+    t.uuid "property_reminder_digest_id"
     t.index ["insight_id"], name: "index_push_deliveries_on_insight_id"
+    t.index ["property_reminder_digest_id"], name: "index_push_deliveries_on_property_reminder_digest_id"
     t.index ["status", "updated_at"], name: "index_push_deliveries_on_status_and_updated_at"
     t.index ["subscription_type", "subscription_id", "insight_id", "insight_version"], name: "index_push_deliveries_on_channel_insight_version", unique: true
+    t.index ["subscription_type", "subscription_id", "property_reminder_digest_id"], name: "index_push_deliveries_on_channel_reminder_digest", unique: true, where: "(property_reminder_digest_id IS NOT NULL)"
     t.index ["subscription_type", "subscription_id"], name: "index_push_deliveries_on_subscription"
-    t.check_constraint "insight_id IS NULL AND insight_version IS NULL OR insight_id IS NOT NULL AND insight_version IS NOT NULL AND insight_version > 0", name: "chk_push_deliveries_insight_version"
+    t.check_constraint "insight_id IS NULL AND insight_version IS NULL AND property_reminder_digest_id IS NULL OR insight_id IS NOT NULL AND insight_version IS NOT NULL AND insight_version > 0 AND property_reminder_digest_id IS NULL OR insight_id IS NULL AND insight_version IS NULL AND property_reminder_digest_id IS NOT NULL", name: "chk_push_deliveries_insight_version"
     t.check_constraint "provider_attempts >= 0", name: "chk_push_deliveries_provider_attempts"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text, 'skipped'::character varying::text, 'rejected'::character varying::text, 'failed'::character varying::text, 'enqueue_failed'::character varying::text])", name: "chk_push_deliveries_status"
   end
@@ -3742,12 +3769,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
   add_foreign_key "property_installments", "property_developer_charges"
   add_foreign_key "property_installments", "property_installment_plans"
   add_foreign_key "property_purchase_contracts", "properties"
+  add_foreign_key "property_reminder_digests", "users"
+  add_foreign_key "property_reminder_dispatches", "property_reminder_digests"
+  add_foreign_key "property_reminder_dispatches", "users"
   add_foreign_key "property_rent_contracts", "properties"
   add_foreign_key "property_rent_contracts", "property_rent_contracts", column: "renewed_from_id"
   add_foreign_key "property_rent_dues", "property_rent_contracts"
   add_foreign_key "property_rent_raises", "property_rent_contracts"
   add_foreign_key "property_rent_receipts", "property_rent_dues"
   add_foreign_key "push_deliveries", "insights"
+  add_foreign_key "push_deliveries", "property_reminder_digests"
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "questrade_accounts", "questrade_items"
   add_foreign_key "questrade_items", "families"

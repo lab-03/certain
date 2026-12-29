@@ -8,6 +8,7 @@
 class PushDelivery < ApplicationRecord
   belongs_to :subscription, polymorphic: true
   belongs_to :insight, optional: true
+  belongs_to :property_reminder_digest, optional: true
 
   enum :status, { pending: "pending", accepted: "accepted", skipped: "skipped",
     rejected: "rejected", failed: "failed", enqueue_failed: "enqueue_failed" }, prefix: true
@@ -47,6 +48,31 @@ class PushDelivery < ApplicationRecord
       next unless locked
       create_or_find_by!(subscription: locked, insight: insight,
         insight_version: insight.notification_version)
+    end
+  end
+
+  def self.record_for_digest!(digest)
+    CHANNELS.map(&:constantize).select(&:channel_ready?).each do |channel|
+      channel.where(user_id: digest.user_id).includes(:user).find_each do |subscription|
+        for_digest(subscription, digest) if subscription.eligible?
+      end
+    end
+  end
+
+  def self.for_digest(subscription, digest)
+    transaction do
+      locked = subscription.class.lock.find_by(id: subscription.id)
+      next unless locked
+      create_or_find_by!(subscription: locked, property_reminder_digest: digest)
+    end
+  end
+
+  def self.enqueue_digest_deliveries(digest)
+    deliveries = where(property_reminder_digest: digest)
+    deliveries.where(status: :enqueue_failed)
+      .or(deliveries.where(status: :pending, enqueued_at: nil))
+      .find_each do |delivery|
+      delivery.enqueue! if delivery.eligible?
     end
   end
 
@@ -178,9 +204,14 @@ class PushDelivery < ApplicationRecord
 
     if insight
       insight.notification_version == insight_version && insight.notifies?(subscription.user)
+    elsif property_reminder_digest
+      digest = property_reminder_digest
+      user = subscription.user
+      user.property_reminders_enabled? && digest.user_id == user.id && digest.still_relevant?
     else
-      # Diagnostic test sends expire quickly.
-      subscription.user.preview_features_enabled? && created_at > TEST_SEND_WINDOW.ago
+      # Diagnostic test sends expire quickly. Preview is not required so a
+      # device enabled for property reminders can still be tested.
+      created_at > TEST_SEND_WINDOW.ago
     end
   end
 

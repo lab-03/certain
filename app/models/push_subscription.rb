@@ -67,8 +67,15 @@ class PushSubscription < ApplicationRecord
   def deliver(delivery)
     PushSubscription::Delivery.new(self).call do |client|
       I18n.with_locale(user.family.locale) do
-        client.deliver(token: token, title: I18n.t("insights.notification.title"),
-          body: I18n.t("insights.notification.body"), insight_id: delivery.insight_id)
+        if delivery.property_reminder_digest
+          digest = delivery.property_reminder_digest
+          client.deliver_reminder(token: token, title: I18n.t("insights.notification.title"),
+            body: I18n.t("web_push.notification.property_reminder_body"),
+            path: digest.notification_path, digest_id: digest.id)
+        else
+          client.deliver(token: token, title: I18n.t("insights.notification.title"),
+            body: I18n.t("insights.notification.body"), insight_id: delivery.insight_id)
+        end
       end
     end
   rescue Apns::Client::TransientError => e

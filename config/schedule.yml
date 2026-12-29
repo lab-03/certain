@@ -46,6 +46,13 @@ recover_push_deliveries:
   queue: "scheduled"
   description: "Re-enqueues push deliveries whose enqueue failed or whose claim was abandoned"
 
+deliver_property_reminders:
+  cron: "*/15 * * * *"
+  class: "DeliverPropertyRemindersJob"
+  active_job: true
+  queue: "scheduled"
+  description: "Sends grouped morning property payment reminders in each family's time zone"
+
 deliver_ai_generations:
   cron: "*/15 * * * *"
   class: "Ai::GenerationDeliveryJob"

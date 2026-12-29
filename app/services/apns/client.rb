@@ -34,6 +34,13 @@ module Apns
         collapse_id: "insight-#{insight_id}", expires_at: 1.hour.from_now)
     end
 
+    def deliver_reminder(token:, title:, body:, path:, digest_id:)
+      push(token: token, title: title, body: body,
+        payload: { notification_type: "property_reminder", destination: path },
+        collapse_id: "property-reminder-#{digest_id}",
+        expires_at: Property::Reminders::DELIVERY_TTL.from_now)
+    end
+
     def deliver_test(token:, title:, body:, request_id:)
       push(token: token, title: title, body: body,
         payload: { notification_type: "test", destination: "overview" },
