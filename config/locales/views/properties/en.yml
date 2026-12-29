@@ -137,7 +137,7 @@ en:
       payments_count:
         one: 1 payment
         other: "%{count} payments"
-      reuse_hint: An existing maintenance deposit or delivery payment of the same type is reused instead of being added twice.
+      reuse_hint: An existing maintenance deposit or delivery payment is reused only when its amount matches the amount entered.
     payment_statuses:
       pending: Pending
       partial: Partial

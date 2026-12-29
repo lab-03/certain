@@ -268,6 +268,44 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     assert_equal "percent_of_unit_price_per_month", contract.reload.delay_compensation_kind
   end
 
+  test "editing or deleting a charge installment updates the charge total" do
+    post property_developer_charges_path(@account), params: {
+      property_developer_charge: {
+        kind: "club_membership",
+        amount: 40_000,
+        installment_count: 2,
+        start_date: Date.current,
+        frequency: "quarterly"
+      }
+    }
+    charge = @property.developer_charges.last
+    first, second = charge.installments.chronological.to_a
+
+    patch property_installment_path(@account, first), params: {
+      property_installment: { amount: 25_000, due_date: first.due_date, label: first.label }
+    }
+    assert_redirected_to account_path(@account, tab: "installments")
+    assert_equal BigDecimal("45000"), charge.reload.schedule_amount
+
+    delete property_installment_path(@account, second)
+    assert_redirected_to account_path(@account, tab: "installments")
+    assert_equal BigDecimal("25000"), charge.reload.schedule_amount
+    assert_equal 1, charge.installments.count
+  end
+
+  test "an other charge keeps the typed amount and leaves one-off installments alone" do
+    existing = @property.installments.create!(kind: "one_off", due_date: Date.current, amount: 5_000, label: "Legal fees")
+
+    post property_developer_charges_path(@account), params: {
+      property_developer_charge: { kind: "other", amount: 2_000, due_date: Date.current, installment_count: 1, label: "Admin fee" }
+    }
+    assert_redirected_to account_path(@account, tab: "installments")
+    charge = @property.developer_charges.last
+    assert_equal BigDecimal("2000"), charge.amount
+    assert_nil existing.reload.property_developer_charge_id
+    assert_equal 1, charge.installments.count
+  end
+
   test "destroys an unpaid developer charge and keeps a paid one" do
     post property_developer_charges_path(@account), params: {
       property_developer_charge: { kind: "handover_fees", amount: 8_000, due_date: Date.current, installment_count: 1 }

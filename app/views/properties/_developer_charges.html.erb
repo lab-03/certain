@@ -16,10 +16,10 @@
               <p class="text-xs text-secondary">
                 <%= t("properties.payment_statuses.#{charge.payment_status(as_of: as_of)}") %>
                 <% if charge.first_due_date %> · <%= l(charge.first_due_date, format: "%-d %b %Y") %><% end %>
-                <% if charge.scheduled? %> · <%= t("properties.developer_charges.payments_count", count: charge.installment_count) %><% end %>
+                <% if charge.schedule_count > 1 %> · <%= t("properties.developer_charges.payments_count", count: charge.schedule_count) %><% end %>
               </p>
             </div>
-            <p class="privacy-sensitive shrink-0 whitespace-nowrap"><%= format_money(Money.new(charge.amount, account.currency)) %></p>
+            <p class="privacy-sensitive shrink-0 whitespace-nowrap"><%= format_money(Money.new(charge.schedule_amount, account.currency)) %></p>
           </div>
           <% if can_write && charge.installments.none? { |installment| installment.payments.any? } %>
             <div class="mt-2">

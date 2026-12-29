@@ -20,6 +20,11 @@ class PropertyInstallment < ApplicationRecord
   scope :outstanding, -> { where("paid_amount < amount") }
   scope :chronological, -> { order(:due_date, :position, :created_at) }
 
+  attr_accessor :skip_charge_sync
+
+  after_update :sync_developer_charge, if: :sync_developer_charge?
+  after_destroy :sync_developer_charge, unless: :skip_charge_sync
+
   def remaining_amount
     [ amount.to_d - paid_amount.to_d, BigDecimal("0") ].max
   end
@@ -92,6 +97,14 @@ class PropertyInstallment < ApplicationRecord
   end
 
   private
+    def sync_developer_charge?
+      !skip_charge_sync && property_developer_charge_id.present? && (saved_change_to_amount? || saved_change_to_due_date?)
+    end
+
+    def sync_developer_charge
+      property_developer_charge&.refresh_from_installments!
+    end
+
     def paid_amount_within_amount
       return if amount.blank? || paid_amount.blank?
       return if paid_amount.to_d <= amount.to_d

@@ -24,12 +24,59 @@ class PropertyCostAndContractTest < ActiveSupport::TestCase
   test "creating a maintenance charge reuses an existing maintenance deposit installment" do
     existing = @property.installments.create!(kind: "maintenance_deposit", due_date: Date.new(2026, 3, 1), amount: 75_000, label: "Maintenance")
 
-    charge = @property.developer_charges.create!(kind: "maintenance_deposit", amount: 10_000, due_date: Date.new(2026, 4, 1))
+    charge = @property.developer_charges.create!(kind: "maintenance_deposit", amount: 75_000, due_date: Date.new(2026, 4, 1))
     charge.adopt_existing_or_generate!
 
     assert_equal 1, @property.installments.where(kind: "maintenance_deposit").count
     assert_equal existing.id, charge.installments.first.id
     assert_equal BigDecimal("75000"), charge.reload.amount
+    assert_equal BigDecimal("75000"), charge.schedule_amount
+  end
+
+  test "a maintenance charge with a different amount does not replace the typed amount" do
+    @property.installments.create!(kind: "maintenance_deposit", due_date: Date.new(2026, 3, 1), amount: 75_000, label: "Maintenance")
+
+    charge = @property.developer_charges.create!(kind: "maintenance_deposit", amount: 10_000, due_date: Date.new(2026, 4, 1))
+    charge.adopt_existing_or_generate!
+
+    assert_equal BigDecimal("10000"), charge.reload.amount
+    assert_equal BigDecimal("10000"), charge.schedule_amount
+    assert_equal 2, @property.installments.where(kind: "maintenance_deposit").count
+  end
+
+  test "an other charge does not adopt unrelated one-off installments" do
+    existing = @property.installments.create!(kind: "one_off", due_date: Date.new(2026, 3, 1), amount: 5_000, label: "Legal fees")
+
+    charge = @property.developer_charges.create!(kind: "other", amount: 2_000, due_date: Date.new(2026, 4, 1), label: "Admin fee")
+    charge.adopt_existing_or_generate!
+
+    assert_nil existing.reload.property_developer_charge_id
+    assert_equal BigDecimal("2000"), charge.reload.amount
+    assert_equal BigDecimal("2000"), charge.schedule_amount
+    assert_equal 1, charge.installments.count
+    assert_equal BigDecimal("7000"), @property.cost_of_ownership.extra_charges
+  end
+
+  test "editing or deleting a charge installment keeps the charge total in sync" do
+    charge = @property.developer_charges.create!(
+      kind: "club_membership",
+      amount: 40_000,
+      installment_count: 2,
+      start_date: Date.new(2026, 3, 1),
+      frequency: "quarterly"
+    )
+    charge.generate_schedule!
+    first, second = charge.installments.chronological.to_a
+
+    first.update!(amount: 25_000)
+    assert_equal BigDecimal("45000"), charge.reload.amount
+    assert_equal BigDecimal("45000"), charge.schedule_amount
+    assert_equal BigDecimal("45000"), @property.cost_of_ownership.extra_charges
+
+    second.destroy!
+    assert_equal BigDecimal("25000"), charge.reload.amount
+    assert_equal 1, charge.schedule_count
+    assert_equal BigDecimal("25000"), charge.schedule_amount
   end
 
   test "a scheduled club charge creates installment rows that flow into remaining and forecast" do
