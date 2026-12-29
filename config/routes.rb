@@ -502,6 +502,11 @@ Rails.application.routes.draw do
   # Hub page fronting budgets + goals under a single "Plan" nav entry.
   resource :plan, only: :show
 
+  # Household planning tools. Cash runway is the first; later tools can
+  # share this hub without taking another top-level nav slot.
+  resource :planning, only: :show, controller: "planning"
+  resource :cash_runway, only: %i[show update], path: "planning/cash-runway"
+
   # The signed-in user's retirement plan. Singular: a user edits only their
   # own plan, so no id ever reaches the route.
   resource :retirement_plan, only: %i[show edit update] do

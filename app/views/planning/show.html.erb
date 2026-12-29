@@ -1,0 +1,40 @@
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header>
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+  </header>
+
+  <div class="grid grid-cols-1 @2xl:grid-cols-2 gap-4 items-stretch">
+    <%= render DS::Card.new do %>
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="w-7 h-7 rounded-lg bg-surface-inset text-secondary flex items-center justify-center shrink-0">
+          <%= icon("hourglass", size: "sm") %>
+        </span>
+        <h2 class="text-sm font-medium text-primary shrink-0"><%= t(".cash_runway_title") %></h2>
+        <div class="ml-auto shrink-0">
+          <%= render DS::Link.new(
+                text: t(".open_cash_runway"),
+                variant: "secondary",
+                size: "sm",
+                href: cash_runway_path
+              ) %>
+        </div>
+      </div>
+
+      <p class="text-sm text-secondary mb-4"><%= t(".cash_runway_body") %></p>
+
+      <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+        <%= render DS::Stat.new(
+              label: t(".runway_if_income_stopped"),
+              value: t(".runway_months", count: @runway.runway_if_income_stopped),
+              hint: t(".runway_hint")
+            ) %>
+        <%= render DS::Stat.new(
+              label: t(".starting_cash"),
+              value: format_money(Money.new(@runway.starting_cash, @runway.currency)),
+              value_class: "privacy-sensitive"
+            ) %>
+      </div>
+    <% end %>
+  </div>
+</div>

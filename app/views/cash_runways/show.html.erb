@@ -1,0 +1,160 @@
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header>
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+  </header>
+
+  <%= render DS::Alert.new(message: t(".forecast_only"), variant: :info) %>
+
+  <% if @runway.missing_rate_currencies.any? %>
+    <%= render DS::Alert.new(
+          title: t(".missing_rates_title"),
+          message: t(".missing_rates", currencies: @runway.missing_rate_currencies.to_sentence),
+          variant: :warning
+        ) %>
+  <% end %>
+
+  <% if @runway.shortfall_months.any? %>
+    <%= render DS::Alert.new(
+          title: t(".shortfall_title"),
+          message: t(".shortfall_body", months: @runway.shortfall_months.map(&:label).to_sentence),
+          variant: :warning
+        ) %>
+  <% end %>
+
+  <section class="grid grid-cols-2 @4xl:grid-cols-4 gap-3">
+    <%= render DS::Card.new do %>
+      <%= render DS::Stat.new(
+            label: t(".starting_cash"),
+            value: format_money(Money.new(@runway.starting_cash, @runway.currency)),
+            hint: t(".starting_cash_hint", count: @runway.cash_accounts.size),
+            value_class: "privacy-sensitive"
+          ) %>
+    <% end %>
+    <%= render DS::Card.new do %>
+      <%= render DS::Stat.new(
+            label: t(".runway_if_income_stopped"),
+            value: runway_label(@runway.runway_if_income_stopped, @setting.horizon_months),
+            hint: t(".runway_if_income_stopped_hint"),
+            tone: @runway.runway_if_income_stopped < 3 ? :warning : :primary
+          ) %>
+    <% end %>
+    <%= render DS::Card.new do %>
+      <%= render DS::Stat.new(
+            label: t(".lowest_balance"),
+            value: format_money(Money.new(@runway.lowest_projected_balance, @runway.currency)),
+            hint: t(".lowest_balance_hint"),
+            value_class: "privacy-sensitive",
+            tone: @runway.lowest_projected_balance.negative? ? :warning : :primary
+          ) %>
+    <% end %>
+    <%= render DS::Card.new do %>
+      <%= render DS::Stat.new(
+            label: t(".runway_with_income"),
+            value: runway_label(@runway.runway_months, @setting.horizon_months),
+            hint: t(".runway_with_income_hint")
+          ) %>
+    <% end %>
+  </section>
+
+  <section class="grid grid-cols-1 @2xl:grid-cols-2 gap-3">
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-3"><%= t(".baseline_title") %></h2>
+      <dl class="space-y-2">
+        <%= render DS::DetailRow.new(label: t(".historical_income"), value: format_money(Money.new(@runway.historical_income, @runway.currency)), value_class: "privacy-sensitive") %>
+        <%= render DS::DetailRow.new(label: t(".recurring_income"), value: format_money(Money.new(@runway.recurring_income, @runway.currency)), value_class: "privacy-sensitive") %>
+        <%= render DS::DetailRow.new(label: t(".expected_income"), value: format_money(Money.new(@runway.expected_income, @runway.currency)), value_class: "privacy-sensitive") %>
+        <%= render DS::DetailRow.new(label: t(".historical_spending"), value: format_money(Money.new(@runway.historical_spending, @runway.currency)), value_class: "privacy-sensitive") %>
+        <%= render DS::DetailRow.new(label: t(".recurring_spending"), value: format_money(Money.new(@runway.recurring_spending, @runway.currency)), value_class: "privacy-sensitive") %>
+        <%= render DS::DetailRow.new(label: t(".expected_spending"), value: format_money(Money.new(@runway.expected_spending, @runway.currency)), value_class: "privacy-sensitive") %>
+      </dl>
+    <% end %>
+
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-3"><%= t(".cash_accounts_title") %></h2>
+      <% if @runway.cash_accounts.empty? %>
+        <p class="text-sm text-secondary"><%= t(".cash_accounts_empty") %></p>
+      <% else %>
+        <dl class="space-y-2">
+          <% @runway.cash_accounts.each do |account| %>
+            <%= render DS::DetailRow.new(
+                  label: account.name,
+                  value: format_money(account.balance_money),
+                  value_class: "privacy-sensitive"
+                ) %>
+          <% end %>
+        </dl>
+      <% end %>
+    <% end %>
+  </section>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-3"><%= t(".projection_title") %></h2>
+    <%= render DS::Table.new(rows: @runway.months, inset: true, label: t(".projection_title"), row_class: ->(month) { month.below_zero || month.below_buffer ? "bg-warning/10" : nil }) do |table| %>
+      <% table.with_column(t(".month"), row_header: true) { |month| month.label } %>
+      <% table.with_column(t(".income"), numeric: true, class: "privacy-sensitive") { |month| format_money(Money.new(month.income, @runway.currency)) } %>
+      <% table.with_column(t(".spending"), numeric: true, class: "privacy-sensitive") { |month| format_money(Money.new(month.spending, @runway.currency)) } %>
+      <% table.with_column(t(".property_rent"), numeric: true, class: "privacy-sensitive") { |month| format_money(Money.new(month.property_rent, @runway.currency)) } %>
+      <% table.with_column(t(".property_out"), numeric: true, class: "privacy-sensitive") { |month| format_money(Money.new(month.property_installments + month.property_expenses, @runway.currency)) } %>
+      <% table.with_column(t(".ending_cash"), numeric: true, class: "privacy-sensitive") { |month| format_money(Money.new(month.ending_cash, @runway.currency)) } %>
+      <% table.with_column(t(".status")) { |month| month_status_label(month) } %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".settings_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".settings_body") %></p>
+
+    <% if Current.user.guest? %>
+      <p class="text-sm text-secondary"><%= t(".guest_readonly") %></p>
+    <% else %>
+      <%= styled_form_with model: @setting, url: cash_runway_path, method: :patch, class: "space-y-4" do |f| %>
+        <% if @setting.errors.any? %>
+          <%= render DS::Alert.new(message: @setting.errors.full_messages.to_sentence, variant: :error) %>
+        <% end %>
+
+        <div class="grid grid-cols-1 gap-3">
+          <%= f.money_field :safety_buffer, label: t(".safety_buffer"), min: 0 %>
+          <%= f.money_field :monthly_income_override, label: t(".income_override"), min: 0, placeholder: t(".override_placeholder") %>
+          <%= f.money_field :monthly_spending_override, label: t(".spending_override"), min: 0, placeholder: t(".override_placeholder") %>
+        </div>
+
+        <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+          <div>
+            <%= f.label :horizon_months, t(".horizon"), class: "block text-sm font-medium text-primary mb-1" %>
+            <%= f.select :horizon_months, [ [ t(".horizon_12"), 12 ], [ t(".horizon_24"), 24 ] ], {}, class: "form-field__input" %>
+          </div>
+          <label class="flex items-center gap-2 text-sm text-primary mt-6">
+            <%= f.check_box :continue_rent %>
+            <%= t(".continue_rent") %>
+          </label>
+        </div>
+
+        <fieldset>
+          <legend class="text-sm font-medium text-primary mb-1"><%= t(".excluded_categories") %></legend>
+          <p class="text-xs text-secondary mb-3"><%= t(".excluded_categories_hint") %></p>
+          <%= hidden_field_tag "cash_runway_setting[excluded_category_ids][]", "" %>
+          <div class="grid grid-cols-1 @lg:grid-cols-2 gap-2 max-h-64 overflow-y-auto">
+            <% @runway.selectable_categories.each do |category| %>
+              <label class="flex items-center gap-2 text-sm text-primary">
+                <%= check_box_tag "cash_runway_setting[excluded_category_ids][]", category.id, @setting.excluded_category_ids.include?(category.id) %>
+                <%= category.name %>
+              </label>
+            <% end %>
+          </div>
+        </fieldset>
+
+        <%= f.submit t(".save") %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-3"><%= t(".assumptions_title") %></h2>
+    <ul class="space-y-1">
+      <% @runway.assumptions.each do |assumption| %>
+        <li class="text-xs text-secondary"><%= assumption %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>
