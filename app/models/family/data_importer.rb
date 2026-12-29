@@ -556,6 +556,7 @@ class Family::DataImporter
         contract&.update!(renewed_from: source) if source
       end
       Array.wrap(accountable_data["expenses"]).each { |row| restore_expense!(property, row) }
+      Array.wrap(accountable_data["comparables"]).each { |row| restore_comparable!(property, row) }
     end
 
     def restore_installment_plan!(property, data)
@@ -631,6 +632,18 @@ class Family::DataImporter
       return unless data.is_a?(Hash)
 
       property.expenses.create!(data.slice("category", "amount", "incurred_on", "notes"))
+    end
+
+    def restore_comparable!(property, data)
+      return unless data.is_a?(Hash)
+
+      property.comparables.create!(
+        data.slice(
+          "price", "area_sqm", "finishing", "delivery_status", "delivery_date",
+          "pricing_kind", "upfront_amount", "remaining_term_months", "source_url",
+          "listed_on", "notes", "excluded"
+        )
+      )
     end
 
     # What the vehicle form edits. A missing or null value keeps the model's

@@ -142,6 +142,82 @@ en:
         one: 1 payment
         other: "%{count} payments"
       reuse_hint: An existing maintenance deposit or delivery payment is reused only when its amount matches the amount entered.
+    comparables:
+      title: Comparable listings
+      cash_price_per_sqm: Cash price per m²
+      cash_suggested_value: Suggested cash value
+      installment_price_per_sqm: Installment price per m²
+      installment_suggested_value: Suggested installment value
+      none: None
+      empty: No comparable listings yet.
+      add: Add a comparable listing
+      price: Price
+      area_sqm: Area (m²)
+      pricing_kind: Pricing
+      upfront_amount: Upfront amount
+      remaining_term_months: Remaining term (months)
+      finishing: Finishing
+      delivery_status: Delivery status
+      delivery_date: Delivery date
+      listed_on: Listing date
+      source_url: Source link
+      notes: Notes
+      save: Save listing
+      exclude: Exclude
+      include: Include
+      remove: Remove listing
+      excluded: Excluded
+      open_source: Open source
+      optional: Optional
+      confirm_cash: "I confirm applying the suggested cash value of %{amount} as a valuation."
+      confirm_installment: "I confirm applying the suggested installment value of %{amount} as a valuation."
+      apply_cash: Apply cash value
+      apply_installment: Apply installment value
+      pricing_kinds:
+        cash: Cash
+        installment: Installment
+      delivery_statuses:
+        off_plan: Off-plan
+        under_construction: Under construction
+        delivered: Delivered
+    resale_exit:
+      title: Resale exit calculator
+      hint: Choose whether the calculation starts from a target total price or an overprice. The other figure is derived. This calculator does not create transactions.
+      not_eligible: This unit is not currently eligible for transfer.
+      price_basis: Calculate from
+      price_amount: Amount
+      target_total_price: Target total price
+      overprice: Overprice
+      price_bases:
+        target_total_price: Target total price
+        overprice: Overprice
+      transfer_fee_kind: Transfer fee type
+      transfer_fee: Developer transfer fee
+      broker_kind: Broker commission type
+      broker_commission: Broker commission
+      tax_kind: Disposal tax type
+      disposal_tax: Disposal tax
+      tax_estimate: Editable estimate. The default 2.5% is a starting figure, not tax advice.
+      tax_base: Tax base
+      calculate: Calculate
+      suggested_start: "Suggested starting price from comps: %{amount}"
+      paid_amount: Amount paid
+      extra_charges_paid: Paid developer charges
+      remaining_taken_over: Buyer takes over
+      extra_charges_remaining: Remaining developer charges
+      derived_total: Target total price
+      derived_overprice: Overprice
+      upfront_cash: Upfront cash to the seller
+      net_proceeds: Net proceeds
+      profit: Profit against amount paid
+      enter_price: Enter a price or overprice
+      fully_paid: This unit is fully paid, so the buyer takes over no remaining installments.
+      fee_kinds:
+        percent: Percent
+        fixed: Fixed amount
+      tax_bases:
+        total_price: Total price
+        upfront: Upfront amount
     payment_statuses:
       pending: Pending
       partial: Partial

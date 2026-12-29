@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -2151,6 +2151,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
     t.index ["attachable_type", "attachable_id"], name: "index_property_attachments_on_attachable"
   end
 
+  create_table "property_comparables", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_id", null: false
+    t.decimal "price", precision: 19, scale: 4, null: false
+    t.decimal "area_sqm", precision: 12, scale: 2, null: false
+    t.string "finishing"
+    t.string "delivery_status"
+    t.date "delivery_date"
+    t.string "pricing_kind", default: "cash", null: false
+    t.decimal "upfront_amount", precision: 19, scale: 4
+    t.integer "remaining_term_months"
+    t.string "source_url"
+    t.date "listed_on", null: false
+    t.text "notes"
+    t.boolean "excluded", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_id", "listed_on"], name: "index_property_comparables_on_property_id_and_listed_on"
+    t.index ["property_id"], name: "index_property_comparables_on_property_id"
+  end
+
   create_table "property_developer_charges", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.decimal "amount", precision: 19, scale: 4, null: false
     t.datetime "created_at", null: false
@@ -3779,6 +3799,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
   add_foreign_key "plaid_items", "families"
   add_foreign_key "plaid_items", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "properties", "tags", column: "cost_tag_id", on_delete: :nullify
+  add_foreign_key "property_comparables", "properties"
   add_foreign_key "property_developer_charges", "properties"
   add_foreign_key "property_expenses", "properties"
   add_foreign_key "property_installment_payments", "property_installments"
