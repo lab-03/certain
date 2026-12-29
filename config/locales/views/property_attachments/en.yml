@@ -69,6 +69,23 @@ en:
     destroy:
       destroyed: Developer charge removed.
       cannot_delete_paid: A charge with recorded payments cannot be deleted.
+  property_cheques:
+    create:
+      created: Cheque saved.
+    update:
+      updated: Cheque updated.
+    destroy:
+      destroyed: Cheque removed.
+  property_developer_receipts:
+    create:
+      created: Developer receipt saved.
+    destroy:
+      destroyed: Developer receipt removed.
+  property_developer_statements:
+    create:
+      created: Developer statement saved.
+    destroy:
+      destroyed: Developer statement removed.
   property_comparables:
     create:
       created: Comparable listing saved.

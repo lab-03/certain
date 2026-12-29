@@ -197,7 +197,17 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
     charge.generate_schedule!
     contract = property.create_purchase_contract!(late_payment_penalty_terms: "Reset me")
     comparable = property.comparables.create!(price: 900_000, area_sqm: 95, pricing_kind: "cash", listed_on: Date.current)
+    cheque = property.cheques.create!(number: "9001", bank: "CIB", amount: 1_000, due_date: Date.current)
+    receipt = property.developer_receipts.create!(number: "RST-1", received_on: Date.current, amount: 1_000)
+    receipt_file = receipt.property_attachments.create!(category: "receipts")
+    receipt_file.file.attach(
+      io: File.open(Rails.root.join("test/fixtures/files/square-placeholder.png")),
+      filename: "developer-receipt.png",
+      content_type: "image/png"
+    )
+    statement = property.developer_statements.create!(statement_on: Date.current, balance: 1_000)
     attachment_id = attachment.file.attachment.id
+    receipt_attachment_id = receipt_file.file.attachment.id
 
     Family::FinancialDataReset.new(user: @user, dry_run: false, confirmed: true).call
 
@@ -207,6 +217,10 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
     assert_not PropertyDeveloperCharge.exists?(charge.id)
     assert_not PropertyPurchaseContract.exists?(contract.id)
     assert_not PropertyComparable.exists?(comparable.id)
+    assert_not PropertyCheque.exists?(cheque.id)
+    assert_not PropertyDeveloperReceipt.exists?(receipt.id)
+    assert_not PropertyDeveloperStatement.exists?(statement.id)
+    assert_not ActiveStorage::Attachment.exists?(receipt_attachment_id)
     assert_not Property.exists?(property.id)
   end
 

@@ -73,7 +73,7 @@ class Property::ResaleExit
   end
 
   def transfer_fee
-    fee_amount(:transfer_fee_kind, :transfer_fee_value, default_kind: "fixed", default_value: tracker.assignment_terms[:transfer_fee])
+    fee_amount(:transfer_fee_kind, :transfer_fee_value, default_kind: "fixed", default_value: default_transfer_fee)
   end
 
   def broker_commission
@@ -82,6 +82,41 @@ class Property::ResaleExit
 
   def disposal_tax
     fee_amount(:tax_kind, :tax_value, default_kind: "percent", default_value: DEFAULT_TAX_PERCENT, base: tax_base_amount)
+  end
+
+  def transfer_fee_kind
+    inputs[:transfer_fee_kind].presence || "fixed"
+  end
+
+  def transfer_fee_value
+    inputs[:transfer_fee_value].present? ? inputs[:transfer_fee_value] : default_transfer_fee
+  end
+
+  def broker_kind
+    inputs[:broker_kind].presence || "percent"
+  end
+
+  def broker_value
+    inputs[:broker_value].present? ? inputs[:broker_value] : 0
+  end
+
+  def tax_kind
+    inputs[:tax_kind].presence || "percent"
+  end
+
+  def tax_value
+    inputs[:tax_value].present? ? inputs[:tax_value] : DEFAULT_TAX_PERCENT
+  end
+
+  # Exit costs for a later sale, using the same fee inputs as this calculator.
+  def exit_costs(sale_price:, upfront:)
+    return if sale_price.nil? || upfront.nil?
+
+    transfer = fee_amount(:transfer_fee_kind, :transfer_fee_value, default_kind: "fixed", default_value: default_transfer_fee, base: sale_price)
+    broker = fee_amount(:broker_kind, :broker_value, default_kind: "percent", default_value: 0, base: sale_price)
+    tax_base_amount = tax_base == "upfront" ? upfront : sale_price
+    tax = fee_amount(:tax_kind, :tax_value, default_kind: "percent", default_value: DEFAULT_TAX_PERCENT, base: tax_base_amount)
+    transfer + broker + tax
   end
 
   def tax_base
@@ -135,10 +170,33 @@ class Property::ResaleExit
 
   private
     def driving_amount
+      amount = submitted_driving_amount
+      return amount unless carry_over_switched_basis?(amount)
+
+      convert_amount(amount, from: inputs[:previous_price_basis].to_s, to: price_basis)
+    end
+
+    def submitted_driving_amount
       return decimal(:price_amount) if inputs[:price_amount].present?
       return decimal(:overprice) if price_basis == "overprice"
 
       decimal(:target_total_price)
+    end
+
+    def carry_over_switched_basis?(amount)
+      previous_basis = inputs[:previous_price_basis].to_s
+      return false unless PRICE_BASES.include?(previous_basis)
+      return false if previous_basis == price_basis
+
+      previous_amount = decimal(:previous_price_amount)
+      amount.present? && previous_amount.present? && amount == previous_amount
+    end
+
+    def convert_amount(amount, from:, to:)
+      return amount - paid_amount - remaining_amount if from == "target_total_price" && to == "overprice"
+      return paid_amount + remaining_amount + amount if from == "overprice" && to == "target_total_price"
+
+      amount
     end
 
     def decimal(key)
@@ -146,6 +204,10 @@ class Property::ResaleExit
       return if value.blank?
 
       value.to_d
+    end
+
+    def default_transfer_fee
+      tracker.assignment_terms[:transfer_fee]
     end
 
     def fee_amount(kind_key, value_key, default_kind:, default_value:, base: target_total_price)

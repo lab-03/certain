@@ -8,6 +8,8 @@ class PropertyInstallment < ApplicationRecord
   belongs_to :property_installment_plan, optional: true
   belongs_to :property_developer_charge, optional: true
   has_many :payments, class_name: "PropertyInstallmentPayment", dependent: :destroy
+  has_many :cheques, class_name: "PropertyCheque", dependent: :nullify
+  has_many :developer_receipts, class_name: "PropertyDeveloperReceipt", dependent: :nullify
   has_many :property_attachments, as: :attachable, dependent: :destroy
 
   validates :kind, inclusion: { in: KINDS }

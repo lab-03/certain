@@ -254,8 +254,21 @@ class Family::DataExporter
           charge.as_json(only: %w[id kind label amount due_date frequency installment_count start_date grace_period_days payee notes])
         end,
         "installments" => property.installments.chronological.includes(:payments).map do |installment|
-          installment.as_json(only: %w[kind label position due_date amount paid_amount notes payee grace_period_days property_developer_charge_id]).merge(
-            "payments" => installment.payments.map { |payment| payment.as_json(only: %w[amount paid_on notes payment_method reference_number payee]) }
+          installment.as_json(only: %w[id kind label position due_date amount paid_amount notes payee grace_period_days property_developer_charge_id]).merge(
+            "payments" => installment.payments.map { |payment| payment.as_json(only: %w[id amount paid_on notes payment_method reference_number payee]) }
+          )
+        end,
+        "cheques" => property.cheques.chronological.includes(:status_transitions).map do |cheque|
+          cheque.as_json(only: %w[id property_installment_id property_installment_payment_id replacement_cheque_id number bank amount due_date status notes]).merge(
+            "status_transitions" => cheque.status_transitions.chronological.map { |transition| transition.as_json(only: %w[from_status to_status changed_on notes]) }
+          )
+        end,
+        "developer_receipts" => property.developer_receipts.chronological.map do |receipt|
+          receipt.as_json(only: %w[id property_installment_id property_cheque_id number received_on amount notes])
+        end,
+        "developer_statements" => property.developer_statements.chronological.map do |statement|
+          statement.as_json(only: %w[statement_on balance notes]).merge(
+            "lines" => statement.lines.chronological.map { |line| line.as_json(only: %w[occurred_on description amount reference]) }
           )
         end,
         "rent_contracts" => property.rent_contracts.chronological.includes(:rent_raises, dues: :receipts).map do |contract|
@@ -307,6 +320,7 @@ class Family::DataExporter
       due_ids = PropertyRentDue.where(property_rent_contract_id: contract_ids).select(:id)
       receipt_ids = PropertyRentReceipt.where(property_rent_due_id: due_ids).select(:id)
       expense_ids = PropertyExpense.where(property_id: property_ids).select(:id)
+      developer_receipt_ids = PropertyDeveloperReceipt.where(property_id: property_ids).select(:id)
 
       PropertyAttachment.where(attachable_type: "Property", attachable_id: property_ids)
         .or(PropertyAttachment.where(attachable_type: "PropertyInstallment", attachable_id: installment_ids))
@@ -315,6 +329,7 @@ class Family::DataExporter
         .or(PropertyAttachment.where(attachable_type: "PropertyRentDue", attachable_id: due_ids))
         .or(PropertyAttachment.where(attachable_type: "PropertyRentReceipt", attachable_id: receipt_ids))
         .or(PropertyAttachment.where(attachable_type: "PropertyExpense", attachable_id: expense_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyDeveloperReceipt", attachable_id: developer_receipt_ids))
         .select(:id)
     end
 

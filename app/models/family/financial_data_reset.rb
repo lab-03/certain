@@ -296,6 +296,7 @@ class Family::FinancialDataReset
       due_ids = PropertyRentDue.where(property_rent_contract_id: contract_ids).select(:id)
       receipt_ids = PropertyRentReceipt.where(property_rent_due_id: due_ids).select(:id)
       expense_ids = PropertyExpense.where(property_id: property_ids).select(:id)
+      developer_receipt_ids = PropertyDeveloperReceipt.where(property_id: property_ids).select(:id)
 
       PropertyAttachment.where(attachable_type: "Property", attachable_id: property_ids)
         .or(PropertyAttachment.where(attachable_type: "PropertyInstallment", attachable_id: installment_ids))
@@ -304,6 +305,7 @@ class Family::FinancialDataReset
         .or(PropertyAttachment.where(attachable_type: "PropertyRentDue", attachable_id: due_ids))
         .or(PropertyAttachment.where(attachable_type: "PropertyRentReceipt", attachable_id: receipt_ids))
         .or(PropertyAttachment.where(attachable_type: "PropertyExpense", attachable_id: expense_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyDeveloperReceipt", attachable_id: developer_receipt_ids))
         .select(:id)
     end
 

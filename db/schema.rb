@@ -2243,6 +2243,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_030000) do
     t.index ["attachable_type", "attachable_id"], name: "index_property_attachments_on_attachable"
   end
 
+  create_table "property_cheque_status_transitions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_cheque_id", null: false
+    t.string "from_status"
+    t.string "to_status", null: false
+    t.date "changed_on", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_cheque_id"], name: "index_property_cheque_status_transitions_on_property_cheque_id"
+  end
+
+  create_table "property_cheques", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_id", null: false
+    t.uuid "property_installment_id"
+    t.uuid "property_installment_payment_id"
+    t.uuid "replacement_cheque_id"
+    t.string "number", null: false
+    t.string "bank", null: false
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.date "due_date", null: false
+    t.string "status", default: "issued", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_id", "due_date"], name: "index_property_cheques_on_property_id_and_due_date"
+    t.index ["property_id", "number"], name: "index_property_cheques_on_property_id_and_number"
+    t.index ["property_id"], name: "index_property_cheques_on_property_id"
+    t.index ["property_installment_id"], name: "index_property_cheques_on_property_installment_id"
+    t.index ["property_installment_payment_id"], name: "index_property_cheques_on_property_installment_payment_id"
+    t.index ["replacement_cheque_id"], name: "index_property_cheques_on_replacement_cheque_id"
+  end
+
   create_table "property_comparables", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "property_id", null: false
     t.decimal "price", precision: 19, scale: 4, null: false
@@ -2279,6 +2311,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_030000) do
     t.datetime "updated_at", null: false
     t.index ["property_id", "kind"], name: "index_property_developer_charges_on_property_id_and_kind"
     t.index ["property_id"], name: "index_property_developer_charges_on_property_id"
+  end
+
+  create_table "property_developer_receipts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_id", null: false
+    t.uuid "property_installment_id"
+    t.uuid "property_cheque_id"
+    t.string "number", null: false
+    t.date "received_on", null: false
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_cheque_id"], name: "index_property_developer_receipts_on_property_cheque_id"
+    t.index ["property_id", "number"], name: "index_property_developer_receipts_on_property_id_and_number"
+    t.index ["property_id", "received_on"], name: "idx_on_property_id_received_on_972ccdf1c2"
+    t.index ["property_id"], name: "index_property_developer_receipts_on_property_id"
+    t.index ["property_installment_id"], name: "index_property_developer_receipts_on_property_installment_id"
+  end
+
+  create_table "property_developer_statement_lines", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_developer_statement_id", null: false
+    t.date "occurred_on"
+    t.string "description"
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.string "reference"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_developer_statement_id"], name: "index_property_developer_statement_lines_on_statement_id"
+  end
+
+  create_table "property_developer_statements", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_id", null: false
+    t.date "statement_on", null: false
+    t.decimal "balance", precision: 19, scale: 4
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_id", "statement_on"], name: "idx_on_property_id_statement_on_a938587da3"
+    t.index ["property_id"], name: "index_property_developer_statements_on_property_id"
   end
 
   create_table "property_expenses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3918,8 +3989,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_030000) do
   add_foreign_key "plaid_items", "families"
   add_foreign_key "plaid_items", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "properties", "tags", column: "cost_tag_id", on_delete: :nullify
+  add_foreign_key "property_cheque_status_transitions", "property_cheques"
+  add_foreign_key "property_cheques", "properties"
+  add_foreign_key "property_cheques", "property_cheques", column: "replacement_cheque_id", on_delete: :nullify
+  add_foreign_key "property_cheques", "property_installment_payments", on_delete: :nullify
+  add_foreign_key "property_cheques", "property_installments", on_delete: :nullify
   add_foreign_key "property_comparables", "properties"
   add_foreign_key "property_developer_charges", "properties"
+  add_foreign_key "property_developer_receipts", "properties"
+  add_foreign_key "property_developer_receipts", "property_cheques", on_delete: :nullify
+  add_foreign_key "property_developer_receipts", "property_installments", on_delete: :nullify
+  add_foreign_key "property_developer_statement_lines", "property_developer_statements"
+  add_foreign_key "property_developer_statements", "properties"
   add_foreign_key "property_expenses", "properties"
   add_foreign_key "property_installment_payments", "property_installments"
   add_foreign_key "property_installment_plans", "properties"
