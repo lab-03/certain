@@ -133,5 +133,37 @@
             ) %>
       </div>
     <% end %>
+
+    <%= render DS::Card.new do %>
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="w-7 h-7 rounded-lg bg-surface-inset text-secondary flex items-center justify-center shrink-0">
+          <%= icon("coins", size: "sm") %>
+        </span>
+        <h2 class="text-sm font-medium text-primary shrink-0"><%= t(".cash_raise_title") %></h2>
+        <div class="ml-auto shrink-0">
+          <%= render DS::Link.new(
+                text: t(".open_cash_raise"),
+                variant: "secondary",
+                size: "sm",
+                href: cash_raise_calculator_path
+              ) %>
+        </div>
+      </div>
+
+      <p class="text-sm text-secondary mb-4"><%= t(".cash_raise_body") %></p>
+
+      <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+        <%= render DS::Stat.new(
+              label: t(".cash_raise_sources"),
+              value: @cash_raise.sources.size.to_s,
+              hint: t(".cash_raise_sources_hint")
+            ) %>
+        <%= render DS::Stat.new(
+              label: t(".cash_raise_currency"),
+              value: @cash_raise.currency,
+              hint: t(".cash_raise_currency_hint")
+            ) %>
+      </div>
+    <% end %>
   </div>
 </div>

@@ -71,6 +71,7 @@ class Family < ApplicationRecord
   has_many :payday_checklist_items, dependent: :destroy
   has_many :allocation_buckets, dependent: :destroy
   has_one :windfall_plan, dependent: :destroy
+  has_many :cash_raise_sources, dependent: :destroy
 
   def categorization_comparisons = ai_comparisons.for_feature(:categorize)
 

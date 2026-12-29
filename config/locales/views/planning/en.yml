@@ -35,6 +35,62 @@ en:
       windfall_goal: Goal
       windfall_goal_none: None selected
       windfall_goal_hint: Suggested only. Goal balances stay unchanged.
+      cash_raise_title: Cheapest cash
+      cash_raise_body: Rank cash, gold, and funds by the cost of raising an amount after spreads and fees.
+      open_cash_raise: Open cheapest cash
+      cash_raise_sources: Sources
+      cash_raise_sources_hint: Accessible cash, gold, and fund accounts
+      cash_raise_currency: Household currency
+      cash_raise_currency_hint: Amounts are raised in this currency
+  cash_raise_calculators:
+    show:
+      title: Cheapest cash
+      subtitle: Rank which owned assets to convert to raise cash by a date. This page never moves money.
+      plan_only: Planning only. No borrowing, no ledger transactions, and no FX alerts.
+      missing_rates_title: Missing exchange rate
+      missing_rates: "%{currencies} amounts are left out because no exchange rate is available."
+      missing_gold_title: Missing gold price
+      missing_gold: "%{accounts} are left out because no dealer buy price is available."
+      need_title: Amount needed
+      need_body: Enter the amount in %{currency} and the date you need it.
+      amount: Amount
+      needed_by: Needed by
+      calculate: Rank sources
+      ranked_title: Sources that can settle in time
+      ranked_empty: No accessible source can settle by that date.
+      combination_title: Cheapest combination
+      combination_body: Sources are used cheapest first until the amount is covered.
+      combination_empty: No on-time source can contribute.
+      shortfall: "Shortfall: %{amount}"
+      too_late_title: Too late
+      too_late_body: These sources cannot settle by the needed date.
+      source: Source
+      sell: Sell
+      cost: Cost
+      net: Net
+      covers: Covers amount
+      covers_yes: Yes
+      covers_no: Partial
+      available_on: Available on
+      days: Days
+      settings_title: Source fees and timing
+      settings_body: Defaults are editable estimates. Gold uses the dealer buy value and does not subtract making charges again.
+      estimate_label: Editable estimate
+      spread: Spread percent
+      fixed_fee: Fixed fee
+      settlement_days: Days to receive cash
+      exclude: Exclude
+      save: Save source settings
+      settings_empty: No cash, gold, or fund accounts you can access are available.
+      guest_readonly: Guests can view this plan but cannot change settings.
+      amount_errors:
+        not_a_number: Amount must be a number
+        greater_than_zero: Amount must be greater than zero
+      date_errors:
+        invalid_date: Needed-by date is invalid
+    update:
+      success: Source settings saved
+      failure: Source settings could not be saved
   payday_allocators:
     show:
       title: Payday allocator
@@ -277,3 +333,10 @@ en:
               invalid: must belong to this household
             base:
               percents_must_total_100: percents must total 100
+        cash_raise_source:
+          attributes:
+            base:
+              account_invalid: accounts must be ones you can access
+              spread_invalid: spread must be a number from 0 up to but not including 100
+              fixed_fee_invalid: fixed fee must be a number of 0 or more
+              days_invalid: days must be a whole number of 0 or more

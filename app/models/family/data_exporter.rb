@@ -760,6 +760,10 @@ class Family::DataExporter
         lines << { type: "WindfallPlan", data: plan.as_json(only: %w[id discretionary_percent goal_percent investments_percent goal_id]) }.to_json
       end
 
+      @family.cash_raise_sources.find_each do |source|
+        lines << { type: "CashRaiseSource", data: source.as_json(only: %w[id account_id spread_percent fixed_fee settlement_days excluded]) }.to_json
+      end
+
       lines.join("\n")
     end
 

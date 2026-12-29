@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_020000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -457,6 +457,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
     t.index ["family_id", "start_date", "end_date"], name: "index_budgets_shared_unique", unique: true, where: "(user_id IS NULL)"
     t.index ["family_id"], name: "index_budgets_on_family_id"
     t.index ["user_id"], name: "index_budgets_on_user_id"
+  end
+
+  create_table "cash_raise_sources", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.uuid "account_id", null: false
+    t.decimal "spread_percent", precision: 7, scale: 4, default: "0.0", null: false
+    t.decimal "fixed_fee", precision: 19, scale: 4, default: "0.0", null: false
+    t.integer "settlement_days", default: 0, null: false
+    t.boolean "excluded", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_cash_raise_sources_on_account_id", unique: true
+    t.index ["family_id"], name: "index_cash_raise_sources_on_family_id"
+    t.check_constraint "fixed_fee >= 0::numeric", name: "chk_cash_raise_sources_fixed_fee"
+    t.check_constraint "settlement_days >= 0", name: "chk_cash_raise_sources_settlement_days"
+    t.check_constraint "spread_percent >= 0::numeric AND spread_percent < 100::numeric", name: "chk_cash_raise_sources_spread"
   end
 
   create_table "cash_runway_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3761,6 +3777,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
   add_foreign_key "budget_shares", "users", column: "viewer_id"
   add_foreign_key "budgets", "families"
   add_foreign_key "budgets", "users", on_delete: :cascade
+  add_foreign_key "cash_raise_sources", "accounts", on_delete: :cascade
+  add_foreign_key "cash_raise_sources", "families", on_delete: :cascade
   add_foreign_key "cash_runway_settings", "families", on_delete: :cascade
   add_foreign_key "categories", "families"
   add_foreign_key "chats", "users"
