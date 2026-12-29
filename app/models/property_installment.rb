@@ -1,10 +1,12 @@
 class PropertyInstallment < ApplicationRecord
-  KINDS = %w[down_payment installment balloon maintenance_deposit delivery one_off].freeze
+  KINDS = %w[down_payment installment balloon maintenance_deposit club_membership garage utility_meters handover_fees delivery one_off].freeze
   GENERATED_KINDS = %w[down_payment installment balloon].freeze
+  EXTRA_CHARGE_KINDS = %w[maintenance_deposit club_membership garage utility_meters handover_fees delivery one_off].freeze
   PAYMENT_METHODS = %w[cheque bank_transfer cash other].freeze
 
   belongs_to :property
   belongs_to :property_installment_plan, optional: true
+  belongs_to :property_developer_charge, optional: true
   has_many :payments, class_name: "PropertyInstallmentPayment", dependent: :destroy
   has_many :property_attachments, as: :attachable, dependent: :destroy
 

@@ -190,6 +190,123 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, later.reload.received_amount
   end
 
+  test "creates a developer charge and shows cost of ownership" do
+    post property_developer_charges_path(@account), params: {
+      property_developer_charge: {
+        kind: "club_membership",
+        amount: 30_000,
+        due_date: Date.current,
+        installment_count: 1
+      }
+    }
+    assert_redirected_to account_path(@account, tab: "installments")
+    assert_equal 1, @property.developer_charges.count
+    assert_equal "club_membership", @property.installments.last.kind
+
+    get account_path(@account, tab: "overview")
+    assert_response :success
+    assert_match "Cost of ownership", response.body
+    assert_match "Club membership", response.body
+    assert_match "Delivery and contract", response.body
+  end
+
+  test "rejects invalid developer charge input" do
+    assert_no_difference [ "@property.developer_charges.count", "@property.installments.count" ] do
+      post property_developer_charges_path(@account), params: {
+        property_developer_charge: { kind: "club_membership", amount: 0, due_date: Date.current }
+      }
+    end
+    assert_redirected_to account_path(@account, tab: "installments")
+    follow_redirect!
+    assert_match(/Amount|greater than/i, flash[:alert].to_s + response.body)
+
+    post property_developer_charges_path(@account), params: {
+      property_developer_charge: { kind: "not_a_charge", amount: 1000, due_date: Date.current }
+    }
+    assert_redirected_to account_path(@account, tab: "installments")
+    assert_equal 0, @property.developer_charges.count
+
+    post property_developer_charges_path(@account), params: {
+      property_developer_charge: { kind: "garage", amount: 5000, installment_count: 3 }
+    }
+    assert_redirected_to account_path(@account, tab: "installments")
+    assert_equal 0, @property.developer_charges.count
+  end
+
+  test "saves contract terms and rejects invalid assignment percent" do
+    post property_purchase_contract_path(@account), params: {
+      property_purchase_contract: {
+        contractual_delivery_date: Date.new(2026, 6, 1),
+        delivery_grace_period_days: 45,
+        delay_compensation_kind: "percent_of_unit_price_per_month",
+        delay_compensation_value: 1,
+        delay_compensation_cap: 50_000,
+        late_payment_penalty_terms: "Recorded penalty only",
+        cancellation_triggers: "Missed three installments",
+        assignment_min_paid_percent: 35,
+        assignment_transfer_fee: 15_000,
+        assignment_requires_developer_approval: true,
+        handover_date: Date.new(2026, 7, 1)
+      }
+    }
+    assert_redirected_to account_path(@account, tab: "overview")
+    contract = @property.reload.purchase_contract
+    assert_equal Date.new(2026, 6, 1), contract.contractual_delivery_date
+    assert_equal "Recorded penalty only", contract.late_payment_penalty_terms
+    assert_equal Date.new(2026, 6, 1), @property.delivery_date
+
+    patch property_purchase_contract_path(@account), params: {
+      property_purchase_contract: { assignment_min_paid_percent: 140 }
+    }
+    assert_redirected_to account_path(@account, tab: "overview")
+    assert_equal BigDecimal("35"), contract.reload.assignment_min_paid_percent
+
+    patch property_purchase_contract_path(@account), params: {
+      property_purchase_contract: { delay_compensation_kind: "fixed_per_month", delay_compensation_value: "" }
+    }
+    assert_redirected_to account_path(@account, tab: "overview")
+    assert_equal "percent_of_unit_price_per_month", contract.reload.delay_compensation_kind
+  end
+
+  test "destroys an unpaid developer charge and keeps a paid one" do
+    post property_developer_charges_path(@account), params: {
+      property_developer_charge: { kind: "handover_fees", amount: 8_000, due_date: Date.current, installment_count: 1 }
+    }
+    charge = @property.developer_charges.last
+    delete property_developer_charge_path(@account, charge)
+    assert_redirected_to account_path(@account, tab: "installments")
+    assert_equal 0, @property.developer_charges.count
+
+    post property_developer_charges_path(@account), params: {
+      property_developer_charge: { kind: "handover_fees", amount: 8_000, due_date: Date.current, installment_count: 1 }
+    }
+    charge = @property.developer_charges.last
+    charge.installments.first.record_payment!(amount: 1_000, paid_on: Date.current)
+    assert_no_difference "@property.developer_charges.count" do
+      delete property_developer_charge_path(@account, charge)
+    end
+    assert_redirected_to account_path(@account, tab: "installments")
+  end
+
+  test "read-only share cannot save charges or contract terms" do
+    @account.share_with!(users(:family_member), permission: "read_only")
+    sign_in users(:family_member)
+
+    assert_no_difference "@property.developer_charges.count" do
+      post property_developer_charges_path(@account), params: {
+        property_developer_charge: { kind: "garage", amount: 1000, due_date: Date.current }
+      }
+    end
+    assert_redirected_to account_path(@account)
+
+    assert_no_difference "PropertyPurchaseContract.count" do
+      post property_purchase_contract_path(@account), params: {
+        property_purchase_contract: { handover_date: Date.current }
+      }
+    end
+    assert_redirected_to account_path(@account)
+  end
+
   test "unshared same-family member cannot manage installments" do
     sign_in users(:family_member)
     post property_installment_plan_path(@account), params: {

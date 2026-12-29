@@ -6,7 +6,7 @@ class PropertyInstallmentsController < ApplicationController
   before_action :set_installment, only: %i[update destroy]
 
   def create
-    @property.installments.create!(installment_params.merge(kind: installment_params[:kind].presence || "one_off"))
+    @property.installments.create!(create_installment_params)
     redirect_to_property_tab("installments", notice: t(".created"))
   rescue ActiveRecord::RecordInvalid => e
     redirect_to_property_tab("installments", alert: e.record.errors.full_messages.to_sentence)
@@ -42,5 +42,12 @@ class PropertyInstallmentsController < ApplicationController
 
     def installment_params
       params.require(:property_installment).permit(:kind, :label, :due_date, :amount, :notes)
+    end
+
+    def create_installment_params
+      permitted = installment_params
+      kind = permitted[:kind].presence || "one_off"
+      permitted[:kind] = PropertyInstallment::EXTRA_CHARGE_KINDS.include?(kind) ? kind : "one_off"
+      permitted
     end
 end
