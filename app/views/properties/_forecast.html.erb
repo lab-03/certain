@@ -1,0 +1,50 @@
+<%# locals: (account:, forecast:, form_url:) %>
+
+<%= render DS::Card.new do %>
+  <h3 class="text-sm font-medium text-primary mb-1"><%= t("properties.forecast.title") %></h3>
+  <p class="text-xs text-secondary mb-3"><%= t("properties.forecast.label") %></p>
+
+  <%= form_with url: form_url, method: :get, class: "grid grid-cols-1 gap-2 mb-3" do %>
+    <%= hidden_field_tag :tab, params[:tab] if params[:tab].present? %>
+    <label class="text-xs text-secondary"><%= t("properties.forecast.horizon") %></label>
+    <%= select_tag :forecast_months, options_for_select([ [ t("properties.forecast.months_12"), 12 ], [ t("properties.forecast.years_5"), 60 ] ], forecast.months) %>
+    <label class="text-xs text-secondary"><%= t("properties.forecast.bucket") %></label>
+    <%= select_tag :forecast_bucket, options_for_select([ [ t("properties.forecast.monthly"), "month" ], [ t("properties.forecast.yearly"), "year" ] ], forecast.bucket) %>
+    <label class="flex items-center gap-2 text-sm text-primary">
+      <%= check_box_tag :continue_rent, "1", forecast.continue_rent %>
+      <%= t("properties.forecast.continue_rent") %>
+    </label>
+    <%= render DS::Button.new(text: t("properties.forecast.update"), type: :submit, variant: :secondary) %>
+  <% end %>
+
+  <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2 mb-3">
+    <%= render DS::Stat.new(label: t("properties.forecast.rent_in"), value: format_money(Money.new(forecast.totals[:rent], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::Stat.new(label: t("properties.forecast.installments_out"), value: format_money(Money.new(forecast.totals[:installments], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::Stat.new(label: t("properties.forecast.expenses"), value: format_money(Money.new(forecast.totals[:expenses], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::Stat.new(label: t("properties.forecast.net"), value: format_money(Money.new(forecast.totals[:net], account.currency)), value_class: "privacy-sensitive") %>
+  </div>
+  <% if forecast.arrears[:total].positive? %>
+    <p class="text-xs text-warning mb-3"><%= t("properties.forecast.arrears", amount: format_money(Money.new(forecast.arrears[:total], account.currency))) %></p>
+  <% end %>
+  <p class="text-xs text-secondary mb-3">
+    <%= t("properties.forecast.remaining", amount: format_money(Money.new(forecast.remaining_installments, account.currency))) %>
+    <% if forecast.payoff_on %>
+      · <%= t("properties.forecast.payoff", date: l(forecast.payoff_on, format: "%-d %b %Y")) %>
+    <% end %>
+  </p>
+
+  <div class="space-y-2">
+    <% forecast.periods.each do |period| %>
+      <div class="flex justify-between gap-3 text-sm">
+        <span class="text-secondary"><%= period[:label] %></span>
+        <span class="privacy-sensitive whitespace-nowrap"><%= format_money(Money.new(period[:net], account.currency)) %></span>
+      </div>
+    <% end %>
+  </div>
+
+  <ul class="mt-3 space-y-1">
+    <% forecast.assumptions.each do |assumption| %>
+      <li class="text-xs text-secondary"><%= assumption %></li>
+    <% end %>
+  </ul>
+<% end %>

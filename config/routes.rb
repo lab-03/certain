@@ -798,7 +798,7 @@ Rails.application.routes.draw do
 
   resources :depositories, only: %i[new create edit update]
   resources :investments, only: %i[new create edit update]
-  resources :properties, only: %i[new create edit update] do
+  resources :properties, only: %i[index new create edit update] do
     member do
       get :balances
       patch :update_balances
@@ -809,6 +809,24 @@ Rails.application.routes.draw do
       post :refresh_valuation
       post :link_valuation
     end
+
+    resource :installment_plan, only: %i[create update destroy], controller: "property_installment_plans"
+    resources :installments, only: %i[create update destroy], controller: "property_installments" do
+      resources :payments, only: %i[create destroy], controller: "property_installment_payments"
+    end
+    resources :rent_contracts, only: %i[create update destroy], controller: "property_rent_contracts" do
+      member do
+        post :generate_schedule
+        patch :end_contract
+        post :renew
+      end
+      resources :raises, only: %i[create destroy], controller: "property_rent_raises"
+      resources :dues, only: [], controller: "property_rent_dues" do
+        resources :receipts, only: %i[create destroy], controller: "property_rent_receipts"
+      end
+    end
+    resources :expenses, only: %i[create update destroy], controller: "property_expenses"
+    resources :attachments, only: %i[show create destroy], controller: "property_attachments"
   end
   resources :vehicles, only: %i[new create edit update]
   resources :gold_assets, only: %i[new create edit update] do

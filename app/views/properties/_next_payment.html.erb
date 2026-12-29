@@ -1,0 +1,41 @@
+<%# locals: (account:, title:, record:, kind:, as_of:, can_write:, contract: nil) %>
+
+<%= render DS::Card.new do %>
+  <h3 class="text-sm font-medium text-primary mb-3"><%= title %></h3>
+  <% if record %>
+    <% overdue = record.overdue?(as_of: as_of) %>
+    <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+      <%= render DS::Stat.new(label: t("properties.next_payment.outstanding"), value: format_money(Money.new(record.remaining_amount, account.currency)), value_class: "privacy-sensitive", tone: overdue ? :warning : :primary) %>
+      <%= render DS::Stat.new(label: t("properties.next_payment.due_date"), value: l(record.due_date, format: "%-d %b %Y"), hint: overdue ? t("properties.next_payment.days_overdue", count: record.days_overdue(as_of: as_of)) : t("properties.next_payment.days_left", count: record.days_until_due(as_of: as_of))) %>
+    </div>
+    <p class="text-xs text-secondary mt-2"><%= t("properties.payment_statuses.#{record.status(as_of: as_of)}") %></p>
+    <% if can_write %>
+      <div class="mt-3">
+        <%= render DS::Disclosure.new(title: kind == :installment ? t("properties.tabs.installments.record_payment") : t("properties.tabs.rent.record_receipt")) do %>
+          <% if kind == :installment %>
+            <%= styled_form_with url: property_installment_payments_path(account, record), method: :post, multipart: true, class: "space-y-2" do |form| %>
+              <%= form.number_field :amount, name: "property_installment_payment[amount]", value: record.remaining_amount, min: 0, step: "0.01", label: t("properties.tabs.installments.amount") %>
+              <%= form.date_field :paid_on, name: "property_installment_payment[paid_on]", value: Date.current, label: t("properties.tabs.installments.paid_on") %>
+              <%= form.select :payment_method, PropertyInstallment::PAYMENT_METHODS.map { |method| [ t("properties.payment_methods.#{method}"), method ] }, { label: t("properties.next_payment.payment_method"), include_blank: t("properties.next_payment.optional") }, name: "property_installment_payment[payment_method]" %>
+              <%= form.text_field :reference_number, name: "property_installment_payment[reference_number]", label: t("properties.next_payment.reference_number") %>
+              <%= form.text_field :payee, name: "property_installment_payment[payee]", value: record.payee, label: t("properties.next_payment.payee") %>
+              <%= form.file_field :attachments, multiple: true, accept: PropertyAttachment::ALLOWED_CONTENT_TYPES.join(","), label: t("property_attachments.categories.receipts") %>
+              <%= render DS::Button.new(text: t("properties.tabs.installments.record_payment"), type: :submit) %>
+            <% end %>
+          <% else %>
+            <%= styled_form_with url: property_rent_contract_due_receipts_path(account, contract, record), method: :post, multipart: true, class: "space-y-2" do |form| %>
+              <%= form.number_field :amount, name: "property_rent_receipt[amount]", value: record.remaining_amount, min: 0, step: "0.01", label: t("properties.tabs.rent.amount") %>
+              <%= form.date_field :received_on, name: "property_rent_receipt[received_on]", value: Date.current, label: t("properties.tabs.rent.received_on") %>
+              <%= form.select :payment_method, PropertyInstallment::PAYMENT_METHODS.map { |method| [ t("properties.payment_methods.#{method}"), method ] }, { label: t("properties.next_payment.payment_method"), include_blank: t("properties.next_payment.optional") }, name: "property_rent_receipt[payment_method]" %>
+              <%= form.text_field :reference_number, name: "property_rent_receipt[reference_number]", label: t("properties.next_payment.reference_number") %>
+              <%= form.file_field :attachments, multiple: true, accept: PropertyAttachment::ALLOWED_CONTENT_TYPES.join(","), label: t("property_attachments.categories.receipts") %>
+              <%= render DS::Button.new(text: t("properties.tabs.rent.record_receipt"), type: :submit) %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% else %>
+    <p class="text-sm text-secondary"><%= t("properties.next_payment.none") %></p>
+  <% end %>
+<% end %>

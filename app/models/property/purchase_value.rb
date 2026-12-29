@@ -69,6 +69,7 @@ class Property::PurchaseValue
     # resubmitted step may have changed.
     account.valuations.opening_anchor.first.entry.update!(currency: account.currency)
     account.update!(balance: balance)
+    account.property.remember_purchase!(price: balance, date: date)
     account.sync_later
     result
   end

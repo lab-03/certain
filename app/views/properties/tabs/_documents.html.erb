@@ -1,0 +1,14 @@
+<%# locals: (account:, as_of: Date.current) %>
+<% property = account.property %>
+
+<div class="space-y-4">
+  <%= render DS::Card.new do %>
+    <h3 class="text-sm font-medium text-primary mb-3"><%= t(".title") %></h3>
+    <%= render "properties/attachments",
+               account: account,
+               attachable: property,
+               tab: "documents",
+               can_upload: AccountPolicy.new(Current.user, account).annotate?,
+               can_delete: AccountPolicy.new(Current.user, account).update? %>
+  <% end %>
+</div>

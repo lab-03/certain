@@ -287,6 +287,25 @@ class Family::FinancialDataReset
       family.accounts.where(accountable_type: "GoldAsset").select(:accountable_id)
     end
 
+    def property_attachment_ids
+      property_ids = family.accounts.where(accountable_type: "Property").select(:accountable_id)
+      installment_ids = PropertyInstallment.where(property_id: property_ids).select(:id)
+      payment_ids = PropertyInstallmentPayment.where(property_installment_id: installment_ids).select(:id)
+      contract_ids = PropertyRentContract.where(property_id: property_ids).select(:id)
+      due_ids = PropertyRentDue.where(property_rent_contract_id: contract_ids).select(:id)
+      receipt_ids = PropertyRentReceipt.where(property_rent_due_id: due_ids).select(:id)
+      expense_ids = PropertyExpense.where(property_id: property_ids).select(:id)
+
+      PropertyAttachment.where(attachable_type: "Property", attachable_id: property_ids)
+        .or(PropertyAttachment.where(attachable_type: "PropertyInstallment", attachable_id: installment_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyInstallmentPayment", attachable_id: payment_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyRentContract", attachable_id: contract_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyRentDue", attachable_id: due_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyRentReceipt", attachable_id: receipt_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyExpense", attachable_id: expense_ids))
+        .select(:id)
+    end
+
     def active_storage_attachments_count
       active_storage_attachment_scopes.sum(&:count)
     end
@@ -298,7 +317,8 @@ class Family::FinancialDataReset
         attachment_scope(FamilyExport, scope(:family_exports).select(:id)),
         attachment_scope(Import, scope(:imports).select(:id)),
         attachment_scope(Transaction, scope(:transactions).select(:id)),
-        attachment_scope(GoldAsset, gold_asset_ids)
+        attachment_scope(GoldAsset, gold_asset_ids),
+        attachment_scope(PropertyAttachment, property_attachment_ids)
       ]
 
       provider_item_associations.filter_map do |association|

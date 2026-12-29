@@ -1,4 +1,14 @@
-<%# locals: (account:) %>
+<%# locals: (account:, as_of: Date.current) %>
+<% property = account.property %>
+<% can_write = AccountPolicy.new(Current.user, account).update? %>
+<% forecast = property.forecast(as_of: as_of, months: params[:forecast_months].presence || 12, bucket: params[:forecast_bucket].presence || "month", continue_rent: params[:continue_rent]) %>
+
+<div class="@container space-y-4 mb-4">
+  <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_installment"), record: property.next_installment(as_of: as_of), kind: :installment, as_of: as_of, can_write: can_write %>
+  <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_rent"), record: property.next_rent_due, kind: :rent, as_of: as_of, can_write: can_write, contract: property.next_rent_due&.property_rent_contract %>
+  <%= render "properties/analytics", account: account, analytics: property.analytics(as_of: as_of) %>
+  <%= render "properties/forecast", account: account, forecast: forecast, form_url: account_path(account, tab: "overview") %>
+</div>
 
 <div class="@container">
   <div class="grid grid-cols-1 gap-2 @lg:grid-cols-2 @3xl:grid-cols-3 wrap-anywhere">
@@ -8,6 +18,32 @@
 
     <%= summary_card title: t(".purchase_price") do %>
       <%= account.property.purchase_price ? format_money(account.property.purchase_price) : t(".unknown") %>
+    <% end %>
+
+    <%= summary_card title: t(".purchase_date") do %>
+      <%= account.property.buying_date ? l(account.property.buying_date, format: :long) : t(".unknown") %>
+    <% end %>
+
+    <%= summary_card title: t(".purchase_price_per_sqm") do %>
+      <% ppsm = account.property.purchase_price_per_sqm %>
+      <%= ppsm ? format_money(Money.new(ppsm, account.currency)) : t(".unknown") %>
+    <% end %>
+
+    <%= summary_card title: t(".current_price_per_sqm") do %>
+      <% ppsm = account.property.current_price_per_sqm %>
+      <%= ppsm ? format_money(Money.new(ppsm, account.currency)) : t(".unknown") %>
+    <% end %>
+
+    <%= summary_card title: t(".gain_loss") do %>
+      <%= account.property.gain_loss ? format_money(account.property.gain_loss) : t(".unknown") %>
+    <% end %>
+
+    <%= summary_card title: t(".remaining_installments") do %>
+      <%= format_money(account.property.remaining_installments_money) %>
+    <% end %>
+
+    <%= summary_card title: t(".equity") do %>
+      <%= format_money(account.property.equity_money) %>
     <% end %>
 
     <%= summary_card title: t(".trend") do %>
@@ -61,6 +97,45 @@
     <% end %>
   </div>
 </div>
+
+<%= render DS::Card.new(class: "mt-4") do %>
+  <h3 class="text-sm font-medium text-primary mb-3"><%= t(".location_and_details") %></h3>
+  <dl class="space-y-2">
+    <%= render DS::DetailRow.new(label: t(".compound_name"), value: account.property.compound_name.presence || t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".developer"), value: account.property.developer.presence || t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".building_unit"), value: [ account.property.building, account.property.unit ].compact_blank.join(" · ").presence || t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".floor"), value: account.property.floor.presence || t(".unknown")) %>
+    <% if account.property.map_url.present? %>
+      <%= render DS::DetailRow.new(label: t(".map_url")) do |row| %>
+        <% row.with_value { link_to t(".open_map"), account.property.map_url, target: "_blank", rel: "noopener", class: "text-primary hover:underline" } %>
+      <% end %>
+    <% end %>
+    <%= render DS::DetailRow.new(label: t(".bedrooms"), value: account.property.bedrooms&.to_s || t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".bathrooms"), value: account.property.bathrooms&.to_s || t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".garden_area"), value: account.property.garden_area&.to_s || t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".roof_area"), value: account.property.roof_area&.to_s || t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".finishing_status"), value: account.property.finishing_status.present? ? t("properties.finishing_statuses.#{account.property.finishing_status}") : t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".furnishing"), value: account.property.furnishing.present? ? t("properties.furnishings.#{account.property.furnishing}") : t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".parking_spaces"), value: account.property.parking_spaces&.to_s || t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".delivery_date"), value: account.property.delivery_date ? l(account.property.delivery_date, format: :long) : t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".ownership_share"), value: account.property.ownership_share ? t(".ownership_share_value", share: account.property.ownership_share) : t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".occupancy_status"), value: account.property.current_occupancy.present? ? t("properties.occupancy_statuses.#{account.property.current_occupancy}") : t(".unknown")) %>
+    <% if account.property.details_notes.present? %>
+      <%= render DS::DetailRow.new(label: t(".details_notes"), value: account.property.details_notes) %>
+    <% end %>
+  </dl>
+<% end %>
+
+<% if account.property.rental_yield || account.property.collected_rent_amount.positive? %>
+  <%= render DS::Card.new(class: "mt-4") do %>
+    <h3 class="text-sm font-medium text-primary mb-3"><%= t(".rental_summary") %></h3>
+    <dl class="space-y-2">
+      <%= render DS::DetailRow.new(label: t(".collected_rent"), value: format_money(Money.new(account.property.collected_rent_amount, account.currency)), value_class: "privacy-sensitive") %>
+      <%= render DS::DetailRow.new(label: t(".net_rental_income"), value: format_money(Money.new(account.property.net_rental_income, account.currency)), value_class: "privacy-sensitive") %>
+      <%= render DS::DetailRow.new(label: t(".rental_yield"), value: account.property.rental_yield ? t(".rental_yield_value", pct: account.property.rental_yield) : t(".unknown")) %>
+    </dl>
+  <% end %>
+<% end %>
 
 <% if account.property.avm_provider.present? %>
   <div class="flex flex-col items-center gap-2 pt-8">

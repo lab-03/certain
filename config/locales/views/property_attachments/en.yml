@@ -1,0 +1,105 @@
+---
+en:
+  property_attachments:
+    category: Category
+    browse_to_add: Browse to add files
+    upload: Upload
+    uploaded_one: File uploaded
+    uploaded_many: "%{count} files uploaded"
+    deleted: File deleted
+    no_attachments: No files yet.
+    no_files_selected: Choose at least one file.
+    too_many_parts: "You can upload at most %{count} files at once."
+    cannot_exceed: "A record cannot have more than %{count} files."
+    invalid_category: Choose a valid file category.
+    empty_file: "File %{index} is empty."
+    too_large: "File %{index} is too large (maximum %{max_mb}MB)."
+    invalid_format: "File %{index} has unsupported format (%{file_format})."
+    select_up_to: "Up to %{count} files, %{size} MB each. %{used} already uploaded."
+    max_reached: "%{count} of %{max} files uploaded."
+    categories:
+      purchase_contract: Purchase contract
+      deed: Deed
+      floor_plan: Floor plan
+      photos: Photos
+      receipts: Receipts
+      other: Other
+  property_installment_plans:
+    create:
+      saved: Payment plan saved.
+    update:
+      saved: Payment plan saved.
+      paid_outside_schedule: This plan cannot drop an installment that already has a payment.
+    destroy:
+      destroyed: Payment plan removed.
+  property_installments:
+    kinds:
+      down_payment: Down payment
+      installment: Installment
+      installment_n: "Installment %{number}"
+      balloon: Extra payment
+      balloon_n: "Extra payment %{number}"
+      maintenance_deposit: Maintenance deposit
+      delivery: Delivery payment
+      one_off: One-off payment
+    create:
+      created: Installment added.
+    update:
+      updated: Installment updated.
+      amount_below_paid: Amount cannot be less than the amount already paid.
+    destroy:
+      destroyed: Installment removed.
+      cannot_delete_paid: An installment with payments cannot be deleted.
+  property_installment_payments:
+    create:
+      created: Payment recorded.
+    destroy:
+      destroyed: Payment removed.
+  property_rent_contracts:
+    create:
+      created: Rent contract saved.
+    update:
+      updated: Rent contract updated.
+      receipted_overlap: This change would overlap a rent period that already has a receipt.
+      chain_overlap: This change would overlap the other contract in the renewal chain.
+    destroy:
+      destroyed: Rent contract removed.
+    generate_schedule:
+      schedule_generated: Rent schedule generated.
+    end_contract:
+      ended: Rent contract ended.
+      invalid_date: Enter a termination date within the contract.
+      already_ended: This contract has already ended.
+    renew:
+      renewed: Rent contract renewed.
+      overlaps: A renewal must start after the current contract ends.
+      already_renewed: This contract already has a renewal.
+  property_rent_raises:
+    create:
+      created: Rent raise applied to future dues that have no receipt.
+      invalid_date: Enter a valid raise date.
+      duplicate: A one-off raise already exists on that date.
+      outside_contract: The raise date must fall within the contract.
+    destroy:
+      destroyed: One-off raise removed. Dues with a receipt were left unchanged.
+      not_one_off: Only a one-off raise can be removed.
+  property_rent_receipts:
+    create:
+      created: Rent receipt recorded.
+      cancelled: This due was cancelled when the contract ended.
+    destroy:
+      destroyed: Rent receipt removed.
+  property_expenses:
+    categories:
+      maintenance: Maintenance
+      finishing: Finishing
+      utilities: Utilities
+      fees: Fees
+      taxes: Taxes
+      other: Other
+    create:
+      created: Expense saved.
+    update:
+      updated: Expense updated.
+    destroy:
+      destroyed: Expense removed.

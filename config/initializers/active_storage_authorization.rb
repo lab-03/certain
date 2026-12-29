@@ -3,7 +3,7 @@ Rails.application.config.to_prepare do
   module ActiveStorageAttachmentAuthorization
     extend ActiveSupport::Concern
     # STI subclasses (PdfImport, SureImport, ...) are stored under their base class, "Import".
-    PROTECTED_RECORD_TYPES = %w[Transaction AccountStatement FamilyExport Import FamilyDocument GoldAsset].freeze
+    PROTECTED_RECORD_TYPES = %w[Transaction AccountStatement FamilyExport Import FamilyDocument GoldAsset PropertyAttachment].freeze
 
     included do
       include Authentication
@@ -45,9 +45,21 @@ Rails.application.config.to_prepare do
           family_record_attachment_authorized?(attachment)
         when "GoldAsset"
           gold_asset_attachment_authorized?(attachment)
+        when "PropertyAttachment"
+          property_attachment_authorized?(attachment)
         else
           false
         end
+      end
+
+      def property_attachment_authorized?(attachment)
+        property_attachment = attachment.record
+        return false if property_attachment.nil?
+
+        account = property_attachment.account
+        account.present? && account.family_id == Current.family&.id && account.shared_with?(Current.user)
+      rescue ActiveRecord::RecordNotFound, NoMethodError
+        false
       end
 
       def gold_asset_attachment_authorized?(attachment)

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -763,8 +763,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
     t.index ["account_id", "source", "external_id"], name: "index_entries_on_account_source_and_external_id", unique: true, where: "((external_id IS NOT NULL) AND (source IS NOT NULL))"
     t.index ["currency", "amount", "date", "account_id"], name: "index_entries_on_transfer_match_lookup", where: "(((entryable_type)::text = 'Transaction'::text) AND (excluded = false))"
     t.index ["date"], name: "index_entries_on_date"
-    t.index ["entryable_type"], name: "index_entries_on_entryable_type"
     t.index ["entryable_type", "entryable_id"], name: "index_entries_on_entryable_type_and_entryable_id"
+    t.index ["entryable_type"], name: "index_entries_on_entryable_type"
     t.index ["import_id"], name: "index_entries_on_import_id"
     t.index ["import_locked"], name: "index_entries_on_import_locked_true", where: "(import_locked = true)"
     t.index ["parent_entry_id"], name: "index_entries_on_parent_entry_id"
@@ -2101,9 +2101,166 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
     t.string "subtype"
     t.datetime "updated_at", null: false
     t.integer "year_built"
+    t.decimal "purchase_price", precision: 19, scale: 4
+    t.date "purchase_date"
+    t.string "compound_name"
+    t.string "developer"
+    t.string "building"
+    t.string "unit"
+    t.string "floor"
+    t.string "map_url"
+    t.integer "bedrooms"
+    t.decimal "bathrooms", precision: 4, scale: 1
+    t.decimal "garden_area", precision: 12, scale: 2
+    t.decimal "roof_area", precision: 12, scale: 2
+    t.string "finishing_status"
+    t.string "furnishing"
+    t.integer "parking_spaces"
+    t.date "delivery_date"
+    t.decimal "ownership_share", precision: 7, scale: 4
+    t.string "occupancy_status"
+    t.text "details_notes"
     t.index ["avm_last_synced_on"], name: "index_properties_on_avm_provider_sync", order: "NULLS FIRST", where: "(avm_provider IS NOT NULL)"
     t.index ["cost_tag_id"], name: "index_properties_on_cost_tag_id"
     t.check_constraint "avm_provider IS NULL OR (avm_provider::text = ANY (ARRAY['rentcast'::character varying::text, 'realie'::character varying::text, 'chimnie'::character varying::text, 'terrascoutx'::character varying::text]))", name: "properties_avm_provider_check"
+  end
+
+  create_table "property_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "attachable_type", null: false
+    t.uuid "attachable_id", null: false
+    t.string "category", default: "other", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["attachable_type", "attachable_id"], name: "index_property_attachments_on_attachable"
+  end
+
+  create_table "property_expenses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_id", null: false
+    t.string "category", null: false
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.date "incurred_on", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_id", "incurred_on"], name: "index_property_expenses_on_property_id_and_incurred_on"
+    t.index ["property_id"], name: "index_property_expenses_on_property_id"
+  end
+
+  create_table "property_installment_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_installment_id", null: false
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.date "paid_on", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "payment_method"
+    t.string "reference_number"
+    t.string "payee"
+    t.index ["property_installment_id"], name: "index_property_installment_payments_on_property_installment_id"
+  end
+
+  create_table "property_installment_plans", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_id", null: false
+    t.decimal "total_amount", precision: 19, scale: 4, null: false
+    t.decimal "down_payment", precision: 19, scale: 4, default: "0.0", null: false
+    t.string "frequency", null: false
+    t.integer "installment_count", null: false
+    t.date "start_date", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "payee"
+    t.integer "grace_period_days", default: 0, null: false
+    t.decimal "extra_amount", precision: 19, scale: 4, default: "0.0", null: false
+    t.string "extra_frequency"
+    t.integer "extra_count", default: 0, null: false
+    t.index ["property_id"], name: "index_property_installment_plans_on_property_id", unique: true
+  end
+
+  create_table "property_installments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_id", null: false
+    t.uuid "property_installment_plan_id"
+    t.string "kind", default: "installment", null: false
+    t.string "label"
+    t.integer "position", default: 0, null: false
+    t.date "due_date", null: false
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.decimal "paid_amount", precision: 19, scale: 4, default: "0.0", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "payee"
+    t.integer "grace_period_days", default: 0, null: false
+    t.index ["property_id", "due_date"], name: "index_property_installments_on_property_id_and_due_date"
+    t.index ["property_id"], name: "index_property_installments_on_property_id"
+    t.index ["property_installment_plan_id"], name: "index_property_installments_on_property_installment_plan_id"
+  end
+
+  create_table "property_rent_contracts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_id", null: false
+    t.string "tenant_name", null: false
+    t.string "tenant_email"
+    t.string "tenant_phone"
+    t.date "start_date", null: false
+    t.date "end_date", null: false
+    t.decimal "rent_amount", precision: 19, scale: 4, null: false
+    t.string "payment_frequency", null: false
+    t.decimal "annual_increase_percent", precision: 7, scale: 4, default: "0.0", null: false
+    t.decimal "security_deposit", precision: 19, scale: 4, default: "0.0", null: false
+    t.string "status", default: "active", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "raise_kind", default: "percent", null: false
+    t.decimal "raise_value", precision: 19, scale: 4
+    t.integer "raise_interval_months", default: 12, null: false
+    t.uuid "renewed_from_id"
+    t.date "termination_date"
+    t.index ["property_id", "status"], name: "index_property_rent_contracts_on_property_id_and_status"
+    t.index ["property_id"], name: "index_property_rent_contracts_on_property_id"
+    t.index ["renewed_from_id"], name: "index_property_rent_contracts_on_renewed_from_id"
+    t.index ["renewed_from_id"], name: "index_property_rent_contracts_one_renewal", unique: true, where: "(renewed_from_id IS NOT NULL)"
+  end
+
+  create_table "property_rent_dues", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_rent_contract_id", null: false
+    t.date "due_date", null: false
+    t.date "period_start", null: false
+    t.date "period_end", null: false
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.decimal "received_amount", precision: 19, scale: 4, default: "0.0", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_rent_contract_id", "due_date"], name: "index_property_rent_dues_on_contract_and_due_date", unique: true
+    t.index ["property_rent_contract_id"], name: "index_property_rent_dues_on_property_rent_contract_id"
+  end
+
+  create_table "property_rent_raises", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_rent_contract_id", null: false
+    t.date "effective_on", null: false
+    t.string "kind", null: false
+    t.decimal "value", precision: 19, scale: 4, null: false
+    t.string "source", default: "one_off", null: false
+    t.decimal "previous_rent", precision: 19, scale: 4, null: false
+    t.decimal "resulting_rent", precision: 19, scale: 4, null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_rent_contract_id", "effective_on"], name: "idx_on_property_rent_contract_id_effective_on_838fa6c631"
+    t.index ["property_rent_contract_id", "effective_on"], name: "index_property_rent_raises_one_off_on_contract_and_date", unique: true, where: "((source)::text = 'one_off'::text)"
+    t.index ["property_rent_contract_id"], name: "index_property_rent_raises_on_property_rent_contract_id"
+  end
+
+  create_table "property_rent_receipts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_rent_due_id", null: false
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.date "received_on", null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "payment_method"
+    t.string "reference_number"
+    t.index ["property_rent_due_id"], name: "index_property_rent_receipts_on_property_rent_due_id"
   end
 
   create_table "provider_request_counts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -2132,7 +2289,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
     t.index ["subscription_type", "subscription_id"], name: "index_push_deliveries_on_subscription"
     t.check_constraint "insight_id IS NULL AND insight_version IS NULL OR insight_id IS NOT NULL AND insight_version IS NOT NULL AND insight_version > 0", name: "chk_push_deliveries_insight_version"
     t.check_constraint "provider_attempts >= 0", name: "chk_push_deliveries_provider_attempts"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'accepted'::character varying, 'skipped'::character varying, 'rejected'::character varying, 'failed'::character varying, 'enqueue_failed'::character varying]::text[])", name: "chk_push_deliveries_status"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text, 'skipped'::character varying::text, 'rejected'::character varying::text, 'failed'::character varying::text, 'enqueue_failed'::character varying::text])", name: "chk_push_deliveries_status"
   end
 
   create_table "push_subscriptions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3535,6 +3692,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_28_130000) do
   add_foreign_key "plaid_items", "families"
   add_foreign_key "plaid_items", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "properties", "tags", column: "cost_tag_id", on_delete: :nullify
+  add_foreign_key "property_expenses", "properties"
+  add_foreign_key "property_installment_payments", "property_installments"
+  add_foreign_key "property_installment_plans", "properties"
+  add_foreign_key "property_installments", "properties"
+  add_foreign_key "property_installments", "property_installment_plans"
+  add_foreign_key "property_rent_contracts", "properties"
+  add_foreign_key "property_rent_contracts", "property_rent_contracts", column: "renewed_from_id"
+  add_foreign_key "property_rent_dues", "property_rent_contracts"
+  add_foreign_key "property_rent_raises", "property_rent_contracts"
+  add_foreign_key "property_rent_receipts", "property_rent_dues"
   add_foreign_key "push_deliveries", "insights"
   add_foreign_key "push_subscriptions", "users"
   add_foreign_key "questrade_accounts", "questrade_items"

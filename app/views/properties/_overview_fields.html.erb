@@ -35,6 +35,32 @@
                 Current.family.tags.alphabetically, :id, :name,
                 { include_blank: t(".cost_tag_prompt"), label: t(".cost_tag_label") } %>
     <p class="text-xs text-secondary"><%= t(".cost_tag_hint") %></p>
+
+    <%= property_form.money_field :purchase_price, label: t(".purchase_price_label"), default_currency: form.object.currency %>
+    <%= property_form.date_field :purchase_date, label: t(".purchase_date_label") %>
+    <%= property_form.text_field :compound_name, label: t(".compound_name_label") %>
+    <%= property_form.text_field :developer, label: t(".developer_label") %>
+    <div class="flex items-center gap-2">
+      <%= property_form.text_field :building, label: t(".building_label") %>
+      <%= property_form.text_field :unit, label: t(".unit_label") %>
+      <%= property_form.text_field :floor, label: t(".floor_label") %>
+    </div>
+    <%= property_form.url_field :map_url, label: t(".map_url_label") %>
+    <div class="flex items-center gap-2">
+      <%= property_form.number_field :bedrooms, label: t(".bedrooms_label"), min: 0 %>
+      <%= property_form.number_field :bathrooms, label: t(".bathrooms_label"), min: 0, step: "0.5" %>
+      <%= property_form.number_field :parking_spaces, label: t(".parking_spaces_label"), min: 0 %>
+    </div>
+    <div class="flex items-center gap-2">
+      <%= property_form.number_field :garden_area, label: t(".garden_area_label"), min: 0, step: "0.01" %>
+      <%= property_form.number_field :roof_area, label: t(".roof_area_label"), min: 0, step: "0.01" %>
+    </div>
+    <%= property_form.select :finishing_status, Property::FINISHING_STATUSES.map { |status| [ t("properties.finishing_statuses.#{status}"), status ] }, { include_blank: t(".optional_blank"), label: t(".finishing_status_label") } %>
+    <%= property_form.select :furnishing, Property::FURNISHINGS.map { |status| [ t("properties.furnishings.#{status}"), status ] }, { include_blank: t(".optional_blank"), label: t(".furnishing_label") } %>
+    <%= property_form.select :occupancy_status, Property::OCCUPANCY_STATUSES.map { |status| [ t("properties.occupancy_statuses.#{status}"), status ] }, { include_blank: t(".optional_blank"), label: t(".occupancy_status_label") } %>
+    <%= property_form.date_field :delivery_date, label: t(".delivery_date_label") %>
+    <%= property_form.number_field :ownership_share, label: t(".ownership_share_label"), min: 0, max: 100, step: "0.01" %>
+    <%= property_form.text_area :details_notes, label: t(".details_notes_label"), rows: 3 %>
   <% end %>
 
   <%= form.text_area :notes,

@@ -156,6 +156,11 @@ en:
         overview: Overview
         schedule: Schedule
         statements: Statements
+        installments: Installments
+        rent: Rent
+        expenses: Expenses
+        documents: Documents
+      tabs_scroll_hint: Swipe the tabs to see Documents and Statements.
       activity:
         amount: Amount
         balance: Balance

@@ -6,6 +6,18 @@ class PropertiesController < ApplicationController
 
   helper_method :avm_provider_class, :purchase_value
 
+  def index
+    @portfolio = Property::Portfolio.new(user: Current.user)
+    @timeline_days = params[:timeline_days].to_i == 90 ? 90 : 30
+    @forecast_months = params[:forecast_months].presence || 12
+    @forecast_bucket = params[:forecast_bucket].presence || "month"
+    @continue_rent = params[:continue_rent]
+    @breadcrumbs = [
+      [ t("breadcrumbs.home"), root_path ],
+      [ t("breadcrumbs.properties"), nil ]
+    ]
+  end
+
   def new
     @account = Current.family.accounts.build(accountable: Property.new)
     @avm_providers = configured_avm_providers
@@ -325,7 +337,13 @@ class PropertiesController < ApplicationController
               :institution_name,
               :institution_domain,
               :notes,
-              accountable_attributes: [ :id, :subtype, :year_built, :area_unit, :area_value, :cost_tag_id ]
+              accountable_attributes: [
+                :id, :subtype, :year_built, :area_unit, :area_value, :cost_tag_id,
+                :purchase_price, :purchase_date, :compound_name, :developer, :building,
+                :unit, :floor, :map_url, :bedrooms, :bathrooms, :garden_area, :roof_area,
+                :finishing_status, :furnishing, :parking_spaces, :delivery_date,
+                :ownership_share, :occupancy_status, :details_notes
+              ]
             )
     end
 

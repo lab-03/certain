@@ -4,8 +4,153 @@ en:
     edit:
       edit: Edit %{account}
       title: Enter property manually
+    index:
+      title: Properties
+      subtitle: Purchase, installments, rent, and documents for the properties you can access.
+      add_property: Add property
+      empty_title: No properties yet
+      empty_description: Add a property to track its purchase, installments, rent, and files.
+      properties_count: "Properties (%{currency})"
+      current_value: "Current value (%{currency})"
+      remaining_installments: "Remaining installments (%{currency})"
+      equity: "Equity (%{currency})"
+      properties: Properties
+      name: Name
+      type: Type
+      value: Value
+      remaining: Remaining
+      overdue_installments: Overdue installments
+      upcoming_installments: Upcoming installments
+      overdue_rent: Overdue rent
+      expiring_contracts: Contracts ending soon
+      none: None
+      more_rows:
+        one: 1 more
+        other: "%{count} more"
+      timeline: Upcoming payments
+      next_30: Next 30 days
+      next_90: Next 90 days
+      timeline_totals: "%{currency}: %{installments} installments to pay, %{rent} rent expected"
+      timeline_kinds:
+        installment: Installment
+        rent: Rent
+      analytics_title: "Analytics (%{currency})"
+      forecast_title: "Forecast (%{currency})"
+      rent_due: Rent due
+      rent_collected: Rent collected
+      collection_rate: Collection rate
+      expenses: Expenses
+      percent: "%{pct}%"
+    frequencies:
+      monthly: Monthly
+      quarterly: Quarterly
+      semi_annual: Semi-annual
+      annual: Annual
+    finishing_statuses:
+      core_and_shell: Core and shell
+      semi_finished: Semi-finished
+      fully_finished: Fully finished
+      luxury: Luxury
+    furnishings:
+      unfurnished: Unfurnished
+      semi_furnished: Semi-furnished
+      furnished: Furnished
+    occupancy_statuses:
+      owner_occupied: Owner occupied
+      rented: Rented
+      vacant: Vacant
+      under_construction: Under construction
+      delivered: Delivered
+    payment_statuses:
+      pending: Pending
+      partial: Partial
+      paid: Paid
+      overdue: Overdue
+      grace: In grace period
+      cancelled: Cancelled
+    payment_methods:
+      cheque: Cheque
+      bank_transfer: Bank transfer
+      cash: Cash
+      other: Other
+    raise_kinds:
+      percent: Percent
+      fixed: Fixed amount
+    raise_sources:
+      recurring: Recurring raise
+      one_off: One-off raise
+    next_payment:
+      next_installment: Next installment
+      next_rent: Next rent
+      outstanding: Outstanding
+      due_date: Due date
+      days_left:
+        one: 1 day left
+        other: "%{count} days left"
+        zero: Due today
+      days_overdue:
+        one: 1 day overdue
+        other: "%{count} days overdue"
+      payment_method: Payment method
+      reference_number: Cheque or reference number
+      payee: Payee
+      optional: Optional
+      none: Nothing outstanding.
+    analytics:
+      title: Analytics
+      rent_due: Rent due
+      rent_collected: Rent collected
+      collection_rate: Collection rate
+      on_time_rate: On-time payment rate
+      gross_yield: Gross yield
+      net_yield: Net yield
+      appreciation: Appreciation since purchase
+      occupancy: Occupancy
+      percent: "%{pct}%"
+      none: None
+      cash_flow_hint: Rent collected against installment payments and expenses.
+      rent_in: Rent collected
+      money_out: Installments and expenses
+      expenses_by_category: Expenses by category
+    forecast:
+      title: Forecast
+      label: Forecast only. These figures do not create payments, receipts, or expenses.
+      horizon: Horizon
+      bucket: Show
+      months_12: Next 12 months
+      years_5: Next 5 years
+      monthly: Monthly
+      yearly: Yearly
+      continue_rent: Assume rent continues after a contract ends
+      update: Update forecast
+      rent_in: Rent in
+      installments_out: Installments out
+      expenses: Estimated expenses
+      net: Net
+      remaining: "Remaining installments: %{amount}"
+      payoff: "Payoff %{date}"
+      arrears: "Overdue arrears, not included in the periods below: %{amount}"
+      assumptions:
+        recorded_schedules: Uses unpaid installment and rent amounts due in each listed period. Overdue arrears are shown separately.
+        raises: Includes scheduled recurring and one-off rent raises.
+        expenses: "Estimated expenses use the last 12 months of recorded property expenses, about %{amount} per month."
+        rent_continues: Rent is assumed to continue after a contract ends, with the same raise rule.
+        rent_stops: Rent stops when the current contract ends.
+        no_records: Forecasts never create records.
+    contract_statuses:
+      draft: Draft
+      active: Active
+      ended: Ended
+      cancelled: Cancelled
     form:
       address_line1: Street address
+      address_line2: Address line 2
+      compound_name: Compound / project
+      developer: Developer
+      building: Building
+      unit: Unit
+      floor: Floor
+      map_url: Map link
       address_line1_placeholder: 123 Main St
       area: Living area
       area_placeholder: '2000'
@@ -96,6 +241,26 @@ en:
       cost_tag_label: "Cost tag (optional)"
       cost_tag_prompt: "None"
       cost_tag_hint: "Transactions with this tag, such as notary fees and taxes, count towards the property's cost basis."
+      purchase_price_label: Buying price
+      purchase_date_label: Purchase date
+      compound_name_label: Compound / project
+      developer_label: Developer
+      building_label: Building
+      unit_label: Unit
+      floor_label: Floor
+      map_url_label: Map link
+      bedrooms_label: Bedrooms
+      bathrooms_label: Bathrooms
+      parking_spaces_label: Parking spaces
+      garden_area_label: Garden area
+      roof_area_label: Roof area
+      finishing_status_label: Finishing
+      furnishing_label: Furnishing
+      occupancy_status_label: Occupancy
+      delivery_date_label: Delivery date
+      ownership_share_label: Ownership share (%)
+      details_notes_label: Property notes
+      optional_blank: Not set
     overview:
       living_area: Living Area
       market_value: Market Value
@@ -127,6 +292,158 @@ en:
         valuation_source: "Valued by %{provider}, last updated %{date}"
         link_valuation: "Update value automatically with %{provider}"
         link_valuation_description: "This property's value is only updated manually."
+        purchase_date: Purchase date
+        purchase_price_per_sqm: Purchase price per m²
+        current_price_per_sqm: Current price per m²
+        gain_loss: Gain / loss
+        remaining_installments: Remaining installments
+        equity: Equity
+        location_and_details: Location and details
+        compound_name: Compound / project
+        developer: Developer
+        building_unit: Building / unit
+        floor: Floor
+        map_url: Map
+        open_map: Open map
+        bedrooms: Bedrooms
+        bathrooms: Bathrooms
+        garden_area: Garden area
+        roof_area: Roof area
+        finishing_status: Finishing
+        furnishing: Furnishing
+        parking_spaces: Parking spaces
+        delivery_date: Delivery date
+        ownership_share: Ownership share
+        ownership_share_value: "%{share}%"
+        occupancy_status: Occupancy
+        details_notes: Notes
+        rental_summary: Rental summary
+        collected_rent: Collected rent
+        net_rental_income: Net rental income
+        rental_yield: Rental yield
+        rental_yield_value: "%{pct}%"
+      installments:
+        paid: Paid
+        remaining: Remaining
+        next_due: Next due
+        none: None
+        progress: Progress
+        progress_value: "%{pct}%"
+        overdue_count:
+          one: 1 overdue
+          other: "%{count} overdue"
+        net_worth_note: Remaining installments and equity are shown here. Net worth still uses the property's current value, so a linked loan is not counted twice.
+        plan_title: Payment plan
+        total_amount: Total price
+        down_payment: Down payment
+        frequency: Frequency
+        installment_count: Number of installments
+        start_date: Start date
+        notes: Notes
+        generate_schedule: Generate schedule
+        add_one_off: Add a one-off payment
+        kind: Type
+        label: Label
+        due_date: Due date
+        amount: Amount
+        add_installment: Add installment
+        schedule: Schedule
+        status: Status
+        actions: Actions
+        record_payment: Record payment
+        empty: No installment schedule yet.
+        manage: Manage
+        paid_on: Paid on
+        save_installment: Save installment
+        delete_installment: Delete installment
+        show_rest: "Show %{count} more"
+        priority_hint: Overdue and upcoming items are shown first.
+        regenerate_keeps_payments: Regenerating keeps installments that already have payments.
+        payoff_date: Payoff date
+        installments_left: Installments left
+        payee: Payee
+        grace_period_days: Grace period (days)
+        extra_amount: Extra payment amount
+        extra_frequency: Extra payment frequency
+        extra_count: Number of extra payments
+        empty_filter: No installments match this filter.
+        filters:
+          all: All
+          overdue: Overdue
+          upcoming: Upcoming
+          paid: Paid
+      rent:
+        collected: Collected
+        overdue: Overdue
+        yield: Rental yield
+        yield_value: "%{pct}%"
+        none: None
+        new_contract: New rent contract
+        tenant_name: Tenant name
+        tenant_phone: Tenant phone
+        tenant_email: Tenant email
+        rent_amount: Rent amount
+        payment_frequency: Payment frequency
+        annual_increase_percent: Annual increase %
+        security_deposit: Security deposit
+        start_date: Start date
+        end_date: End date
+        notes: Notes
+        contract_files: Contract files
+        save_contract: Save contract
+        end_contract: End contract
+        end_contract_confirm: End this contract on the selected date? Unpaid dues after that date will stop counting. Dues with a receipt stay.
+        termination_date: Termination date
+        increase_value: "%{pct}%"
+        rent_schedule: Rent schedule
+        due_date: Due date
+        amount: Amount
+        received: Received
+        status: Status
+        actions: Actions
+        record_receipt: Record receipt
+        no_dues: No rent schedule yet.
+        empty: No rent contracts yet.
+        edit_contract: Edit contract
+        received_on: Received on
+        show_rest: "Show %{count} more"
+        current_rent: Current rent
+        starting_rent: Starting rent
+        next_raise: Next raise
+        next_raise_value: "%{date} · %{amount}"
+        raise_rule: Raise rule
+        raise_rule_value: "%{kind} %{value} every %{months} months"
+        raise_history: Raise history
+        one_off_raise: One-off raise
+        preview_raise: Preview raise
+        raise_preview: "Rent changes from %{previous} to %{resulting}."
+        effective_on: Effective date
+        raise_kind: Raise type
+        raise_value: Raise value
+        raise_interval_months: Raise every (months)
+        apply_raise: Apply raise
+        raise_keeps_receipts: Dues that already have a receipt stay unchanged. Only future dues with no receipt are updated.
+        invalid_preview_date: Enter a valid preview date.
+        remove_raise: "Remove raise on %{date}"
+        renew_contract: Renew contract
+      expenses:
+        expense_total: Expenses
+        net_rental_income: Net rental income
+        rental_yield: Rental yield
+        yield_value: "%{pct}%"
+        none: None
+        cost_tag_note: These expenses are for operating the property. Purchase costs tagged on transactions stay on the overview cost basis and are not counted again here.
+        add_expense: Add expense
+        category: Category
+        amount: Amount
+        incurred_on: Date
+        notes: Notes
+        receipts: Receipts
+        save_expense: Save expense
+        expense_list: Expenses
+        empty: No expenses recorded yet.
+      documents:
+        title: Documents
     update_balances:
       invalid_currency: "Choose a currency from the list."
       invalid_purchase_date: "Enter a purchase date that isn't in the future or more than 30 years ago."
@@ -154,6 +471,27 @@ en:
       agri_land:
         short: Agri Land
         long: Agricultural Land
+      villa:
+        short: Villa
+        long: Villa
+      twin_house:
+        short: Twin House
+        long: Twin House
+      duplex:
+        short: Duplex
+        long: Duplex
+      chalet:
+        short: Chalet
+        long: Chalet
+      office:
+        short: Office
+        long: Office
+      shop:
+        short: Shop
+        long: Shop
+      clinic:
+        short: Clinic
+        long: Clinic
     form_tabs:
       address: Address
       aria_label: Property details

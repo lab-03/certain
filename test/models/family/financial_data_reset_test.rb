@@ -184,6 +184,25 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
     assert_not GoldAsset.exists?(gold_asset.id)
   end
 
+  test "destructive reset clears property files and management records" do
+    property = accounts(:property).property
+    attachment = property.property_attachments.create!(category: "photos")
+    attachment.file.attach(
+      io: File.open(Rails.root.join("test/fixtures/files/square-placeholder.png")),
+      filename: "property-photo.png",
+      content_type: "image/png"
+    )
+    expense = property.expenses.create!(category: "utilities", amount: 200, incurred_on: Date.current)
+    attachment_id = attachment.file.attachment.id
+
+    Family::FinancialDataReset.new(user: @user, dry_run: false, confirmed: true).call
+
+    assert_not ActiveStorage::Attachment.exists?(attachment_id)
+    assert_not PropertyAttachment.exists?(attachment.id)
+    assert_not PropertyExpense.exists?(expense.id)
+    assert_not Property.exists?(property.id)
+  end
+
   test "destructive reset is idempotent" do
     first = Family::FinancialDataReset.new(user: @user, dry_run: false, confirmed: true).call
     second = Family::FinancialDataReset.new(user: @user, dry_run: false, confirmed: true).call

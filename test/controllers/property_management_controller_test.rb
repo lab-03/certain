@@ -1,0 +1,206 @@
+require "test_helper"
+
+class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    sign_in @user = users(:family_admin)
+    @account = accounts(:property)
+    @property = @account.property
+  end
+
+  test "portfolio lists accessible properties" do
+    get properties_path
+    assert_response :success
+    assert_match @account.name, response.body
+    assert_match "Upcoming payments", response.body
+    assert_match "Forecast only", response.body
+  end
+
+  test "property overview shows next payment analytics and forecast" do
+    get account_path(@account, tab: "overview")
+    assert_response :success
+    assert_match "Next installment", response.body
+    assert_match "Analytics", response.body
+    assert_match "Forecast only", response.body
+  end
+
+  test "creates a payment plan and records a payment" do
+    post property_installment_plan_path(@account), params: {
+      property_installment_plan: {
+        total_amount: 100_000,
+        down_payment: 20_000,
+        frequency: "annual",
+        installment_count: 4,
+        start_date: Date.current
+      }
+    }
+    assert_redirected_to account_path(@account, tab: "installments")
+    installment = @property.installments.generated.find_by(kind: "installment")
+    assert installment
+
+    post property_installment_payments_path(@account, installment), params: {
+      property_installment_payment: { amount: installment.amount, paid_on: Date.current }
+    }
+    assert_redirected_to account_path(@account, tab: "installments")
+    assert installment.reload.paid?
+  end
+
+  test "creates a rent contract and records a receipt" do
+    post property_rent_contracts_path(@account), params: {
+      property_rent_contract: {
+        tenant_name: "Mona Hassan",
+        tenant_phone: "01111111111",
+        start_date: Date.current,
+        end_date: 1.year.from_now.to_date,
+        rent_amount: 12_000,
+        payment_frequency: "monthly",
+        annual_increase_percent: 10,
+        security_deposit: 24_000
+      }
+    }
+    assert_redirected_to account_path(@account, tab: "rent")
+    contract = @property.rent_contracts.last
+    due = contract.dues.chronological.first
+
+    post property_rent_contract_due_receipts_path(@account, contract, due), params: {
+      property_rent_receipt: { amount: due.amount, received_on: Date.current }
+    }
+    assert due.reload.paid?
+  end
+
+  test "creates a property expense" do
+    assert_difference "@property.expenses.count", 1 do
+      post property_expenses_path(@account), params: {
+        property_expense: { category: "maintenance", amount: 750, incurred_on: Date.current, notes: "AC service" }
+      }
+    end
+  end
+
+  test "another family cannot open the property portfolio of this family" do
+    sign_in users(:empty)
+    get properties_path
+    assert_response :success
+    refute_match @account.name, response.body
+  end
+
+  test "read-only share cannot record an installment payment" do
+    installment = @property.installments.create!(kind: "one_off", due_date: Date.current, amount: 1000)
+    @account.share_with!(users(:family_member), permission: "read_only")
+    sign_in users(:family_member)
+
+    assert_no_difference "PropertyInstallmentPayment.count" do
+      post property_installment_payments_path(@account, installment), params: {
+        property_installment_payment: { amount: 100, paid_on: Date.current }
+      }
+    end
+    assert_redirected_to account_path(@account)
+  end
+
+  test "one-off raise, preview, renewal, forecast, and filters do not return 500" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Mona Hassan",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+
+    post property_rent_contract_raises_path(@account, contract), params: {
+      property_rent_raise: { effective_on: 1.month.from_now.to_date.iso8601, kind: "percent", value: 5 }
+    }
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal 1, contract.rent_raises.count
+
+    get account_path(@account, tab: "rent", preview_date: "not-a-date", preview_value: 5, preview_kind: "percent")
+    assert_response :success
+
+    post property_rent_contract_raises_path(@account, contract), params: {
+      property_rent_raise: { effective_on: "not-a-date", kind: "percent", value: 5 }
+    }
+    assert_redirected_to account_path(@account, tab: "rent")
+
+    assert_no_difference "contract.rent_raises.count" do
+      post property_rent_contract_raises_path(@account, contract), params: {
+        property_rent_raise: { effective_on: 1.month.from_now.to_date.iso8601, kind: "percent", value: 5 }
+      }
+    end
+    assert_redirected_to account_path(@account, tab: "rent")
+
+    rent_raise = contract.rent_raises.one_off.first
+    delete property_rent_contract_raise_path(@account, contract, rent_raise)
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal 0, contract.rent_raises.count
+
+    post renew_property_rent_contract_path(@account, contract), params: {
+      property_rent_contract: { start_date: contract.start_date, end_date: contract.end_date, rent_amount: 11_000 }
+    }
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal "active", contract.reload.status
+
+    patch end_contract_property_rent_contract_path(@account, contract), params: { termination_date: Date.current }
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal Date.current, contract.reload.termination_date
+
+    get account_path(@account, tab: "overview", forecast_months: 12, forecast_bucket: "month", continue_rent: 1)
+    assert_response :success
+    get account_path(@account, tab: "installments", schedule_status: "overdue")
+    assert_response :success
+    get properties_path(timeline_days: 30, forecast_months: 12, forecast_bucket: "year")
+    assert_response :success
+  end
+
+  test "ended contracts cancel later unpaid dues and cannot be ended again" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Ended Tenant",
+      start_date: Date.current.beginning_of_month,
+      end_date: 3.months.from_now.to_date,
+      rent_amount: 8_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+    later = contract.dues.chronological.find { |due| due.due_date > Date.current }
+
+    get account_path(@account, tab: "rent")
+    assert_response :success
+    assert_match "Termination date", response.body
+
+    patch end_contract_property_rent_contract_path(@account, contract), params: { termination_date: Date.current }
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal Date.current, contract.reload.termination_date
+
+    get account_path(@account, tab: "rent")
+    assert_response :success
+    assert_match "Cancelled", response.body
+    refute_match property_rent_contract_due_receipts_path(@account, contract, later), response.body
+    refute_match "End contract", response.body
+
+    patch end_contract_property_rent_contract_path(@account, contract), params: { termination_date: Date.current }
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal Date.current, contract.reload.termination_date
+    assert_equal "ended", contract.status
+
+    assert_no_difference "PropertyRentReceipt.count" do
+      post property_rent_contract_due_receipts_path(@account, contract, later), params: {
+        property_rent_receipt: { amount: later.amount, received_on: Date.current }
+      }
+    end
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal 0, later.reload.received_amount
+  end
+
+  test "unshared same-family member cannot manage installments" do
+    sign_in users(:family_member)
+    post property_installment_plan_path(@account), params: {
+      property_installment_plan: {
+        total_amount: 100_000,
+        down_payment: 10_000,
+        frequency: "annual",
+        installment_count: 2,
+        start_date: Date.current
+      }
+    }
+    assert_response :not_found
+  end
+end
