@@ -15,16 +15,19 @@
     </ul>
   <% end %>
 
-  <%= form_with url: account_path(account, tab: "overview"), method: :get, class: "space-y-3" do %>
+  <% driving_amount = resale.price_basis == "overprice" ? resale.overprice : resale.target_total_price %>
+  <%= form_with url: account_path(account, tab: "overview"), method: :get, class: "space-y-3", data: { controller: "resale-price-basis", resale_price_basis_paid_value: resale.paid_amount, resale_price_basis_remaining_value: resale.remaining_amount } do %>
     <%= hidden_field_tag :tab, "overview" %>
+    <%= hidden_field_tag :previous_price_basis, resale.price_basis %>
+    <%= hidden_field_tag :previous_price_amount, driving_amount %>
     <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
       <div>
         <%= label_tag :price_basis, t("properties.resale_exit.price_basis"), class: "text-sm text-primary" %>
-        <%= select_tag :price_basis, options_for_select(Property::ResaleExit::PRICE_BASES.map { |basis| [ t("properties.resale_exit.price_bases.#{basis}"), basis ] }, resale.price_basis), class: "form-field__input w-full" %>
+        <%= select_tag :price_basis, options_for_select(Property::ResaleExit::PRICE_BASES.map { |basis| [ t("properties.resale_exit.price_bases.#{basis}"), basis ] }, resale.price_basis), class: "form-field__input w-full", data: { resale_price_basis_target: "basis", action: "change->resale-price-basis#switchBasis" } %>
       </div>
       <div>
         <%= label_tag :price_amount, t("properties.resale_exit.price_amount"), class: "text-sm text-primary" %>
-        <%= number_field_tag :price_amount, params[:price_amount].presence || params[:target_total_price].presence || params[:overprice], step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+        <%= number_field_tag :price_amount, driving_amount || params[:price_amount].presence || params[:target_total_price].presence || params[:overprice], step: "0.01", autocomplete: "off", class: "form-field__input w-full", data: { resale_price_basis_target: "amount" } %>
       </div>
       <div>
         <%= label_tag :transfer_fee_kind, t("properties.resale_exit.transfer_fee_kind"), class: "text-sm text-primary" %>
