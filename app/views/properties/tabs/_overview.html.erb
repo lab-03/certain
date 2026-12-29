@@ -8,6 +8,8 @@
   <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_rent"), record: property.next_rent_due, kind: :rent, as_of: as_of, can_write: can_write, contract: property.next_rent_due&.property_rent_contract %>
   <%= render "properties/cost_of_ownership", account: account, cost: property.cost_of_ownership %>
   <%= render "properties/delivery_tracker", account: account, tracker: property.delivery_tracker(as_of: as_of), can_write: can_write %>
+  <%= render "properties/comparables", account: account, property: property, can_write: can_write %>
+  <%= render "properties/resale_exit", account: account, property: property, resale: property.resale_exit(params.permit(:target_total_price, :overprice, :transfer_fee_kind, :transfer_fee_value, :broker_kind, :broker_value, :tax_kind, :tax_value, :tax_base)) %>
   <%= render "properties/analytics", account: account, analytics: property.analytics(as_of: as_of) %>
   <%= render "properties/forecast", account: account, forecast: forecast, form_url: account_path(account, tab: "overview") %>
 </div>

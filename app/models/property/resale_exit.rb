@@ -1,0 +1,142 @@
+# Assignment math for selling an off-plan or delivered unit. The buyer pays
+# the seller the amount already paid plus any overprice, and takes over the
+# remaining developer installments. Nothing here writes a transaction.
+class Property::ResaleExit
+  FEE_KINDS = %w[percent fixed].freeze
+  TAX_BASES = %w[total_price upfront].freeze
+  DEFAULT_TAX_PERCENT = BigDecimal("2.5")
+
+  attr_reader :property, :inputs
+
+  def initialize(property, inputs = {})
+    @property = property
+    @inputs = inputs.to_h.with_indifferent_access
+  end
+
+  def cost
+    @cost ||= property.cost_of_ownership
+  end
+
+  def tracker
+    @tracker ||= property.delivery_tracker
+  end
+
+  def paid_amount
+    cost.paid_amount
+  end
+
+  def remaining_amount
+    cost.remaining_amount
+  end
+
+  def extra_charges_paid
+    cost.extra_charges_paid
+  end
+
+  def extra_charges_remaining
+    cost.extra_charges_remaining
+  end
+
+  def fully_paid?
+    remaining_amount.zero?
+  end
+
+  def overprice
+    return decimal(:overprice) if inputs[:overprice].present?
+    return if target_total_price.nil?
+
+    target_total_price - paid_amount - remaining_amount
+  end
+
+  def target_total_price
+    return decimal(:target_total_price) if inputs[:target_total_price].present?
+    return if inputs[:overprice].blank?
+
+    paid_amount + remaining_amount + decimal(:overprice)
+  end
+
+  def upfront_cash
+    return if overprice.nil?
+
+    paid_amount + overprice
+  end
+
+  def transfer_fee
+    fee_amount(:transfer_fee_kind, :transfer_fee_value, default_kind: "fixed", default_value: tracker.assignment_terms[:transfer_fee])
+  end
+
+  def broker_commission
+    fee_amount(:broker_kind, :broker_value, default_kind: "percent", default_value: 0)
+  end
+
+  def disposal_tax
+    fee_amount(:tax_kind, :tax_value, default_kind: "percent", default_value: DEFAULT_TAX_PERCENT, base: tax_base_amount)
+  end
+
+  def tax_base
+    TAX_BASES.include?(inputs[:tax_base].to_s) ? inputs[:tax_base].to_s : "total_price"
+  end
+
+  def tax_base_amount
+    tax_base == "upfront" ? upfront_cash : target_total_price
+  end
+
+  def net_proceeds
+    return if upfront_cash.nil?
+
+    upfront_cash - transfer_fee - broker_commission - disposal_tax
+  end
+
+  def profit
+    return if net_proceeds.nil?
+
+    net_proceeds - paid_amount
+  end
+
+  def eligible?
+    tracker.assignment_eligible?
+  end
+
+  def blockers
+    tracker.assignment_blockers
+  end
+
+  def snapshot
+    {
+      paid_amount: paid_amount,
+      remaining_amount: remaining_amount,
+      extra_charges_paid: extra_charges_paid,
+      extra_charges_remaining: extra_charges_remaining,
+      overprice: overprice,
+      target_total_price: target_total_price,
+      upfront_cash: upfront_cash,
+      transfer_fee: transfer_fee,
+      broker_commission: broker_commission,
+      disposal_tax: disposal_tax,
+      tax_base: tax_base,
+      net_proceeds: net_proceeds,
+      profit: profit,
+      fully_paid: fully_paid?,
+      eligible: eligible?,
+      blockers: blockers
+    }
+  end
+
+  private
+    def decimal(key)
+      value = inputs[key]
+      return if value.blank?
+
+      value.to_d
+    end
+
+    def fee_amount(kind_key, value_key, default_kind:, default_value:, base: target_total_price)
+      kind = inputs[kind_key].presence || default_kind
+      value = inputs[value_key].present? ? inputs[value_key].to_d : default_value.to_d
+      return BigDecimal("0") if value.nil?
+      return value if kind.to_s == "fixed"
+      return BigDecimal("0") if base.nil?
+
+      Property::MoneyRounding.round(base * (value / 100), property.account.currency)
+    end
+end

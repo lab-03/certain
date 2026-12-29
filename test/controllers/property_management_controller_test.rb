@@ -345,6 +345,54 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_path(@account)
   end
 
+  test "saves a comparable, rejects unsafe links, and applies a valuation only after confirmation" do
+    @property.update!(area_value: 100, area_unit: "sqm")
+    post property_comparables_path(@account), params: {
+      property_comparable: {
+        price: 1_200_000,
+        area_sqm: 100,
+        pricing_kind: "cash",
+        listed_on: Date.current,
+        source_url: "https://example.com/listing"
+      }
+    }
+    assert_redirected_to account_path(@account, tab: "overview")
+    assert_equal 1, @property.comparables.count
+
+    assert_no_difference "@property.comparables.count" do
+      post property_comparables_path(@account), params: {
+        property_comparable: { price: 1_000_000, area_sqm: 90, pricing_kind: "cash", listed_on: Date.current, source_url: "javascript:alert(1)" }
+      }
+    end
+    assert_redirected_to account_path(@account, tab: "overview")
+
+    get account_path(@account, tab: "overview", target_total_price: 1_300_000)
+    assert_response :success
+    assert_match "Resale exit calculator", response.body
+    assert_match "Comparable listings", response.body
+
+    balance_before = @account.balance
+    post apply_valuation_property_comparables_path(@account), params: { pricing_kind: "cash" }
+    assert_redirected_to account_path(@account, tab: "overview")
+    assert_equal balance_before, @account.reload.balance
+
+    post apply_valuation_property_comparables_path(@account), params: { pricing_kind: "cash", confirm: "1" }
+    assert_redirected_to account_path(@account, tab: "overview")
+    assert_equal BigDecimal("1200000"), @account.reload.balance
+  end
+
+  test "read-only share cannot save comparables" do
+    @account.share_with!(users(:family_member), permission: "read_only")
+    sign_in users(:family_member)
+
+    assert_no_difference "@property.comparables.count" do
+      post property_comparables_path(@account), params: {
+        property_comparable: { price: 1_000_000, area_sqm: 80, pricing_kind: "cash", listed_on: Date.current }
+      }
+    end
+    assert_redirected_to account_path(@account)
+  end
+
   test "unshared same-family member cannot manage installments" do
     sign_in users(:family_member)
     post property_installment_plan_path(@account), params: {

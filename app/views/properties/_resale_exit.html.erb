@@ -1,0 +1,84 @@
+<%# locals: (account:, property:, resale:) %>
+<% snapshot = resale.snapshot %>
+<% terms = property.delivery_tracker.assignment_terms %>
+
+<%= render DS::Card.new do %>
+  <h3 class="text-sm font-medium text-primary mb-3"><%= t("properties.resale_exit.title") %></h3>
+  <p class="text-xs text-secondary mb-3"><%= t("properties.resale_exit.hint") %></p>
+
+  <% unless resale.eligible? %>
+    <%= render DS::Alert.new(message: t("properties.resale_exit.not_eligible"), variant: :warning) %>
+    <ul class="mt-2 mb-3 space-y-1">
+      <% resale.blockers.each do |blocker| %>
+        <li class="text-xs text-secondary"><%= t("properties.delivery_tracker.blockers.#{blocker}") %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <%= form_with url: account_path(account, tab: "overview"), method: :get, class: "space-y-3" do %>
+    <%= hidden_field_tag :tab, "overview" %>
+    <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+      <div>
+        <%= label_tag :target_total_price, t("properties.resale_exit.target_total_price"), class: "text-sm text-primary" %>
+        <%= number_field_tag :target_total_price, params[:target_total_price].presence || snapshot[:target_total_price], min: 0, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :overprice, t("properties.resale_exit.overprice"), class: "text-sm text-primary" %>
+        <%= number_field_tag :overprice, params[:overprice].presence || snapshot[:overprice], step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :transfer_fee_kind, t("properties.resale_exit.transfer_fee_kind"), class: "text-sm text-primary" %>
+        <%= select_tag :transfer_fee_kind, options_for_select(Property::ResaleExit::FEE_KINDS.map { |kind| [ t("properties.resale_exit.fee_kinds.#{kind}"), kind ] }, params[:transfer_fee_kind].presence || "fixed"), class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :transfer_fee_value, t("properties.resale_exit.transfer_fee"), class: "text-sm text-primary" %>
+        <%= number_field_tag :transfer_fee_value, params[:transfer_fee_value].presence || terms[:transfer_fee], min: 0, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :broker_kind, t("properties.resale_exit.broker_kind"), class: "text-sm text-primary" %>
+        <%= select_tag :broker_kind, options_for_select(Property::ResaleExit::FEE_KINDS.map { |kind| [ t("properties.resale_exit.fee_kinds.#{kind}"), kind ] }, params[:broker_kind].presence || "percent"), class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :broker_value, t("properties.resale_exit.broker_commission"), class: "text-sm text-primary" %>
+        <%= number_field_tag :broker_value, params[:broker_value].presence || 0, min: 0, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :tax_kind, t("properties.resale_exit.tax_kind"), class: "text-sm text-primary" %>
+        <%= select_tag :tax_kind, options_for_select(Property::ResaleExit::FEE_KINDS.map { |kind| [ t("properties.resale_exit.fee_kinds.#{kind}"), kind ] }, params[:tax_kind].presence || "percent"), class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :tax_value, t("properties.resale_exit.disposal_tax"), class: "text-sm text-primary" %>
+        <%= number_field_tag :tax_value, params[:tax_value].presence || Property::ResaleExit::DEFAULT_TAX_PERCENT, min: 0, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+        <p class="text-xs text-secondary mt-1"><%= t("properties.resale_exit.tax_estimate") %></p>
+      </div>
+      <div>
+        <%= label_tag :tax_base, t("properties.resale_exit.tax_base"), class: "text-sm text-primary" %>
+        <%= select_tag :tax_base, options_for_select(Property::ResaleExit::TAX_BASES.map { |base| [ t("properties.resale_exit.tax_bases.#{base}"), base ] }, params[:tax_base].presence || "total_price"), class: "form-field__input w-full" %>
+      </div>
+    </div>
+    <% if property.market_comps.starting_price %>
+      <p class="text-xs text-secondary"><%= t("properties.resale_exit.suggested_start", amount: format_money(Money.new(property.market_comps.starting_price, account.currency))) %></p>
+    <% end %>
+    <div class="flex justify-end">
+      <%= render DS::Button.new(text: t("properties.resale_exit.calculate"), type: :submit) %>
+    </div>
+  <% end %>
+
+  <dl class="space-y-2 mt-4">
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.paid_amount"), value: format_money(Money.new(snapshot[:paid_amount], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.extra_charges_paid"), value: format_money(Money.new(snapshot[:extra_charges_paid], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.remaining_taken_over"), value: format_money(Money.new(snapshot[:remaining_amount], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.extra_charges_remaining"), value: format_money(Money.new(snapshot[:extra_charges_remaining], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.derived_total"), value: snapshot[:target_total_price] ? format_money(Money.new(snapshot[:target_total_price], account.currency)) : t("properties.resale_exit.enter_price"), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.derived_overprice"), value: snapshot[:overprice] ? format_money(Money.new(snapshot[:overprice], account.currency)) : t("properties.resale_exit.enter_price"), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.upfront_cash"), value: snapshot[:upfront_cash] ? format_money(Money.new(snapshot[:upfront_cash], account.currency)) : t("properties.resale_exit.enter_price"), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.transfer_fee"), value: format_money(Money.new(snapshot[:transfer_fee], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.broker_commission"), value: format_money(Money.new(snapshot[:broker_commission], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.disposal_tax"), value: format_money(Money.new(snapshot[:disposal_tax], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.net_proceeds"), value: snapshot[:net_proceeds] ? format_money(Money.new(snapshot[:net_proceeds], account.currency)) : t("properties.resale_exit.enter_price"), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.resale_exit.profit"), value: snapshot[:profit] ? format_money(Money.new(snapshot[:profit], account.currency)) : t("properties.resale_exit.enter_price"), value_class: "privacy-sensitive") %>
+  </dl>
+  <% if snapshot[:fully_paid] %>
+    <p class="text-xs text-secondary mt-2"><%= t("properties.resale_exit.fully_paid") %></p>
+  <% end %>
+<% end %>

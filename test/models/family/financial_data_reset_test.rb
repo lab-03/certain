@@ -196,6 +196,7 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
     charge = property.developer_charges.create!(kind: "utility_meters", amount: 8_000, due_date: Date.current)
     charge.generate_schedule!
     contract = property.create_purchase_contract!(late_payment_penalty_terms: "Reset me")
+    comparable = property.comparables.create!(price: 900_000, area_sqm: 95, pricing_kind: "cash", listed_on: Date.current)
     attachment_id = attachment.file.attachment.id
 
     Family::FinancialDataReset.new(user: @user, dry_run: false, confirmed: true).call
@@ -205,6 +206,7 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
     assert_not PropertyExpense.exists?(expense.id)
     assert_not PropertyDeveloperCharge.exists?(charge.id)
     assert_not PropertyPurchaseContract.exists?(contract.id)
+    assert_not PropertyComparable.exists?(comparable.id)
     assert_not Property.exists?(property.id)
   end
 
