@@ -165,7 +165,7 @@ nb:
       title: Tilbakemelding
       heading: Gi tilbakemelding
       description: Si fra hvis du har konkrete tilbakemeldinger. Du kan gjerne legge ved lenker til videoer eller skjermbilder.
-      unavailable: Feedback is not collected through this app.
+      unavailable: Denne appen samler ikke inn tilbakemeldinger.
       feature_request: Skriv et funksjonsønske
       bug_report: Rapporter en feil
       discuss: Diskuter %{product} med andre
@@ -187,7 +187,7 @@ nb:
       refresh_page: Last inn siden på nytt
     release_notes_unavailable:
       name: Versjonsmerknader er ikke tilgjengelige
-      body_html: <p>Kan ikke hente de nyeste versjonsmerknadene akkurat nå. Prøv igjen senere, eller gå direkte til utgivelsessiden vår på GitHub.</p>
+      body_html: <p>Kan ikke hente de nyeste versjonsmerknadene akkurat nå. Prøv igjen senere.</p>
     privacy:
       title: Personvernerklæring
       heading: Personvernerklæring
