@@ -5,7 +5,7 @@ nl:
       title: "Feedback"
       heading: "Feedback geven"
       description: "Laat het ons weten als u specifieke feedback heeft. Voeg gerust links naar video's of screenshots toe."
-      unavailable: Feedback is not collected through this app.
+      unavailable: Feedback wordt niet via deze app verzameld.
       feature_request: "Een functieverzoek schrijven"
       bug_report: "Een bug melden"
       discuss: "%{product} met anderen bespreken"
@@ -29,7 +29,7 @@ nl:
       title: "Wat is er nieuw"
     release_notes_unavailable:
       name: "Release notes niet beschikbaar"
-      body_html: "<p>De nieuwste release notes kunnen op dit moment niet worden opgehaald. Probeer het later opnieuw of ga direct naar onze GitHub-releasepagina.</p>"
+      body_html: "<p>De nieuwste release notes kunnen op dit moment niet worden opgehaald. Probeer het later opnieuw.</p>"
     privacy:
       title: "Privacybeleid"
       heading: "Privacybeleid"

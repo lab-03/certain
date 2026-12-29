@@ -5,7 +5,7 @@ es:
       title: Comentarios
       heading: Deja tus comentarios
       description: Cuéntanos si tienes algún comentario concreto. No dudes en incluir enlaces a vídeos o capturas de pantalla.
-      unavailable: Feedback is not collected through this app.
+      unavailable: Esta aplicación no recoge comentarios.
       feature_request: Escribir una petición de funcionalidad
       bug_report: Informar de un error
       discuss: Comenta %{product} con otras personas
@@ -29,7 +29,7 @@ es:
       title: Novedades
     release_notes_unavailable:
       name: Notas de la versión no disponibles
-      body_html: <p>No se han podido obtener las últimas notas de la versión en este momento. Vuelve a intentarlo más tarde o visita directamente nuestra página de versiones en GitHub.</p>
+      body_html: <p>No se han podido obtener las últimas notas de la versión en este momento. Vuelve a intentarlo más tarde.</p>
     privacy:
       title: Política de privacidad
       heading: Política de privacidad

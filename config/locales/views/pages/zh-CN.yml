@@ -5,7 +5,7 @@ zh-CN:
       title: 反馈
       heading: 提交反馈
       description: 如果您有任何具体反馈，请告诉我们。欢迎附上视频或截图链接。
-      unavailable: Feedback is not collected through this app.
+      unavailable: 此应用不收集反馈。
       feature_request: 提交功能请求
       bug_report: 提交错误报告
       discuss: 与他人讨论 %{product}
@@ -29,7 +29,7 @@ zh-CN:
       title: 有什么新内容
     release_notes_unavailable:
       name: 发布说明暂不可用
-      body_html: "<p>暂时无法获取最新发布说明。请稍后再试，或直接访问 GitHub releases 页面。</p>"
+      body_html: "<p>暂时无法获取最新发布说明。请稍后再试。</p>"
     privacy:
       title: 隐私政策
       heading: 隐私政策

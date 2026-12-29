@@ -123,7 +123,7 @@ ca:
       bug_report: Informa d'un error
       description: Fes-nos saber si tens cap comentari específic. No dubtis a incloure
         enllaços a vídeos o captures de pantalla.
-      unavailable: Feedback is not collected through this app.
+      unavailable: Aquesta aplicació no recull comentaris.
       discuss: Comenta %{product} amb d'altres
       feature_request: Sol·licita una funcionalitat
       heading: Deixa un comentari
@@ -162,4 +162,4 @@ ca:
       title: Condicions del servei
     release_notes_unavailable:
       name: Notes de la versió no disponibles
-      body_html: <p>Ara mateix no es poden obtenir les notes de la versió més recents. Torna-ho a comprovar més tard o visita directament la nostra pàgina de versions a GitHub.</p>
+      body_html: <p>Ara mateix no es poden obtenir les notes de la versió més recents. Torna-ho a comprovar més tard.</p>
