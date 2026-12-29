@@ -31,7 +31,7 @@ class Family::DataImporter
     end
   end
 
-  SUPPORTED_TYPES = %w[Account Balance Category Tag Merchant ProviderMerchant RecurringTransaction RecurrenceRule RecurringOccurrence RecurringAllocation RecurringPriceChange RecurringMatchRejection Transaction Transfer RejectedTransfer Trade Holding Valuation Budget BudgetCategory Rule PaydayBucket AllocationBucket AllocationMapping WindfallPlan].freeze
+  SUPPORTED_TYPES = %w[Account Balance Category Tag Merchant ProviderMerchant RecurringTransaction RecurrenceRule RecurringOccurrence RecurringAllocation RecurringPriceChange RecurringMatchRejection Transaction Transfer RejectedTransfer Trade Holding Valuation Budget BudgetCategory Rule PaydayBucket AllocationBucket AllocationMapping WindfallPlan CashRaiseSource].freeze
   PROPERTY_DETAIL_ATTRIBUTES = %w[
     year_built area_value area_unit purchase_price purchase_date
     compound_name developer building unit floor map_url
@@ -109,7 +109,8 @@ class Family::DataImporter
     "PaydayBucket" => "payday_buckets",
     "AllocationBucket" => "allocation_buckets",
     "AllocationMapping" => "allocation_mappings",
-    "WindfallPlan" => "windfall_plans"
+    "WindfallPlan" => "windfall_plans",
+    "CashRaiseSource" => "cash_raise_sources"
   }.freeze
 
   # account_targets maps source account IDs to existing accounts that the
@@ -178,6 +179,7 @@ class Family::DataImporter
       import_allocation_buckets(records["AllocationBucket"] || [])
       import_allocation_mappings(records["AllocationMapping"] || [])
       import_windfall_plan(records["WindfallPlan"] || [])
+      import_cash_raise_sources(records["CashRaiseSource"] || [])
     end
 
     recompute_rollover_chains
@@ -2032,6 +2034,25 @@ class Family::DataImporter
       )
       plan.save!
       increment_summary("WindfallPlan", created ? :created : :updated)
+    end
+
+    def import_cash_raise_sources(records)
+      records.each do |record|
+        data = record["data"]
+        account_id = mapped_id(:accounts, data["account_id"], record_type: "CashRaiseSource")
+        next unless account_id
+
+        source = @family.cash_raise_sources.find_or_initialize_by(account_id: account_id)
+        created = source.new_record?
+        source.assign_attributes(
+          spread_percent: data["spread_percent"],
+          fixed_fee: data["fixed_fee"],
+          settlement_days: data["settlement_days"],
+          excluded: truthy?(data["excluded"]) || false
+        )
+        source.save!
+        increment_summary("CashRaiseSource", created ? :created : :updated)
+      end
     end
 
     def import_rules(records)

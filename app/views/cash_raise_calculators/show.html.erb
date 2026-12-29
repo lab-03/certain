@@ -1,0 +1,165 @@
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header>
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+  </header>
+
+  <%= render DS::Alert.new(message: t(".plan_only"), variant: :info) %>
+
+  <% if @calculator.missing_rate_currencies.any? %>
+    <%= render DS::Alert.new(
+          title: t(".missing_rates_title"),
+          message: t(".missing_rates", currencies: @calculator.missing_rate_currencies.to_sentence),
+          variant: :warning
+        ) %>
+  <% end %>
+
+  <% if @calculator.missing_gold_prices.any? %>
+    <%= render DS::Alert.new(
+          title: t(".missing_gold_title"),
+          message: t(".missing_gold", accounts: @calculator.missing_gold_prices.to_sentence),
+          variant: :warning
+        ) %>
+  <% end %>
+
+  <% if @calculator.amount_error.present? %>
+    <%= render DS::Alert.new(message: t(".amount_errors.#{@calculator.amount_error}"), variant: :error) %>
+  <% end %>
+
+  <% if @calculator.date_error.present? %>
+    <%= render DS::Alert.new(message: t(".date_errors.#{@calculator.date_error}"), variant: :error) %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".need_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".need_body", currency: @calculator.currency) %></p>
+    <%= form_with url: cash_raise_calculator_path, method: :get, class: "space-y-4" do %>
+      <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-medium text-primary mb-1" for="amount"><%= t(".amount") %></label>
+          <%= text_field_tag :amount, params[:amount], class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-primary mb-1" for="needed_by"><%= t(".needed_by") %></label>
+          <%= date_field_tag :needed_by, params[:needed_by].presence || Date.current, class: "form-field__input", autocomplete: "off" %>
+        </div>
+      </div>
+      <%= render DS::Button.new(text: t(".calculate"), type: "submit") %>
+    <% end %>
+  <% end %>
+
+  <% if @calculator.needed_amount && @calculator.needed_by %>
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-3"><%= t(".ranked_title") %></h2>
+      <% if @calculator.ranked_sources.empty? %>
+        <p class="text-sm text-secondary"><%= t(".ranked_empty") %></p>
+      <% else %>
+        <%= render DS::Table.new(rows: @calculator.ranked_sources, inset: true, label: t(".ranked_title")) do |table| %>
+          <% table.with_column(t(".source"), row_header: true) { |source| capture do %>
+            <div><%= source.account.name %></div>
+            <div class="text-xs text-secondary @md:hidden privacy-sensitive"><%= t(".sell") %>: <%= cash_raise_money(source.sell_gross, @calculator.currency) %></div>
+          <% end } %>
+          <% table.with_column(t(".sell"), numeric: true, class: "privacy-sensitive", hide_below: :md) { |source| cash_raise_money(source.sell_gross, @calculator.currency) } %>
+          <% table.with_column(t(".cost"), numeric: true, class: "privacy-sensitive", hide_below: :md) { |source| cash_raise_money(source.cost, @calculator.currency) } %>
+          <% table.with_column(t(".net"), numeric: true, class: "privacy-sensitive") { |source| cash_raise_money(source.net_proceeds, @calculator.currency) } %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-1"><%= t(".combination_title") %></h2>
+      <p class="text-sm text-secondary mb-4"><%= t(".combination_body") %></p>
+      <% if @calculator.combination.empty? %>
+        <p class="text-sm text-secondary"><%= t(".combination_empty") %></p>
+      <% else %>
+        <%= render DS::Table.new(rows: @calculator.combination, inset: true, label: t(".combination_title")) do |table| %>
+          <% table.with_column(t(".source"), row_header: true) { |pick| capture do %>
+            <div><%= pick.source.account.name %></div>
+            <div class="text-xs text-secondary @md:hidden privacy-sensitive"><%= t(".sell") %>: <%= format_money(Money.new(pick.sell_gross, @calculator.currency)) %></div>
+          <% end } %>
+          <% table.with_column(t(".sell"), numeric: true, class: "privacy-sensitive", hide_below: :md) { |pick| format_money(Money.new(pick.sell_gross, @calculator.currency)) } %>
+          <% table.with_column(t(".cost"), numeric: true, class: "privacy-sensitive", hide_below: :md) { |pick| format_money(Money.new(pick.cost, @calculator.currency)) } %>
+          <% table.with_column(t(".net"), numeric: true, class: "privacy-sensitive") { |pick| format_money(Money.new(pick.net_proceeds, @calculator.currency)) } %>
+        <% end %>
+      <% end %>
+      <% if @calculator.shortfall.to_d.positive? %>
+        <p class="text-sm text-primary mt-3"><%= t(".shortfall", amount: format_money(Money.new(@calculator.shortfall, @calculator.currency))) %></p>
+      <% end %>
+    <% end %>
+
+    <% if @calculator.unavailable_sources.any? %>
+      <%= render DS::Card.new do %>
+        <h2 class="text-sm font-medium text-primary mb-3"><%= t(".unavailable_title") %></h2>
+        <p class="text-sm text-secondary mb-4"><%= t(".unavailable_body") %></p>
+        <%= render DS::Table.new(rows: @calculator.unavailable_sources, inset: true, label: t(".unavailable_title")) do |table| %>
+          <% table.with_column(t(".source"), row_header: true) { |source| source.account.name } %>
+          <% table.with_column(t(".reason")) { |source| t(".unavailable_reasons.#{source.unavailable_reason}") } %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% if @calculator.too_late_sources.any? %>
+      <%= render DS::Card.new do %>
+        <h2 class="text-sm font-medium text-primary mb-3"><%= t(".too_late_title") %></h2>
+        <p class="text-sm text-secondary mb-4"><%= t(".too_late_body") %></p>
+        <%= render DS::Table.new(rows: @calculator.too_late_sources, inset: true, label: t(".too_late_title")) do |table| %>
+          <% table.with_column(t(".source"), row_header: true) { |source| source.account.name } %>
+          <% table.with_column(t(".available_on")) { |source| l(source.available_on, format: :long) } %>
+          <% table.with_column(t(".days")) { |source| source.settlement_days.to_s } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".settings_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".settings_body") %></p>
+
+    <% if Current.user.guest? %>
+      <p class="text-sm text-secondary"><%= t(".guest_readonly") %></p>
+    <% elsif @sources.empty? %>
+      <p class="text-sm text-secondary"><%= t(".settings_empty") %></p>
+    <% else %>
+      <%= form_with url: cash_raise_calculator_path, method: :patch, class: "space-y-4" do %>
+        <%= hidden_field_tag :amount, params[:amount] %>
+        <%= hidden_field_tag :needed_by, params[:needed_by] %>
+        <% if @source_errors.present? %>
+          <%= render DS::Alert.new(message: planning_bucket_errors(@source_errors), variant: :error) %>
+        <% end %>
+
+        <% @sources.each_with_index do |source, index| %>
+          <div class="space-y-3 border-b border-primary pb-4">
+            <%= hidden_field_tag "cash_raise_sources[#{index}][account_id]", source.account.id %>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-medium text-primary"><%= source.account.name %></h3>
+              <% if source.estimated %>
+                <%= render DS::Pill.new(label: t(".estimate_label"), tone: :neutral, marker: false, size: :sm) %>
+              <% end %>
+            </div>
+            <div class="grid grid-cols-1 @lg:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-primary mb-1"><%= t(".spread") %></label>
+                <%= text_field_tag "cash_raise_sources[#{index}][spread_percent]", source.spread_percent, class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-primary mb-1"><%= t(".fixed_fee") %></label>
+                <%= text_field_tag "cash_raise_sources[#{index}][fixed_fee]", source.fixed_fee, class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-primary mb-1"><%= t(".settlement_days") %></label>
+                <%= text_field_tag "cash_raise_sources[#{index}][settlement_days]", source.settlement_days, class: "form-field__input", inputmode: "numeric", autocomplete: "off" %>
+              </div>
+              <label class="flex items-center gap-2 text-sm text-primary mt-6">
+                <%= hidden_field_tag "cash_raise_sources[#{index}][excluded]", "0" %>
+                <%= check_box_tag "cash_raise_sources[#{index}][excluded]", "1", source.excluded %>
+                <%= t(".exclude") %>
+              </label>
+            </div>
+          </div>
+        <% end %>
+
+        <%= render DS::Button.new(text: t(".save"), type: "submit") %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>
