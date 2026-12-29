@@ -68,6 +68,7 @@ en:
     payday_allocator: Payday allocator
     target_allocation: Target allocation
     windfall_splitter: Windfall splitter
+    cash_raise_calculator: Cheapest cash
     retirement_plan: Retirement planner
     portfolio: Portfolio
     preferences: Preferences

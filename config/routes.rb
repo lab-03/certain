@@ -511,6 +511,7 @@ Rails.application.routes.draw do
   end
   resource :target_allocation, only: %i[show update], path: "planning/target-allocation"
   resource :windfall_splitter, only: %i[show update], path: "planning/windfall-splitter"
+  resource :cash_raise_calculator, only: %i[show update], path: "planning/cheapest-cash"
 
   # The signed-in user's retirement plan. Singular: a user edits only their
   # own plan, so no id ever reaches the route.
