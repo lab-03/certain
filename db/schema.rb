@@ -433,6 +433,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
     t.index ["user_id"], name: "index_budgets_on_user_id"
   end
 
+  create_table "cash_runway_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.boolean "continue_rent", default: false, null: false
+    t.datetime "created_at", null: false
+    t.uuid "excluded_category_ids", default: [], null: false, array: true
+    t.uuid "family_id", null: false
+    t.integer "horizon_months", default: 12, null: false
+    t.decimal "monthly_income_override", precision: 19, scale: 4
+    t.decimal "monthly_spending_override", precision: 19, scale: 4
+    t.decimal "safety_buffer", precision: 19, scale: 4, default: "0.0", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id"], name: "index_cash_runway_settings_on_family_id", unique: true
+    t.check_constraint "horizon_months = ANY (ARRAY[12, 24])", name: "chk_cash_runway_settings_horizon_months"
+    t.check_constraint "monthly_income_override IS NULL OR monthly_income_override >= 0::numeric", name: "chk_cash_runway_settings_income_override"
+    t.check_constraint "monthly_spending_override IS NULL OR monthly_spending_override >= 0::numeric", name: "chk_cash_runway_settings_spending_override"
+    t.check_constraint "safety_buffer >= 0::numeric", name: "chk_cash_runway_settings_safety_buffer"
+  end
+
   create_table "categories", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "classification_unused", default: "expense", null: false
     t.string "color", default: "#6172F3", null: false
@@ -3652,6 +3669,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
   add_foreign_key "budget_shares", "users", column: "viewer_id"
   add_foreign_key "budgets", "families"
   add_foreign_key "budgets", "users", on_delete: :cascade
+  add_foreign_key "cash_runway_settings", "families", on_delete: :cascade
   add_foreign_key "categories", "families"
   add_foreign_key "chats", "users"
   add_foreign_key "coinbase_accounts", "coinbase_items"

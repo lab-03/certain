@@ -177,6 +177,18 @@ module ApplicationHelper
   # width it has, and the hub is a wide, multi-section page. `desktop_only`
   # is filtered out of the mobile bar in the layout, the mirror of the
   # `mobile_only` flag the Assistant entry uses.
+  # Household planning hub. Cash runway lives here; later allocation and
+  # calculator tools can share the same nav slot.
+  def planning_nav_item
+    {
+      name: t("layouts.application.nav.planning"),
+      path: planning_path,
+      icon: "hourglass",
+      icon_custom: false,
+      active: page_active?(planning_path) || page_active?(cash_runway_path)
+    }
+  end
+
   def properties_nav_item
     {
       name: t("layouts.application.nav.properties"),
