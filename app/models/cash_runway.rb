@@ -4,6 +4,7 @@
 class CashRunway
   HISTORY_MONTHS = 12
   CASH_ACCOUNT_TYPES = %w[Depository].freeze
+  MATCH_WINDOW_DAYS = 7
 
   Month = Data.define(
     :start_on,
@@ -19,6 +20,8 @@ class CashRunway
     :below_buffer
   )
 
+  Removal = Data.define(:kind, :label, :amount, :direction)
+
   attr_reader :user, :family, :setting, :as_of
 
   def initialize(user:, setting: nil, as_of: Date.current)
@@ -33,9 +36,7 @@ class CashRunway
   end
 
   def cash_accounts
-    @cash_accounts ||= accessible_accounts
-                         .visible
-                         .included_in_reports
+    @cash_accounts ||= finance_accounts
                          .where(accountable_type: CASH_ACCOUNT_TYPES)
                          .order(:name)
                          .to_a
@@ -120,12 +121,18 @@ class CashRunway
     family.categories.alphabetically
   end
 
+  def removals
+    history
+    @removals
+  end
+
   def assumptions
     [
       I18n.t("cash_runways.assumptions.cash_accounts"),
       I18n.t("cash_runways.assumptions.history", months: HISTORY_MONTHS),
       I18n.t("cash_runways.assumptions.recurring"),
       I18n.t("cash_runways.assumptions.overrides"),
+      I18n.t("cash_runways.assumptions.current_month"),
       I18n.t("cash_runways.assumptions.property"),
       I18n.t("cash_runways.assumptions.double_count"),
       I18n.t("cash_runways.assumptions.transfers"),
@@ -137,12 +144,12 @@ class CashRunway
   end
 
   private
-    def accessible_accounts
-      user.accessible_accounts
+    def finance_accounts
+      user.finance_accounts.visible.included_in_reports
     end
 
     def history_account_ids
-      @history_account_ids ||= accessible_accounts.visible.included_in_reports.pluck(:id)
+      @history_account_ids ||= finance_accounts.pluck(:id)
     end
 
     def excluded_category_ids
@@ -152,10 +159,16 @@ class CashRunway
       end
     end
 
+    def property_cost_tag_ids
+      @property_cost_tag_ids ||= property_accounts.filter_map { |account| account.property.cost_tag_id }
+    end
+
     def history
       @history ||= begin
+        @removals = []
         income_months = Hash.new { |hash, key| hash[key] = BigDecimal("0") }
         spending_months = Hash.new { |hash, key| hash[key] = BigDecimal("0") }
+        matched_ids = Set.new
 
         history_transactions.each do |transaction|
           entry = transaction.entry
@@ -163,12 +176,21 @@ class CashRunway
           next if converted.nil?
 
           month = entry.date.beginning_of_month
-          if income_transaction?(transaction, entry)
+          income = income_transaction?(transaction, entry)
+
+          if (reason = removal_reason(transaction, entry, matched_ids))
+            record_removal(reason, entry.name, converted, income ? :income : :spending)
+            next
+          end
+
+          if income
             income_months[month] += converted
           else
             spending_months[month] += converted
           end
         end
+
+        subtract_unmatched_recorded_property_flows(income_months, spending_months, matched_ids)
 
         {
           income: median(income_months.values),
@@ -188,14 +210,7 @@ class CashRunway
                    "transactions.investment_activity_label IS NULL OR transactions.investment_activity_label NOT IN (?)",
                    [ "Transfer", "Sweep In", "Sweep Out", "Exchange" ]
                  )
-                 .includes(:entry)
-                 .then do |scope|
-                   if excluded_category_ids.any?
-                     scope.where("transactions.category_id IS NULL OR transactions.category_id NOT IN (?)", excluded_category_ids)
-                   else
-                     scope
-                   end
-                 end
+                 .includes(:entry, :tags)
     end
 
     def history_range
@@ -210,14 +225,92 @@ class CashRunway
       entry.amount.negative?
     end
 
+    def removal_reason(transaction, entry, matched_ids)
+      if transaction.category_id.present? && excluded_category_ids.include?(transaction.category_id)
+        return :category
+      end
+      return :cost_tag if (transaction.tags.map(&:id) & property_cost_tag_ids).any?
+      return :recorded_property if match_recorded_property_flow(transaction, entry, matched_ids)
+
+      nil
+    end
+
+    def match_recorded_property_flow(transaction, entry, matched_ids)
+      recorded_property_flows.each do |flow|
+        next if matched_ids.include?(flow[:id])
+        next unless flow[:income] == income_transaction?(transaction, entry)
+        next unless flow[:currency] == entry.currency
+        next unless flow[:amount] == entry.amount.abs
+        next unless (flow[:date] - entry.date).abs <= MATCH_WINDOW_DAYS
+
+        matched_ids << flow[:id]
+        return true
+      end
+      false
+    end
+
+    def recorded_property_flows
+      @recorded_property_flows ||= begin
+        flows = []
+        property_ids = property_accounts.map { |account| account.property.id }
+
+        PropertyRentReceipt.joins(property_rent_due: :property_rent_contract)
+                           .where(property_rent_contracts: { property_id: property_ids })
+                           .where(received_on: history_range)
+                           .includes(property_rent_due: { property_rent_contract: { property: :account } })
+                           .find_each do |receipt|
+          account = receipt.property.account
+          flows << { id: "receipt-#{receipt.id}", date: receipt.received_on, amount: receipt.amount.to_d, currency: account.currency, income: true, label: receipt.property.account.name }
+        end
+
+        PropertyInstallmentPayment.joins(:property_installment)
+                                  .where(property_installments: { property_id: property_ids })
+                                  .where(paid_on: history_range)
+                                  .includes(property_installment: { property: :account })
+                                  .find_each do |payment|
+          account = payment.property.account
+          flows << { id: "payment-#{payment.id}", date: payment.paid_on, amount: payment.amount.to_d, currency: account.currency, income: false, label: payment.property.account.name }
+        end
+
+        PropertyExpense.where(property_id: property_ids, incurred_on: history_range).includes(property: :account).find_each do |expense|
+          account = expense.property.account
+          flows << { id: "expense-#{expense.id}", date: expense.incurred_on, amount: expense.amount.to_d, currency: account.currency, income: false, label: expense.property.account.name }
+        end
+
+        flows
+      end
+    end
+
+    def subtract_unmatched_recorded_property_flows(income_months, spending_months, matched_ids)
+      recorded_property_flows.each do |flow|
+        next if matched_ids.include?(flow[:id])
+
+        converted = convert(flow[:amount], flow[:currency], flow[:date])
+        next if converted.nil?
+
+        month = flow[:date].beginning_of_month
+        if flow[:income]
+          removed = [ income_months[month], converted ].min
+          income_months[month] -= removed
+        else
+          removed = [ spending_months[month], converted ].min
+          spending_months[month] -= removed
+        end
+        record_removal(:recorded_property, flow[:label], removed, flow[:income] ? :income : :spending) if removed.positive?
+      end
+    end
+
+    def record_removal(kind, label, amount, direction)
+      @removals << Removal.new(kind: kind, label: label, amount: amount, direction: direction)
+    end
+
     def recurring
       @recurring ||= begin
         income = BigDecimal("0")
         spending = BigDecimal("0")
 
         recurring_series.find_each do |series|
-          next if series.transfer?
-          next if series.category_id.present? && excluded_category_ids.include?(series.category_id)
+          next unless recurring_series_included?(series)
 
           monthly = series.monthly_equivalent_amount(on: as_of)
           converted = convert(monthly.amount.abs, series.currency, as_of)
@@ -234,10 +327,42 @@ class CashRunway
       end
     end
 
+    def remaining_recurring
+      @remaining_recurring ||= begin
+        income = BigDecimal("0")
+        spending = BigDecimal("0")
+        month_end = as_of.end_of_month
+
+        recurring_series.find_each do |series|
+          next unless recurring_series_included?(series)
+
+          series.schedule.occurrences_between(as_of, month_end).each do |date|
+            converted = convert(series.amount_on(date).to_d.abs, series.currency, as_of)
+            next if converted.nil?
+
+            if series.amount.negative?
+              income += converted
+            else
+              spending += converted
+            end
+          end
+        end
+
+        { income: income, spending: spending }
+      end
+    end
+
+    def recurring_series_included?(series)
+      return false if series.transfer?
+      return false if series.category_id.present? && excluded_category_ids.include?(series.category_id)
+
+      true
+    end
+
     def recurring_series
       return RecurringTransaction.none if family.recurring_transactions_disabled?
 
-      family.recurring_transactions.active.accessible_by(user).where(destination_account_id: nil)
+      family.recurring_transactions.active.within_accounts(finance_accounts).where(destination_account_id: nil)
     end
 
     def property_months
@@ -279,18 +404,18 @@ class CashRunway
     end
 
     def property_accounts
-      accessible_accounts.visible.where(accountable_type: "Property").includes(:accountable).to_a
+      @property_accounts ||= finance_accounts.where(accountable_type: "Property").includes(:accountable).to_a
     end
 
     def build_months(include_income:)
       cash = starting_cash
-      income = include_income ? expected_income : BigDecimal("0")
-      spending = expected_spending
       buffer = setting.safety_buffer.to_d
 
       Array.new(setting.horizon_months) do |index|
         start_on = as_of.beginning_of_month + index.months
         property = property_months[index]
+        income = include_income ? projected_income(index) : BigDecimal("0")
+        spending = projected_spending(index)
         starting = cash
         ending = starting + income - spending + property[:rent] - property[:installments] - property[:expenses]
         cash = ending
@@ -309,6 +434,36 @@ class CashRunway
           below_buffer: ending < buffer
         )
       end
+    end
+
+    def projected_income(index)
+      return expected_income unless index.zero?
+
+      if setting.monthly_income_override
+        round_money(expected_income * current_month_remaining_ratio)
+      else
+        remaining_recurring[:income] + round_money([ derived_income - recurring_income, BigDecimal("0") ].max * current_month_remaining_ratio)
+      end
+    end
+
+    def projected_spending(index)
+      return expected_spending unless index.zero?
+
+      if setting.monthly_spending_override
+        round_money(expected_spending * current_month_remaining_ratio)
+      else
+        remaining_recurring[:spending] + round_money([ derived_spending - recurring_spending, BigDecimal("0") ].max * current_month_remaining_ratio)
+      end
+    end
+
+    def round_money(amount)
+      amount.round(Money::Currency.new(currency).default_precision)
+    end
+
+    def current_month_remaining_ratio
+      days = as_of.end_of_month.day
+      remaining = days - as_of.day + 1
+      remaining.to_d / days
     end
 
     def runway_from(projected)

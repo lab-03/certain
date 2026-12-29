@@ -8,7 +8,12 @@ class CashRunwayTest < ActiveSupport::TestCase
     @family = families(:dylan_family)
     RecurringTransaction.where(family: @family).update_all(status: "paused")
     @setting = CashRunwaySetting.for(@family)
+    travel_to Date.current.beginning_of_month
     @as_of = Date.current
+  end
+
+  teardown do
+    travel_back
   end
 
   test "starting cash sums accessible depository balances" do
@@ -163,6 +168,68 @@ class CashRunwayTest < ActiveSupport::TestCase
 
     member_runway = CashRunway.new(user: users(:family_member), setting: @setting, as_of: @as_of)
     refute_includes member_runway.cash_accounts.map(&:id), private_account.id
+  end
+
+  test "excludes property cost-tag transactions from the baseline by default" do
+    tag = tags(:one)
+    properties(:one).update!(cost_tag: tag)
+    3.times do |index|
+      month = (@as_of.beginning_of_month - (index + 1).months) + 4.days
+      create_transaction(account: accounts(:depository), amount: -2000, date: month, name: "Salary")
+      tagged = create_transaction(account: accounts(:depository), amount: -800, date: month, name: "Tagged rent")
+      tagged.entryable.tags << tag
+    end
+
+    runway = CashRunway.new(user: @user, setting: @setting, as_of: @as_of)
+    assert_equal BigDecimal("2000"), runway.historical_income
+    assert runway.removals.any? { |removal| removal.kind == :cost_tag }
+  end
+
+  test "subtracts recorded property receipts from history when bank rows are unmatched" do
+    property = properties(:one)
+    contract = property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: @as_of.beginning_of_month - 3.months,
+      end_date: 1.year.from_now.to_date,
+      rent_amount: 800,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+
+    3.times do |index|
+      month = (@as_of.beginning_of_month - (index + 1).months) + 4.days
+      create_transaction(account: accounts(:depository), amount: -2000, date: month, name: "Salary")
+      create_transaction(account: accounts(:depository), amount: -800, date: month + 1.day, name: "Uncategorized rent")
+      due = contract.dues.find { |row| row.due_date.beginning_of_month == month.beginning_of_month }
+      due.record_receipt!(amount: 800, received_on: month + 10.days) if due
+    end
+
+    runway = CashRunway.new(user: @user, setting: @setting, as_of: @as_of)
+    assert_equal BigDecimal("2000"), runway.historical_income
+    assert runway.removals.any? { |removal| removal.kind == :recorded_property }
+  end
+
+  test "current month only projects remaining expected income and spending" do
+    travel_to Date.current.end_of_month
+    @as_of = Date.current
+    monthly = @as_of.end_of_month.day * 100
+    @setting.monthly_income_override = monthly
+    @setting.monthly_spending_override = monthly
+    runway = CashRunway.new(user: @user, setting: @setting, as_of: @as_of)
+
+    current = runway.months.first
+    assert_equal BigDecimal("100"), current.income
+    assert_equal BigDecimal("100"), current.spending
+    assert_equal monthly, runway.months.second.income
+  end
+
+  test "does not include a shared cash account left out of finances" do
+    member = users(:family_member)
+    account_shares(:depository_shared_with_member).update!(include_in_finances: false)
+
+    member_runway = CashRunway.new(user: member, setting: @setting, as_of: @as_of)
+    refute_includes member_runway.cash_accounts.map(&:id), accounts(:depository).id
   end
 
   test "forecast never creates ledger transactions" do

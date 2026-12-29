@@ -92,12 +92,12 @@
     <h2 class="text-sm font-medium text-primary mb-3"><%= t(".projection_title") %></h2>
     <%= render DS::Table.new(rows: @runway.months, inset: true, label: t(".projection_title"), row_class: ->(month) { month.below_zero || month.below_buffer ? "bg-warning/10" : nil }) do |table| %>
       <% table.with_column(t(".month"), row_header: true) { |month| month.label } %>
-      <% table.with_column(t(".income"), numeric: true, class: "privacy-sensitive") { |month| format_money(Money.new(month.income, @runway.currency)) } %>
-      <% table.with_column(t(".spending"), numeric: true, class: "privacy-sensitive") { |month| format_money(Money.new(month.spending, @runway.currency)) } %>
-      <% table.with_column(t(".property_rent"), numeric: true, class: "privacy-sensitive") { |month| format_money(Money.new(month.property_rent, @runway.currency)) } %>
-      <% table.with_column(t(".property_out"), numeric: true, class: "privacy-sensitive") { |month| format_money(Money.new(month.property_installments + month.property_expenses, @runway.currency)) } %>
       <% table.with_column(t(".ending_cash"), numeric: true, class: "privacy-sensitive") { |month| format_money(Money.new(month.ending_cash, @runway.currency)) } %>
       <% table.with_column(t(".status")) { |month| month_status_label(month) } %>
+      <% table.with_column(t(".income"), numeric: true, class: "privacy-sensitive", hide_below: :lg) { |month| format_money(Money.new(month.income, @runway.currency)) } %>
+      <% table.with_column(t(".spending"), numeric: true, class: "privacy-sensitive", hide_below: :lg) { |month| format_money(Money.new(month.spending, @runway.currency)) } %>
+      <% table.with_column(t(".property_rent"), numeric: true, class: "privacy-sensitive", hide_below: :lg) { |month| format_money(Money.new(month.property_rent, @runway.currency)) } %>
+      <% table.with_column(t(".property_out"), numeric: true, class: "privacy-sensitive", hide_below: :lg) { |month| format_money(Money.new(month.property_installments + month.property_expenses, @runway.currency)) } %>
     <% end %>
   <% end %>
 
@@ -114,9 +114,9 @@
         <% end %>
 
         <div class="grid grid-cols-1 gap-3">
-          <%= f.money_field :safety_buffer, label: t(".safety_buffer"), min: 0 %>
-          <%= f.money_field :monthly_income_override, label: t(".income_override"), min: 0, placeholder: t(".override_placeholder") %>
-          <%= f.money_field :monthly_spending_override, label: t(".spending_override"), min: 0, placeholder: t(".override_placeholder") %>
+          <%= f.money_field :safety_buffer, label: t(".safety_buffer"), min: 0, hide_currency: true %>
+          <%= f.money_field :monthly_income_override, label: t(".income_override"), min: 0, placeholder: t(".override_placeholder"), hide_currency: true %>
+          <%= f.money_field :monthly_spending_override, label: t(".spending_override"), min: 0, placeholder: t(".override_placeholder"), hide_currency: true %>
         </div>
 
         <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
@@ -129,6 +129,22 @@
             <%= t(".continue_rent") %>
           </label>
         </div>
+
+        <% if @runway.removals.any? %>
+          <div>
+            <h3 class="text-sm font-medium text-primary mb-1"><%= t(".removed_title") %></h3>
+            <p class="text-xs text-secondary mb-3"><%= t(".removed_hint") %></p>
+            <dl class="space-y-2">
+              <% @runway.removals.group_by(&:kind).each do |kind, rows| %>
+                <%= render DS::DetailRow.new(
+                      label: t(".removed_kinds.#{kind}"),
+                      value: format_money(Money.new(rows.sum(&:amount), @runway.currency)),
+                      value_class: "privacy-sensitive"
+                    ) %>
+              <% end %>
+            </dl>
+          </div>
+        <% end %>
 
         <fieldset>
           <legend class="text-sm font-medium text-primary mb-1"><%= t(".excluded_categories") %></legend>

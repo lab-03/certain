@@ -59,7 +59,13 @@ en:
       status_below_buffer: Below buffer
       status_below_zero: Below zero
       settings_title: Forecast settings
-      settings_body: Override the derived monthly amounts, set a safety buffer, and exclude categories already counted in the property forecast.
+      settings_body: Override the derived monthly amounts, set a safety buffer, and adjust categories still counted in the property forecast.
+      removed_title: Removed from the baseline
+      removed_hint: These amounts were left out of history so property cash flow is not counted twice. Tick extra categories below if something is still doubled.
+      removed_kinds:
+        category: Excluded categories
+        cost_tag: Cost-tag transactions
+        recorded_property: Recorded property flows
       safety_buffer: Safety buffer
       income_override: Monthly income override
       spending_override: Monthly spending override
@@ -69,7 +75,7 @@ en:
       horizon_24: 24 months
       continue_rent: Continue rent after the last contract
       excluded_categories: Categories already in the property forecast
-      excluded_categories_hint: Tick rent, installment, and property-expense categories that already appear in bank history so they are not counted twice.
+      excluded_categories_hint: Cost-tagged transactions and recorded property payments are already removed. Tick any remaining rent, installment, or property-expense categories that still appear in bank history.
       save: Save settings
       guest_readonly: Guests can view the forecast but cannot change settings.
       assumptions_title: Assumptions
@@ -81,8 +87,9 @@ en:
       history: Income and spending history uses the median of the last %{months} complete months, excluding pending, scheduled, and one-time items.
       recurring: Active recurring income and bills are converted to a monthly amount and combined with history without counting the same flow twice.
       overrides: A saved monthly override replaces the derived income or spending figure.
+      current_month: The current month starts from today's cash and only adds income and spending still expected this month. Property dues are the amounts still outstanding.
       property: Property rent, installments, overdue amounts, and estimated property expenses come from the property forecast.
-      double_count: Categories selected below are left out of the history and recurring baseline so property payments already in the bank are not counted again.
+      double_count: Property cost-tag transactions, recorded property payments and receipts, and any extra categories you select are left out of the history and recurring baseline.
       transfers: Internal transfers, credit-card payments, and investment sweeps are excluded.
       fx: Amounts without an exchange rate are left out and listed on this page.
       no_interest: The forecast does not add interest, investment returns, or FX alerts.

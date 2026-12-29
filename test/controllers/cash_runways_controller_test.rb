@@ -24,6 +24,9 @@ class CashRunwaysControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Assumptions"
     assert_includes response.body, "Forecast only"
     assert_includes response.body, "Categories already in the property forecast"
+    refute_select "select[name='cash_runway_setting[currency]']"
+    assert_select "table th", text: "Ending cash"
+    assert_select "table th", text: "Status"
   end
 
   test "saves valid settings" do
