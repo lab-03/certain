@@ -121,7 +121,7 @@ tr:
       bug_report: Hata bildirimi gönder
       description: Belirli bir geri bildiriminiz varsa bize bildirin. Video veya ekran
         görüntüsü bağlantıları eklemekten çekinmeyin.
-      unavailable: Feedback is not collected through this app.
+      unavailable: Bu uygulama üzerinden geri bildirim toplanmıyor.
       discuss: "%{product} hakkında başkalarıyla tartışın"
       feature_request: Özellik isteği yaz
       heading: Geri bildirim bırakın
@@ -154,9 +154,7 @@ tr:
         için Sidekiq arka plan işlerini çalıştırmak amacıyla Redis kullanır.
       why_required_title: Redis neden gereklidir?
     release_notes_unavailable:
-      body_html: "<p>Şu anda en son sürüm notları alınamıyor. Lütfen daha sonra tekrar
-        kontrol edin veya doğrudan GitHub sürümler sayfamızı ziyaret
-        edin.</p>"
+      body_html: "<p>Şu anda en son sürüm notları alınamıyor. Lütfen daha sonra tekrar kontrol edin.</p>"
       name: Sürüm notları kullanılamıyor
     terms:
       heading: Kullanım Şartları
