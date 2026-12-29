@@ -14,6 +14,14 @@ class WindfallSplittersControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, windfall_splitter_path
   end
 
+  test "shows an error for a non-numeric amount" do
+    get windfall_splitter_path, params: { amount: "abc" }
+
+    assert_response :success
+    assert_includes response.body, "Amount must be a number"
+    refute_includes response.body, "Suggested split"
+  end
+
   test "shows a calculated split without changing the goal" do
     goal = goals(:vacation_italy)
     before = goal.current_balance

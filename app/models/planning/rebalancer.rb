@@ -30,16 +30,15 @@ class Planning::Rebalancer
         Array.new(@buckets.size, BigDecimal("0"))
       elsif shortfalls.sum <= 0
         Planning::PercentSplit.call(@contribution, percents, @currency)
-      elsif shortfalls.sum <= @contribution
-        filled = shortfalls.map { |amount| Planning::Money.round(amount, @currency) }
-        leftover = @contribution - filled.sum
+      elsif Planning::Money.round(shortfalls.sum, @currency) <= @contribution
+        filled_total = Planning::Money.round(shortfalls.sum, @currency)
+        filled = filled_total.positive? ? Planning::PercentSplit.allocate(filled_total, shortfalls, @currency) : Array.new(@buckets.size, BigDecimal("0"))
+        leftover = @contribution - filled_total
         extra = leftover.positive? ? Planning::PercentSplit.call(leftover, percents, @currency) : Array.new(@buckets.size, BigDecimal("0"))
         filled.each_with_index.map { |amount, index| amount + extra[index] }
       else
         Planning::PercentSplit.allocate(@contribution, shortfalls, @currency)
       end
-
-      amounts[-1] = Planning::Money.round(@contribution - amounts[0...-1].sum, @currency) if amounts.any?
 
       @buckets.each_with_index.map do |bucket, index|
         Row.new(

@@ -14,4 +14,22 @@ class Planning::PercentSplitTest < ActiveSupport::TestCase
     assert_equal BigDecimal("10.00"), amounts.sum
     assert amounts.all? { |amount| amount == amount.round(2) }
   end
+
+  test "never assigns a cent to a zero weight or a negative amount" do
+    amounts = Planning::PercentSplit.allocate(
+      BigDecimal("500.00"),
+      [ BigDecimal("0"), BigDecimal("375"), BigDecimal("425") ],
+      "USD"
+    )
+
+    assert_equal BigDecimal("0"), amounts[0]
+    assert amounts.all? { |amount| amount >= 0 }
+    assert_equal BigDecimal("500.00"), amounts.sum
+  end
+
+  test "a zero percent receives nothing" do
+    amounts = Planning::PercentSplit.call(BigDecimal("100.00"), [ 0, 50, 50 ], "USD")
+
+    assert_equal [ BigDecimal("0"), BigDecimal("50"), BigDecimal("50") ], amounts
+  end
 end

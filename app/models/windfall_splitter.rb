@@ -5,7 +5,7 @@ class WindfallSplitter
 
   Result = Data.define(:discretionary, :goal, :investments, :goal_record, :investment_plan)
 
-  attr_reader :user, :family, :plan, :as_of, :amount_error
+  attr_reader :user, :family, :plan, :as_of
 
   def initialize(user:, plan: nil, as_of: Date.current, amount: nil)
     @user = user
@@ -21,6 +21,11 @@ class WindfallSplitter
 
   def source_amount
     @source_amount ||= parse_typed_amount
+  end
+
+  def amount_error
+    source_amount
+    @amount_error
   end
 
   def result

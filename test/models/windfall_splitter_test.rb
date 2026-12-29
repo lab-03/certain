@@ -28,6 +28,14 @@ class WindfallSplitterTest < ActiveSupport::TestCase
     assert_equal before, @goal.reload.current_balance
   end
 
+  test "records an error for a non-numeric amount" do
+    splitter = WindfallSplitter.new(user: @user, amount: "abc")
+
+    assert_equal :not_a_number, splitter.amount_error
+    assert_nil splitter.source_amount
+    assert_nil splitter.result
+  end
+
   test "rejects percents that do not total 100" do
     plan = WindfallPlan.for(@family)
     plan.assign_form(discretionary_percent: "10", goal_percent: "10", investments_percent: "10")

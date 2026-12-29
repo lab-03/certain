@@ -29,4 +29,21 @@ class Planning::RebalancerTest < ActiveSupport::TestCase
     assert_equal BigDecimal("50"), rows.sum(&:amount)
     assert rows.all? { |row| row.amount >= 0 }
   end
+
+  test "does not give a cent to an overweight bucket when rounding the shortfall split" do
+    rows = Planning::Rebalancer.new(
+      buckets: [
+        { key: "eq", name: "Equities", current: 6000, target_percent: 60 },
+        { key: "crypto", name: "Crypto", current: 2000, target_percent: 25 },
+        { key: "gold", name: "Gold", current: 1000, target_percent: 15 }
+      ],
+      contribution: 500,
+      currency: "USD"
+    ).rows
+
+    equities = rows.find { |row| row.key == "eq" }
+    assert_equal BigDecimal("0"), equities.amount
+    assert rows.all? { |row| row.amount >= 0 }
+    assert_equal BigDecimal("500"), rows.sum(&:amount)
+  end
 end

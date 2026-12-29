@@ -1,4 +1,5 @@
 # Splits a total by weights so the parts add up exactly in the currency.
+# A zero weight always receives zero, and no part is ever negative.
 module Planning::PercentSplit
   module_function
 
@@ -14,28 +15,27 @@ module Planning::PercentSplit
 
     weight_sum = weights.sum
     raise ArgumentError, "weights must be positive" unless weight_sum.positive?
+    raise ArgumentError, "total must not be negative" if total.negative?
 
     scale = Property::MoneyRounding.scale_for(currency)
     step = BigDecimal("1") / (10**scale)
-    raw = weights.map { |weight| total * weight / weight_sum }
-    rounded = raw.map { |amount| Planning::Money.round(amount, currency) }
-    remainder = total - rounded.sum
+    raw = weights.map { |weight| weight.positive? ? total * weight / weight_sum : BigDecimal("0") }
+    amounts = raw.map { |amount| floor_to_step(amount, step) }
+    leftover_steps = ((total - amounts.sum) / step).round(0).to_i
 
-    order = raw.each_with_index.sort_by { |amount, index| [ -(amount - rounded[index]), index ] }.map(&:last)
-    index = 0
-    while remainder.abs >= step && index < order.size * 20
-      slot = order[index % order.size]
-      if remainder.positive?
-        rounded[slot] += step
-        remainder -= step
-      else
-        rounded[slot] -= step
-        remainder += step
-      end
-      index += 1
+    order = raw.each_with_index
+               .select { |_amount, index| weights[index].positive? }
+               .sort_by { |amount, index| [ -(amount - amounts[index]), index ] }
+               .map(&:last)
+
+    leftover_steps.times do |offset|
+      amounts[order[offset % order.size]] += step
     end
 
-    rounded[-1] = Planning::Money.round(rounded[-1] + remainder, currency) unless remainder.zero?
-    rounded
+    amounts.map { |amount| Planning::Money.round(amount, currency) }
+  end
+
+  def floor_to_step(amount, step)
+    ((amount / step).floor) * step
   end
 end
