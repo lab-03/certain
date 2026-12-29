@@ -183,8 +183,7 @@ module ApplicationHelper
       path: properties_path,
       icon: "home",
       icon_custom: false,
-      active: page_active?(properties_path),
-      desktop_only: true
+      active: page_active?(properties_path)
     }
   end
 
