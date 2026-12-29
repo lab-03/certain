@@ -59,6 +59,8 @@ class PropertyAttachmentsController < ApplicationController
         PropertyRentReceipt.joins(property_rent_due: :property_rent_contract).find_by!(id: id, property_rent_contracts: { property_id: @property.id })
       when "PropertyExpense"
         @property.expenses.find(id)
+      when "PropertyDeveloperReceipt"
+        @property.developer_receipts.find(id)
       end
     end
 

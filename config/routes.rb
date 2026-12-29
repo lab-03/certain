@@ -829,6 +829,9 @@ Rails.application.routes.draw do
         post :apply_valuation
       end
     end
+    resources :cheques, only: %i[create update destroy], controller: "property_cheques"
+    resources :developer_receipts, only: %i[create destroy], controller: "property_developer_receipts"
+    resources :developer_statements, only: %i[create destroy], controller: "property_developer_statements"
     resources :installments, only: %i[create update destroy], controller: "property_installments" do
       resources :payments, only: %i[create destroy], controller: "property_installment_payments"
     end

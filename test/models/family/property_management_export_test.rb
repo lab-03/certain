@@ -54,6 +54,16 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
       handover_date: Date.new(2026, 7, 2)
     )
     @property.comparables.create!(price: 1_250_000, area_sqm: 110, pricing_kind: "cash", listed_on: Date.new(2026, 5, 1), source_url: "https://example.com/comp", notes: "Garden view")
+    installment = @property.installments.generated.first
+    cheque = @property.cheques.create!(property_installment: installment, number: "4401", bank: "CIB", amount: 80_000, due_date: Date.new(2024, 6, 1), status: "issued")
+    cheque.transition_to!("cleared", changed_on: Date.new(2024, 6, 3))
+    replacement = @property.cheques.create!(number: "4402", bank: "CIB", amount: 80_000, due_date: Date.new(2024, 7, 1))
+    bounced = @property.cheques.create!(number: "4400", bank: "NBE", amount: 80_000, due_date: Date.new(2024, 5, 1), status: "issued")
+    bounced.transition_to!("bounced")
+    bounced.replace_with!(replacement)
+    @property.developer_receipts.create!(property_installment: installment, property_cheque: cheque, number: "DR-1", received_on: Date.new(2024, 6, 4), amount: 80_000)
+    statement = @property.developer_statements.create!(statement_on: Date.new(2024, 6, 30), balance: 80_000, notes: "June statement")
+    statement.lines.create!(occurred_on: Date.new(2024, 6, 4), description: "Down payment", amount: 80_000, reference: "DR-1")
     attachment = @property.property_attachments.create!(category: "deed")
     attachment.file.attach(io: StringIO.new("%PDF-1.4 deed"), filename: "property-deed.pdf", content_type: "application/pdf")
   end
@@ -81,6 +91,10 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
       assert_equal "Penalty recorded only", accountable.dig("purchase_contract", "late_payment_penalty_terms")
       assert_equal "2026-07-02", accountable.dig("purchase_contract", "handover_date").to_s
       assert_equal "https://example.com/comp", accountable.dig("comparables", 0, "source_url")
+      assert_equal "4401", accountable["cheques"].find { |row| row["number"] == "4401" }["number"]
+      assert_equal "cleared", accountable["cheques"].find { |row| row["number"] == "4401" }["status"]
+      assert_equal "DR-1", accountable.dig("developer_receipts", 0, "number")
+      assert_equal "June statement", accountable.dig("developer_statements", 0, "notes")
 
       manifest = JSON.parse(zip.read("attachments.json"))
       item = manifest["attachments"].find { |attachment| attachment["filename"] == "property-deed.pdf" }
@@ -118,5 +132,15 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
     assert_equal BigDecimal("40"), imported.purchase_contract.assignment_min_paid_percent
     assert_equal "https://example.com/comp", imported.comparables.first.source_url
     assert_equal "Garden view", imported.comparables.first.notes
+    imported_cheque = imported.cheques.find_by!(number: "4401")
+    assert_equal "cleared", imported_cheque.status
+    assert_equal "CIB", imported_cheque.bank
+    assert imported_cheque.property_installment
+    assert_equal "replaced", imported.cheques.find_by!(number: "4400").status
+    assert_equal "4402", imported.cheques.find_by!(number: "4400").replacement_cheque.number
+    assert_equal "DR-1", imported.developer_receipts.first.number
+    assert_equal imported_cheque, imported.developer_receipts.first.property_cheque
+    assert_equal "June statement", imported.developer_statements.first.notes
+    assert_equal "DR-1", imported.developer_statements.first.lines.first.reference
   end
 end

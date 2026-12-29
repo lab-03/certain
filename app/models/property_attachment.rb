@@ -15,7 +15,7 @@ class PropertyAttachment < ApplicationRecord
   def property
     case attachable
     when Property then attachable
-    when PropertyInstallment, PropertyInstallmentPayment, PropertyExpense, PropertyRentContract, PropertyRentDue, PropertyRentReceipt
+    when PropertyInstallment, PropertyInstallmentPayment, PropertyExpense, PropertyRentContract, PropertyRentDue, PropertyRentReceipt, PropertyDeveloperReceipt
       attachable.property
     end
   end

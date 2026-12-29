@@ -218,6 +218,115 @@ en:
       tax_bases:
         total_price: Total price
         upfront: Upfront amount
+    scenario_comparison:
+      title: Hold, rent, or sell
+      hint: Compare selling now with holding, and with finishing and renting. Remaining installments and recorded ownership costs are included. This comparison does not create transactions and does not discount cash with an interest rate.
+      horizon_years: Horizon in years
+      price_basis: Sale price from
+      price_amount: Sale amount
+      finishing_cost: Finishing cost
+      furnishing_cost: Furnishing cost
+      monthly_rent: Expected monthly rent
+      vacancy_months: Vacancy months per year
+      management_cut: Management cut percent
+      appreciation_percent: Yearly appreciation percent
+      appreciation_sources:
+        entered: Using the appreciation you entered.
+        valuation_history: Prefill from this property's valuation history.
+        comps: Prefill from comparable listings and the purchase price.
+        none: No valuation history or comps were available, so appreciation starts at 0 until you enter a rate.
+      egp_rate: Expected yearly EGP cash rate
+      gold_rate: Expected yearly gold rate
+      usd_rate: Expected yearly USD rate
+      assumptions: Gold, USD, and EGP cash rates are assumptions you enter. They are not forecasts.
+      compare: Compare scenarios
+      remaining_in_horizon: Remaining installments in the horizon
+      remaining_after_horizon: Remaining installments after the horizon
+      ownership_costs: Ownership costs over the horizon
+      cash_in: Total cash in
+      cash_out: Total cash out
+      end_value: End value
+      future_exit_costs: Exit costs if sold at the horizon
+      cash_flows: Cash flows (%{count})
+      enter_price: Enter a sale price
+      enter_rate: Enter a rate
+      rate_needed: rate needed
+      cash_alternatives: If the sale cash is held instead
+      cash_alternatives_hint: These figures grow the sale proceeds at the assumed yearly rates. They are not discounted present values.
+      scenarios:
+        sell: Sell now
+        hold: Hold
+        rent: Finish and rent
+      flows:
+        net_proceeds: Net sale proceeds
+        installment: Remaining installment
+        ownership_costs: Ownership costs
+        finishing: Finishing
+        furnishing: Furnishing
+        net_rent: Net rent
+      alternatives:
+        egp: "Hold cash in EGP at %{rate}%"
+        gold: "Hold gold at %{rate}%"
+        usd: "Hold USD at %{rate}%"
+    cheque_reconciliation:
+      title: Cheques and receipts
+      hint: Track developer cheques, receipts, and the latest developer statement. A bounced or overdue cheque can put the contract at risk. This log does not create transactions.
+      contract_risk: A bounced or overdue cheque can put the contract at risk.
+      risk_cheque: "Cheque %{number} at %{bank} is %{status}"
+      overdue: overdue
+      mismatches_found: Some payments, cheques, receipts, or statement figures do not match.
+      paid_without_receipt: "%{count} paid installment(s) have no receipt."
+      cleared_without_receipt: "%{count} cleared cheque(s) have no receipt."
+      receipt_without_installment: "%{count} receipt(s) have no matching installment."
+      bounced_unreplaced: "%{count} bounced cheque(s) have not been replaced."
+      statement_balance_mismatch: "The developer statement balance %{statement} does not match recorded payments %{recorded}."
+      statement_lines_mismatch: "Statement lines total %{lines} and receipts total %{receipts}."
+      no_mismatches: No cheque or receipt mismatches are open.
+      recorded_paid: Recorded payments
+      receipt_total: Receipt total
+      statement_balance: Developer statement balance
+      none: None
+      cheques: Cheques
+      number: Cheque number
+      bank: Bank
+      amount: Amount
+      due_date: Due date
+      status: Status
+      installment: Installment
+      cheque: Cheque
+      replacement: Replacement cheque
+      replaced_by: "Replaced by %{number}"
+      status_history: Status history
+      created: Created
+      update_cheque: Update cheque
+      remove_cheque: Remove cheque
+      no_cheques: No cheques recorded yet.
+      receipts: Receipts
+      receipt_number: Receipt number
+      received_on: Receipt date
+      unmatched_receipt: No matching installment
+      remove_receipt: Remove receipt
+      latest_statement: Latest developer statement
+      statement_line: Statement line
+      remove_statement: Remove statement
+      add_cheque: Add cheque
+      save_cheque: Save cheque
+      add_receipt: Add receipt
+      save_receipt: Save receipt
+      add_statement: Add developer statement
+      save_statement: Save statement
+      statement_on: Statement date
+      statement_lines_hint: Optional statement lines. Leave a row blank to skip it.
+      line_date: Line date
+      line_description: Description
+      line_reference: Reference
+      notes: Notes
+      statuses:
+        issued: Issued
+        cleared: Cleared
+        bounced: Bounced
+        replaced: Replaced
+        returned: Returned
     payment_statuses:
       pending: Pending
       partial: Partial

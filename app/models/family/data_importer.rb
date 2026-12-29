@@ -556,7 +556,18 @@ class Family::DataImporter
       restore_installment_plan!(property, accountable_data["installment_plan"])
       restore_purchase_contract!(property, accountable_data["purchase_contract"])
       charge_ids = restore_developer_charges!(property, accountable_data["developer_charges"])
-      Array.wrap(accountable_data["installments"]).each { |row| restore_installment!(property, row, charge_ids) }
+      installment_ids = {}
+      payment_ids = {}
+      Array.wrap(accountable_data["installments"]).each do |row|
+        installment, restored_payments = restore_installment!(property, row, charge_ids)
+        next unless installment
+
+        installment_ids[row["id"]] = installment if row["id"].present?
+        restored_payments.each { |exported_id, payment| payment_ids[exported_id] = payment }
+      end
+      cheque_ids = restore_cheques!(property, accountable_data["cheques"], installment_ids, payment_ids)
+      Array.wrap(accountable_data["developer_receipts"]).each { |row| restore_developer_receipt!(property, row, installment_ids, cheque_ids) }
+      Array.wrap(accountable_data["developer_statements"]).each { |row| restore_developer_statement!(property, row) }
       restored_contracts = {}
       Array.wrap(accountable_data["rent_contracts"]).each do |row|
         contract = restore_rent_contract!(property, row)
@@ -613,10 +624,69 @@ class Family::DataImporter
           property_developer_charge: charge_ids[data["property_developer_charge_id"]]
         )
       )
+      restored_payments = {}
       Array.wrap(data["payments"]).each do |payment|
-        installment.payments.create!(payment.slice("amount", "paid_on", "notes", "payment_method", "reference_number", "payee"))
+        next unless payment.is_a?(Hash)
+
+        restored = installment.payments.create!(payment.slice("amount", "paid_on", "notes", "payment_method", "reference_number", "payee"))
+        restored_payments[payment["id"]] = restored if payment["id"].present?
       end
       installment.refresh_paid_amount! if installment.payments.any?
+      [ installment, restored_payments ]
+    end
+
+    def restore_cheques!(property, rows, installment_ids, payment_ids)
+      mapping = {}
+      Array.wrap(rows).each do |data|
+        next unless data.is_a?(Hash)
+
+        cheque = property.cheques.create!(
+          data.slice("number", "bank", "amount", "due_date", "status", "notes").merge(
+            property_installment: installment_ids[data["property_installment_id"]],
+            property_installment_payment: payment_ids[data["property_installment_payment_id"]]
+          )
+        )
+        cheque.status_transitions.delete_all
+        Array.wrap(data["status_transitions"]).each do |transition|
+          next unless transition.is_a?(Hash)
+
+          cheque.status_transitions.create!(transition.slice("from_status", "to_status", "changed_on", "notes"))
+        end
+        mapping[data["id"]] = cheque if data["id"].present?
+      end
+      Array.wrap(rows).each do |data|
+        next unless data.is_a?(Hash) && data["replacement_cheque_id"].present?
+
+        cheque = mapping[data["id"]]
+        replacement = mapping[data["replacement_cheque_id"]]
+        next unless cheque && replacement
+        next if cheque.replacement_cycle?(replacement)
+
+        cheque.update!(replacement_cheque: replacement)
+      end
+      mapping
+    end
+
+    def restore_developer_receipt!(property, data, installment_ids, cheque_ids)
+      return unless data.is_a?(Hash)
+
+      property.developer_receipts.create!(
+        data.slice("number", "received_on", "amount", "notes").merge(
+          property_installment: installment_ids[data["property_installment_id"]],
+          property_cheque: cheque_ids[data["property_cheque_id"]]
+        )
+      )
+    end
+
+    def restore_developer_statement!(property, data)
+      return unless data.is_a?(Hash)
+
+      statement = property.developer_statements.create!(data.slice("statement_on", "balance", "notes"))
+      Array.wrap(data["lines"]).each do |line|
+        next unless line.is_a?(Hash)
+
+        statement.lines.create!(line.slice("occurred_on", "description", "amount", "reference"))
+      end
     end
 
     def restore_rent_contract!(property, data)

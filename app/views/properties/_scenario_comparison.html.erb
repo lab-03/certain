@@ -1,0 +1,123 @@
+<%# locals: (account:, property:, comparison:) %>
+<% snapshot = comparison.snapshot %>
+
+<%= render DS::Card.new do %>
+  <h3 class="text-sm font-medium text-primary mb-3"><%= t("properties.scenario_comparison.title") %></h3>
+  <p class="text-xs text-secondary mb-3"><%= t("properties.scenario_comparison.hint") %></p>
+
+  <%= form_with url: account_path(account, tab: "overview"), method: :get, class: "space-y-3" do %>
+    <%= hidden_field_tag :tab, "overview" %>
+    <%= hidden_field_tag :transfer_fee_kind, comparison.resale.transfer_fee_kind %>
+    <%= hidden_field_tag :transfer_fee_value, comparison.resale.transfer_fee_value %>
+    <%= hidden_field_tag :broker_kind, comparison.resale.broker_kind %>
+    <%= hidden_field_tag :broker_value, comparison.resale.broker_value %>
+    <%= hidden_field_tag :tax_kind, comparison.resale.tax_kind %>
+    <%= hidden_field_tag :tax_value, comparison.resale.tax_value %>
+    <%= hidden_field_tag :tax_base, comparison.resale.tax_base %>
+    <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+      <div>
+        <%= label_tag :scenario_horizon_years, t("properties.scenario_comparison.horizon_years"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_horizon_years, params[:scenario_horizon_years].presence || comparison.horizon_years, min: 1, max: Property::ScenarioComparison::MAX_HORIZON_YEARS, step: 1, autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :scenario_price_basis, t("properties.scenario_comparison.price_basis"), class: "text-sm text-primary" %>
+        <%= select_tag :scenario_price_basis, options_for_select(Property::ResaleExit::PRICE_BASES.map { |basis| [ t("properties.resale_exit.price_bases.#{basis}"), basis ] }, params[:scenario_price_basis].presence || comparison.resale.price_basis), class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :scenario_price_amount, t("properties.scenario_comparison.price_amount"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_price_amount, params[:scenario_price_amount].presence || (comparison.resale.price_basis == "overprice" ? comparison.resale.overprice : comparison.resale.target_total_price), step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :scenario_finishing_cost, t("properties.scenario_comparison.finishing_cost"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_finishing_cost, params[:scenario_finishing_cost], min: 0, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :scenario_furnishing_cost, t("properties.scenario_comparison.furnishing_cost"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_furnishing_cost, params[:scenario_furnishing_cost], min: 0, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :scenario_monthly_rent, t("properties.scenario_comparison.monthly_rent"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_monthly_rent, params[:scenario_monthly_rent].presence || comparison.monthly_rent, min: 0, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :scenario_vacancy_months, t("properties.scenario_comparison.vacancy_months"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_vacancy_months, params[:scenario_vacancy_months].presence || comparison.vacancy_months, min: 0, max: 12, step: "0.1", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :scenario_management_cut, t("properties.scenario_comparison.management_cut"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_management_cut, params[:scenario_management_cut].presence || comparison.management_cut_percent, min: 0, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :scenario_appreciation_percent, t("properties.scenario_comparison.appreciation_percent"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_appreciation_percent, params[:scenario_appreciation_percent].presence || comparison.appreciation_percent, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+        <p class="text-xs text-secondary mt-1"><%= t("properties.scenario_comparison.appreciation_sources.#{comparison.appreciation_source}") %></p>
+      </div>
+      <div>
+        <%= label_tag :scenario_egp_rate, t("properties.scenario_comparison.egp_rate"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_egp_rate, params[:scenario_egp_rate].presence || comparison.egp_cash_rate, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :scenario_gold_rate, t("properties.scenario_comparison.gold_rate"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_gold_rate, params[:scenario_gold_rate], step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+      <div>
+        <%= label_tag :scenario_usd_rate, t("properties.scenario_comparison.usd_rate"), class: "text-sm text-primary" %>
+        <%= number_field_tag :scenario_usd_rate, params[:scenario_usd_rate], step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+      </div>
+    </div>
+    <p class="text-xs text-secondary"><%= t("properties.scenario_comparison.assumptions") %></p>
+    <div class="flex justify-end">
+      <%= render DS::Button.new(text: t("properties.scenario_comparison.compare"), type: :submit) %>
+    </div>
+  <% end %>
+
+  <dl class="space-y-2 mt-4">
+    <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.remaining_in_horizon"), value: format_money(Money.new(snapshot[:remaining_due_in_horizon], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.remaining_after_horizon"), value: format_money(Money.new(snapshot[:remaining_after_horizon], account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.ownership_costs"), value: format_money(Money.new(snapshot[:ownership_costs], account.currency)), value_class: "privacy-sensitive") %>
+  </dl>
+
+  <div class="grid grid-cols-1 gap-3 mt-4 @3xl:grid-cols-3">
+    <% comparison.scenarios.each do |scenario| %>
+      <div class="border border-primary rounded-lg p-3">
+        <h4 class="text-sm font-medium text-primary mb-2"><%= t("properties.scenario_comparison.scenarios.#{scenario[:key]}") %></h4>
+        <dl class="space-y-2">
+          <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.cash_in"), value: format_money(Money.new(scenario[:cash_in], account.currency)), value_class: "privacy-sensitive") %>
+          <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.cash_out"), value: format_money(Money.new(scenario[:cash_out], account.currency)), value_class: "privacy-sensitive") %>
+          <% if scenario[:exit_costs] %>
+            <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.future_exit_costs"), value: format_money(Money.new(scenario[:exit_costs], account.currency)), value_class: "privacy-sensitive") %>
+          <% end %>
+          <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.end_value"), value: scenario[:end_value] ? format_money(Money.new(scenario[:end_value], account.currency)) : t("properties.scenario_comparison.enter_price"), value_class: "privacy-sensitive") %>
+        </dl>
+        <% if scenario[:cash_flows].any? %>
+          <div class="mt-3">
+            <%= render DS::Disclosure.new(title: t("properties.scenario_comparison.cash_flows", count: scenario[:cash_flows].size)) do %>
+              <ul class="space-y-1">
+                <% scenario[:cash_flows].each do |flow| %>
+                  <li class="flex items-start justify-between gap-2 text-xs">
+                    <span class="text-secondary"><%= t("properties.scenario_comparison.flows.#{flow[:label]}") %> · <%= l(flow[:on], format: "%-d %b %Y") %></span>
+                    <span class="privacy-sensitive whitespace-nowrap <%= flow[:direction] == "in" ? "text-success" : "text-primary" %>">
+                      <%= flow[:direction] == "in" ? "+" : "−" %><%= format_money(Money.new(flow[:amount], account.currency)) %>
+                    </span>
+                  </li>
+                <% end %>
+              </ul>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <h4 class="text-sm font-medium text-primary mt-4 mb-2"><%= t("properties.scenario_comparison.cash_alternatives") %></h4>
+  <p class="text-xs text-secondary mb-2"><%= t("properties.scenario_comparison.cash_alternatives_hint") %></p>
+  <dl class="space-y-2">
+    <% comparison.cash_alternatives.each do |alternative| %>
+      <%= render DS::DetailRow.new(
+            label: t("properties.scenario_comparison.alternatives.#{alternative[:key]}", rate: alternative[:rate] || t("properties.scenario_comparison.rate_needed")),
+            value: alternative[:end_value] ? format_money(Money.new(alternative[:end_value], account.currency)) : t("properties.scenario_comparison.enter_rate"),
+            value_class: "privacy-sensitive"
+          ) %>
+    <% end %>
+  </dl>
+<% end %>
