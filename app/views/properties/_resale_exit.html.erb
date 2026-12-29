@@ -19,12 +19,12 @@
     <%= hidden_field_tag :tab, "overview" %>
     <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
       <div>
-        <%= label_tag :target_total_price, t("properties.resale_exit.target_total_price"), class: "text-sm text-primary" %>
-        <%= number_field_tag :target_total_price, params[:target_total_price].presence || snapshot[:target_total_price], min: 0, step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+        <%= label_tag :price_basis, t("properties.resale_exit.price_basis"), class: "text-sm text-primary" %>
+        <%= select_tag :price_basis, options_for_select(Property::ResaleExit::PRICE_BASES.map { |basis| [ t("properties.resale_exit.price_bases.#{basis}"), basis ] }, resale.price_basis), class: "form-field__input w-full" %>
       </div>
       <div>
-        <%= label_tag :overprice, t("properties.resale_exit.overprice"), class: "text-sm text-primary" %>
-        <%= number_field_tag :overprice, params[:overprice].presence || snapshot[:overprice], step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
+        <%= label_tag :price_amount, t("properties.resale_exit.price_amount"), class: "text-sm text-primary" %>
+        <%= number_field_tag :price_amount, params[:price_amount].presence || params[:target_total_price].presence || params[:overprice], step: "0.01", autocomplete: "off", class: "form-field__input w-full" %>
       </div>
       <div>
         <%= label_tag :transfer_fee_kind, t("properties.resale_exit.transfer_fee_kind"), class: "text-sm text-primary" %>

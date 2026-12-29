@@ -182,10 +182,15 @@ en:
         delivered: Delivered
     resale_exit:
       title: Resale exit calculator
-      hint: Enter a target total price or an overprice. The other figure is derived. This calculator does not create transactions.
+      hint: Choose whether the calculation starts from a target total price or an overprice. The other figure is derived. This calculator does not create transactions.
       not_eligible: This unit is not currently eligible for transfer.
+      price_basis: Calculate from
+      price_amount: Amount
       target_total_price: Target total price
       overprice: Overprice
+      price_bases:
+        target_total_price: Target total price
+        overprice: Overprice
       transfer_fee_kind: Transfer fee type
       transfer_fee: Developer transfer fee
       broker_kind: Broker commission type

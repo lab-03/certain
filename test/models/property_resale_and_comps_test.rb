@@ -38,6 +38,15 @@ class PropertyResaleAndCompsTest < ActiveSupport::TestCase
     assert_equal BigDecimal("1200000"), from_overprice.target_total_price
   end
 
+  test "price basis ignores the unused price field when recalculating" do
+    first = @property.resale_exit(price_basis: "target_total_price", price_amount: 1_200_000, target_total_price: 1_200_000, overprice: 120_000)
+    second = @property.resale_exit(price_basis: "target_total_price", price_amount: 1_300_000, target_total_price: 1_200_000, overprice: 120_000)
+
+    assert_equal BigDecimal("120000"), first.overprice
+    assert_equal BigDecimal("220000"), second.overprice
+    assert_equal BigDecimal("700000"), second.upfront_cash
+  end
+
   test "tax base can use the upfront amount and fully paid units have no takeover" do
     @property.installments.find_each { |installment| installment.update!(paid_amount: installment.amount) }
     resale = @property.resale_exit(overprice: 50_000, tax_kind: "percent", tax_value: 2.5, tax_base: "upfront", broker_value: 0, transfer_fee_value: 0)

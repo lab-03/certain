@@ -4,6 +4,7 @@
 class Property::ResaleExit
   FEE_KINDS = %w[percent fixed].freeze
   TAX_BASES = %w[total_price upfront].freeze
+  PRICE_BASES = %w[target_total_price overprice].freeze
   DEFAULT_TAX_PERCENT = BigDecimal("2.5")
 
   attr_reader :property, :inputs
@@ -41,18 +42,28 @@ class Property::ResaleExit
     remaining_amount.zero?
   end
 
-  def overprice
-    return decimal(:overprice) if inputs[:overprice].present?
-    return if target_total_price.nil?
+  def price_basis
+    return inputs[:price_basis].to_s if PRICE_BASES.include?(inputs[:price_basis].to_s)
+    return "overprice" if inputs[:overprice].present? && inputs[:target_total_price].blank?
+    return "target_total_price" if inputs[:target_total_price].present?
 
-    target_total_price - paid_amount - remaining_amount
+    "target_total_price"
+  end
+
+  def overprice
+    if price_basis == "overprice"
+      driving_amount
+    elsif target_total_price
+      target_total_price - paid_amount - remaining_amount
+    end
   end
 
   def target_total_price
-    return decimal(:target_total_price) if inputs[:target_total_price].present?
-    return if inputs[:overprice].blank?
-
-    paid_amount + remaining_amount + decimal(:overprice)
+    if price_basis == "target_total_price"
+      driving_amount
+    elsif driving_amount
+      paid_amount + remaining_amount + driving_amount
+    end
   end
 
   def upfront_cash
@@ -123,6 +134,13 @@ class Property::ResaleExit
   end
 
   private
+    def driving_amount
+      return decimal(:price_amount) if inputs[:price_amount].present?
+      return decimal(:overprice) if price_basis == "overprice"
+
+      decimal(:target_total_price)
+    end
+
     def decimal(key)
       value = inputs[key]
       return if value.blank?
