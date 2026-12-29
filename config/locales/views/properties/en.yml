@@ -30,7 +30,7 @@ en:
       timeline: Upcoming payments
       next_30: Next 30 days
       next_90: Next 90 days
-      timeline_totals: "%{currency}: %{due} due, %{expected} expected"
+      timeline_totals: "%{currency}: %{installments} installments to pay, %{rent} rent expected"
       timeline_kinds:
         installment: Installment
         rent: Rent
@@ -128,8 +128,9 @@ en:
       net: Net
       remaining: "Remaining installments: %{amount}"
       payoff: "Payoff %{date}"
+      arrears: "Overdue arrears, not included in the periods below: %{amount}"
       assumptions:
-        recorded_schedules: Uses unpaid installment and rent amounts already on the schedule.
+        recorded_schedules: Uses unpaid installment and rent amounts due in each listed period. Overdue arrears are shown separately.
         raises: Includes scheduled recurring and one-off rent raises.
         expenses: "Estimated expenses use the last 12 months of recorded property expenses, about %{amount} per month."
         rent_continues: Rent is assumed to continue after a contract ends, with the same raise rule.
@@ -418,6 +419,8 @@ en:
         raise_value: Raise value
         raise_interval_months: Raise every (months)
         apply_raise: Apply raise
+        raise_keeps_receipts: Dues that already have a receipt stay unchanged. Only future dues with no receipt are updated.
+        invalid_preview_date: Enter a valid preview date.
         renew_contract: Renew contract
       expenses:
         expense_total: Expenses

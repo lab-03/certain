@@ -32,8 +32,9 @@ class Property::RentPricing
   end
 
   def preview_one_off(effective_on:, kind:, value:)
-    previous = amount_on(effective_on - 1.day)
-    { previous_rent: previous, resulting_rent: apply(previous, kind, value) }
+    date = effective_on.is_a?(Date) ? effective_on : Date.iso8601(effective_on.to_s)
+    previous = amount_on(date - 1.day)
+    { previous_rent: previous, resulting_rent: Property::MoneyRounding.round(apply(previous, kind, value), @contract.property.account.currency) }
   end
 
   private

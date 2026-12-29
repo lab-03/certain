@@ -24,14 +24,20 @@ class Property::InstallmentSchedule
     raise ArgumentError, "installment count must be positive" unless @plan.installment_count.to_i.positive?
     raise ArgumentError, "installment count cannot exceed #{MAX_INSTALLMENTS}" if @plan.installment_count.to_i > MAX_INSTALLMENTS
 
+    desired = []
+    each_desired_row(currency, remaining) { |attrs| desired << attrs }
+    kept_rows = property.installments.generated.where("paid_amount > 0")
+    desired_keys = desired.map { |attrs| [ attrs[:kind], attrs[:position] ] }
+    if kept_rows.any? { |row| desired_keys.exclude?([ row.kind, row.position ]) }
+      raise ArgumentError, I18n.t("property_installment_plans.update.paid_outside_schedule")
+    end
+
     PropertyInstallment.transaction do
-      kept = property.installments.generated.where("paid_amount > 0").index_by { |row| [ row.kind, row.position ] }
+      kept = kept_rows.index_by { |row| [ row.kind, row.position ] }
       property.installments.generated.where(paid_amount: 0).destroy_all
 
-      desired_keys = []
-      each_desired_row(currency, remaining) do |attrs|
+      desired.each do |attrs|
         key = [ attrs[:kind], attrs[:position] ]
-        desired_keys << key
         existing = kept[key]
         if existing
           amount = [ attrs[:amount], existing.paid_amount.to_d ].max

@@ -15,7 +15,7 @@ class Property::Portfolio
   def accounts
     @accounts ||= user.accessible_accounts
                       .where(accountable_type: "Property", status: %w[active draft])
-                      .includes(accountable: [ :installments, { rent_contracts: [ :dues, :rent_raises ] }, :expenses ])
+                      .includes(accountable: [ :installments, { rent_contracts: [ :rent_raises, { dues: :receipts } ] }, :expenses ])
                       .order(:name)
                       .to_a
   end
@@ -57,20 +57,22 @@ class Property::Portfolio
 
   def timeline(days:)
     horizon = as_of + days.to_i
-    items = installments_scope.where(due_date: ..horizon).map do |installment|
-      timeline_item(installment.property.account, installment.due_date, installment.remaining_amount, :installment, installment)
+    items = installments_scope.where(due_date: as_of..horizon).map do |installment|
+      timeline_item(installment.property.account, installment.due_date, installment.remaining_amount, installment.amount, :installment, installment)
     end
-    items.concat(rent_dues_scope.where(due_date: ..horizon).map do |due|
-      timeline_item(due.property.account, due.due_date, due.remaining_amount, :rent, due)
+    items.concat(rent_dues_scope.where(due_date: as_of..horizon).map do |due|
+      timeline_item(due.property.account, due.due_date, due.remaining_amount, due.amount, :rent, due)
     end)
     items.sort_by { |item| [ item[:due_date], item[:account].name ] }
   end
 
   def timeline_totals(days:)
     timeline(days: days).group_by { |item| item[:currency] }.transform_values do |rows|
+      installments = rows.select { |row| row[:kind] == :installment }
+      rent = rows.select { |row| row[:kind] == :rent }
       {
-        due: rows.sum(BigDecimal("0")) { |row| row[:amount] },
-        expected: rows.sum(BigDecimal("0")) { |row| row[:amount] }
+        installments_to_pay: installments.sum(BigDecimal("0")) { |row| row[:amount] },
+        rent_expected: rent.sum(BigDecimal("0")) { |row| row[:expected] }
       }
     end
   end
@@ -99,7 +101,17 @@ class Property::Portfolio
         expenses = forecasts.sum(BigDecimal("0")) { |forecast| forecast.periods[index][:expenses] }
         { label: label, rent: rent, installments: installments, expenses: expenses, net: rent - installments - expenses }
       end
-      { periods: periods, assumptions: forecasts.first&.assumptions || [] }
+      {
+        periods: periods,
+        assumptions: forecasts.first&.assumptions || [],
+        totals: {
+          rent: periods.sum(BigDecimal("0")) { |period| period[:rent] },
+          installments: periods.sum(BigDecimal("0")) { |period| period[:installments] },
+          expenses: periods.sum(BigDecimal("0")) { |period| period[:expenses] },
+          net: periods.sum(BigDecimal("0")) { |period| period[:net] }
+        },
+        arrears: forecasts.sum(BigDecimal("0")) { |forecast| forecast.arrears[:total] }
+      }
     end
   end
 
@@ -130,8 +142,8 @@ class Property::Portfolio
       end
     end
 
-    def timeline_item(account, due_date, amount, kind, record)
-      { account: account, due_date: due_date, amount: amount.to_d, currency: account.currency, kind: kind, record: record }
+    def timeline_item(account, due_date, amount, expected, kind, record)
+      { account: account, due_date: due_date, amount: amount.to_d, expected: expected.to_d, currency: account.currency, kind: kind, record: record }
     end
 
     def installments_scope

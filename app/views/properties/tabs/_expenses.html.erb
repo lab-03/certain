@@ -3,7 +3,7 @@
 <% can_write = AccountPolicy.new(Current.user, account).update? %>
 
 <div class="@container space-y-4">
-  <div class="grid grid-cols-2 gap-3">
+  <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
     <%= render DS::Card.new do %>
       <%= render DS::Stat.new(label: t(".expense_total"), value: format_money(Money.new(property.expense_total, account.currency)), value_class: "privacy-sensitive") %>
     <% end %>

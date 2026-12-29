@@ -15,7 +15,13 @@ class PropertyRentContractsController < ApplicationController
   end
 
   def update
-    @contract.update!(contract_params)
+    @contract.assign_attributes(contract_params)
+    if @contract.receipted_period_conflict?
+      redirect_to_property_tab("rent", alert: t(".receipted_overlap"))
+      return
+    end
+
+    @contract.save!
     @contract.generate_schedule! if @contract.status == "active"
     redirect_to_property_tab("rent", notice: t(".updated"))
   rescue ActiveRecord::RecordInvalid => e
@@ -43,7 +49,7 @@ class PropertyRentContractsController < ApplicationController
       raise_interval_months: renew_params[:raise_interval_months]
     )
     redirect_to_property_tab("rent", notice: t(".renewed"))
-  rescue ActiveRecord::RecordInvalid, ArgumentError => e
+  rescue ActiveRecord::RecordInvalid, ArgumentError, Date::Error => e
     redirect_to_property_tab("rent", alert: e.message)
   end
 

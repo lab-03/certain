@@ -102,17 +102,17 @@ class Property::Analytics
     end
 
     def settled_obligations
-      installment_rows = property.installments.includes(:payments).select(&:paid?)
+      installment_rows = property.installments.includes(:payments).select { |row| row.paid? || row.overdue?(as_of: as_of) }
       due_rows = PropertyRentDue.joins(:property_rent_contract)
                                 .where(property_rent_contracts: { property_id: property.id })
                                 .includes(:receipts)
-                                .select(&:paid?)
+                                .select { |due| due.paid? || due.overdue?(as_of: as_of) }
       installment_rows.map do |installment|
         paid_on = installment.payments.map(&:paid_on).max
-        { on_time: paid_on.present? && paid_on <= installment.grace_ends_on }
+        { on_time: installment.paid? && paid_on.present? && paid_on <= installment.grace_ends_on }
       end + due_rows.map do |due|
         received_on = due.receipts.map(&:received_on).max
-        { on_time: received_on.present? && received_on <= due.due_date }
+        { on_time: due.paid? && received_on.present? && received_on <= due.due_date }
       end
     end
 

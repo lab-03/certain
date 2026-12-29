@@ -29,6 +29,7 @@ en:
       saved: Payment plan saved.
     update:
       saved: Payment plan saved.
+      paid_outside_schedule: This plan cannot drop an installment that already has a payment.
     destroy:
       destroyed: Payment plan removed.
   property_installments:
@@ -59,6 +60,7 @@ en:
       created: Rent contract saved.
     update:
       updated: Rent contract updated.
+      receipted_overlap: This change would overlap a rent period that already has a receipt.
     destroy:
       destroyed: Rent contract removed.
     generate_schedule:
@@ -67,9 +69,11 @@ en:
       ended: Rent contract ended.
     renew:
       renewed: Rent contract renewed.
+      overlaps: A renewal must start after the current contract ends.
   property_rent_raises:
     create:
-      created: Rent raise applied to future unpaid dues.
+      created: Rent raise applied to future dues that have no receipt.
+      invalid_date: Enter a valid raise date.
   property_rent_receipts:
     create:
       created: Rent receipt recorded.

@@ -4,7 +4,7 @@
   <h3 class="text-sm font-medium text-primary mb-3"><%= title %></h3>
   <% if record %>
     <% overdue = record.overdue?(as_of: as_of) %>
-    <div class="grid grid-cols-2 gap-3">
+    <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
       <%= render DS::Stat.new(label: t("properties.next_payment.outstanding"), value: format_money(Money.new(record.remaining_amount, account.currency)), value_class: "privacy-sensitive", tone: overdue ? :warning : :primary) %>
       <%= render DS::Stat.new(label: t("properties.next_payment.due_date"), value: l(record.due_date, format: "%-d %b %Y"), hint: overdue ? t("properties.next_payment.days_overdue", count: record.days_overdue(as_of: as_of)) : t("properties.next_payment.days_left", count: record.days_until_due(as_of: as_of))) %>
     </div>

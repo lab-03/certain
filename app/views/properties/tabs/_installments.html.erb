@@ -9,7 +9,7 @@
 <div class="@container space-y-4">
   <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_installment"), record: property.next_installment(as_of: as_of), kind: :installment, as_of: as_of, can_write: can_write %>
 
-  <div class="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
+  <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-4">
     <%= render DS::Card.new do %>
       <%= render DS::Stat.new(label: t(".paid"), value: format_money(Money.new(property.installments.sum(:paid_amount), account.currency)), value_class: "privacy-sensitive") %>
     <% end %>
@@ -18,7 +18,7 @@
     <% end %>
     <%= render DS::Card.new do %>
       <% nxt = property.next_installment(as_of: as_of) %>
-      <%= render DS::Stat.new(label: t(".next_due"), value: nxt ? l(nxt.due_date) : t(".none"), hint: nxt ? format_money(Money.new(nxt.remaining_amount, account.currency)) : nil) %>
+      <%= render DS::Stat.new(label: t(".next_due"), value: nxt ? l(nxt.due_date, format: "%-d %b %Y") : t(".none"), hint: nxt ? format_money(Money.new(nxt.remaining_amount, account.currency)) : nil, value_class: "whitespace-nowrap") %>
     <% end %>
     <%= render DS::Card.new do %>
       <%= render DS::Stat.new(label: t(".progress"), value: property.installment_progress ? t(".progress_value", pct: property.installment_progress) : t(".none"), hint: t(".overdue_count", count: property.overdue_installments(as_of: as_of).count)) %>

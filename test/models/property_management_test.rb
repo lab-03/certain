@@ -169,12 +169,43 @@ class PropertyManagementTest < ActiveSupport::TestCase
     paid = contract.dues.chronological.first
     paid.record_receipt!(amount: paid.amount, received_on: paid.due_date)
 
-    contract.update!(start_date: Date.new(2026, 2, 1), rent_amount: 2000)
-    contract.generate_schedule!
+    contract.start_date = Date.new(2026, 2, 1)
+    contract.rent_amount = 2000
+    assert contract.receipted_period_conflict?
+    assert_raises(ArgumentError) { contract.generate_schedule! }
 
     assert PropertyRentDue.exists?(paid.id)
     assert paid.reload.paid?
-    assert_equal Date.new(2026, 2, 1), contract.dues.chronological.find { |due| due.due_date >= Date.new(2026, 2, 1) }.due_date
+    assert_equal Date.new(2026, 1, 15), paid.due_date
+  end
+
+  test "shrinking a plan is rejected when a paid installment falls outside it" do
+    plan = @property.create_installment_plan!(
+      total_amount: 100_000,
+      down_payment: 0,
+      frequency: "annual",
+      installment_count: 4,
+      start_date: Date.new(2026, 1, 31)
+    )
+    plan.generate_schedule!
+    last = @property.installments.generated.chronological.last
+    last.record_payment!(amount: last.amount, paid_on: last.due_date)
+
+    plan.installment_count = 2
+    assert_raises(ArgumentError) { plan.generate_schedule! }
+    assert PropertyInstallment.exists?(last.id)
+    assert_equal 1, last.payments.count
+  end
+
+  test "forecast uses twelve calendar months and keeps arrears separate" do
+    @property.installments.create!(kind: "installment", due_date: Date.current - 10, amount: 4_000)
+    @property.installments.create!(kind: "installment", due_date: Date.current + 10, amount: 2_000)
+    forecast = @property.forecast(as_of: Date.current, months: 12, bucket: "month")
+
+    assert_equal 12, forecast.periods.size
+    assert_equal forecast.periods.sum { |period| period[:net] }, forecast.totals[:net]
+    assert_equal BigDecimal("4000"), forecast.arrears[:installments]
+    assert forecast.periods.none? { |period| period[:installments] == BigDecimal("4000") }
   end
 
   test "rejects an unbounded installment count and rent span" do

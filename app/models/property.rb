@@ -204,7 +204,7 @@ class Property < ApplicationRecord
   end
 
   def overdue_installments(as_of: Date.current)
-    installments.outstanding.where("due_date < ?", as_of).chronological
+    installments.outstanding.where("due_date + grace_period_days < ?", as_of).chronological
   end
 
   def active_rent_contract

@@ -17,12 +17,15 @@
     <%= render DS::Button.new(text: t("properties.forecast.update"), type: :submit, variant: :secondary) %>
   <% end %>
 
-  <div class="grid grid-cols-2 gap-3 mb-3">
+  <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2 mb-3">
     <%= render DS::Stat.new(label: t("properties.forecast.rent_in"), value: format_money(Money.new(forecast.totals[:rent], account.currency)), value_class: "privacy-sensitive") %>
     <%= render DS::Stat.new(label: t("properties.forecast.installments_out"), value: format_money(Money.new(forecast.totals[:installments], account.currency)), value_class: "privacy-sensitive") %>
     <%= render DS::Stat.new(label: t("properties.forecast.expenses"), value: format_money(Money.new(forecast.totals[:expenses], account.currency)), value_class: "privacy-sensitive") %>
     <%= render DS::Stat.new(label: t("properties.forecast.net"), value: format_money(Money.new(forecast.totals[:net], account.currency)), value_class: "privacy-sensitive") %>
   </div>
+  <% if forecast.arrears[:total].positive? %>
+    <p class="text-xs text-warning mb-3"><%= t("properties.forecast.arrears", amount: format_money(Money.new(forecast.arrears[:total], account.currency))) %></p>
+  <% end %>
   <p class="text-xs text-secondary mb-3">
     <%= t("properties.forecast.remaining", amount: format_money(Money.new(forecast.remaining_installments, account.currency))) %>
     <% if forecast.payoff_on %>
@@ -31,7 +34,7 @@
   </p>
 
   <div class="space-y-2">
-    <% forecast.periods.first(forecast.bucket == "year" ? 5 : 12).each do |period| %>
+    <% forecast.periods.each do |period| %>
       <div class="flex justify-between gap-3 text-sm">
         <span class="text-secondary"><%= period[:label] %></span>
         <span class="privacy-sensitive whitespace-nowrap"><%= format_money(Money.new(period[:net], account.currency)) %></span>

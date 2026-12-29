@@ -10,10 +10,9 @@ class Property::RentSchedule
     @contract = contract
   end
 
-  def generate!
-    currency = @contract.property.account.currency
+  def periods
     months = FREQUENCIES.fetch(@contract.payment_frequency)
-    dues = []
+    rows = []
     index = 0
 
     loop do
@@ -22,14 +21,19 @@ class Property::RentSchedule
       raise ArgumentError, "rent schedule cannot exceed #{MAX_DUES} dues" if index >= MAX_DUES
 
       period_end = [ @contract.start_date + ((index + 1) * months).months - 1.day, @contract.end_date ].min
-      dues << {
-        due_date: period_start,
-        period_start: period_start,
-        period_end: period_end,
-        amount: rent_for(period_start, currency)
-      }
+      rows << { due_date: period_start, period_start: period_start, period_end: period_end }
       index += 1
     end
+    rows
+  end
+
+  def generate!
+    if @contract.receipted_period_conflict?
+      raise ArgumentError, I18n.t("property_rent_contracts.update.receipted_overlap")
+    end
+
+    currency = @contract.property.account.currency
+    dues = periods.map { |period| period.merge(amount: rent_for(period[:period_start], currency)) }
 
     desired_dates = dues.map { |attrs| attrs[:due_date] }
 

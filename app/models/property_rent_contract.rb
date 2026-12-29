@@ -60,6 +60,18 @@ class PropertyRentContract < ApplicationRecord
     current_rent * periods_per_year
   end
 
+  def receipted_period_conflict?
+    receipted = dues.where("received_amount > 0").to_a
+    return false if receipted.empty?
+
+    desired = Property::RentSchedule.new(self).periods
+    receipted.any? do |due|
+      desired.any? do |period|
+        period[:due_date] != due.due_date && period[:period_start] <= due.period_end && period[:period_end] >= due.period_start
+      end
+    end
+  end
+
   def pricing
     @pricing ||= Property::RentPricing.new(self)
   end
@@ -93,6 +105,11 @@ class PropertyRentContract < ApplicationRecord
   end
 
   def renew!(start_date:, end_date:, rent_amount:, annual_increase_percent: nil, raise_kind: nil, raise_value: nil, raise_interval_months: nil)
+    renewal_start = start_date.is_a?(Date) ? start_date : Date.iso8601(start_date.to_s)
+    if renewal_start <= end_date_was_or_current
+      raise ArgumentError, I18n.t("property_rent_contracts.renew.overlaps")
+    end
+
     transaction do
       update!(status: "ended") if status == "active"
       successor = property.rent_contracts.create!(
@@ -123,6 +140,10 @@ class PropertyRentContract < ApplicationRecord
       return if end_date >= start_date
 
       errors.add(:end_date, :after_or_equal_to, date: start_date)
+    end
+
+    def end_date_was_or_current
+      end_date
     end
 
     def sync_raise_rule

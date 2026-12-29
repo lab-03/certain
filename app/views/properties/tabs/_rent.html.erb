@@ -5,7 +5,7 @@
 <div class="@container space-y-4">
   <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_rent"), record: property.next_rent_due, kind: :rent, as_of: as_of, can_write: can_write, contract: property.active_rent_contract %>
 
-  <div class="grid grid-cols-2 gap-3">
+  <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
     <%= render DS::Card.new do %>
       <%= render DS::Stat.new(label: t(".collected"), value: format_money(Money.new(property.collected_rent_amount, account.currency)), value_class: "privacy-sensitive") %>
     <% end %>
@@ -23,7 +23,7 @@
       <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between mb-3">
         <div>
           <h3 class="text-sm font-medium text-primary"><%= contract.tenant_name %></h3>
-          <p class="text-xs text-secondary"><%= l(contract.start_date) %> – <%= l(contract.end_date) %> · <%= t("properties.contract_statuses.#{contract.status}") %></p>
+          <p class="text-xs text-secondary"><%= l(contract.start_date, format: "%-d %b %Y") %> – <%= l(contract.end_date, format: "%-d %b %Y") %> · <%= t("properties.contract_statuses.#{contract.status}") %></p>
         </div>
         <% if can_write && contract.status == "active" %>
           <%= render DS::Button.new(text: t(".end_contract"), href: end_contract_property_rent_contract_path(account, contract), method: :patch, variant: :outline) %>
@@ -75,8 +75,7 @@
               <li class="text-xs text-secondary">
                 <%= l(event[:effective_on], format: "%-d %b %Y") %>
                 · <%= t("properties.raise_sources.#{event[:source]}") %>
-                · <%= format_money(Money.new(event[:previous_rent], account.currency)) %>
-                → <%= format_money(Money.new(event[:resulting_rent], account.currency)) %>
+                <span class="whitespace-nowrap privacy-sensitive"><%= format_money(Money.new(event[:previous_rent], account.currency)) %> → <%= format_money(Money.new(event[:resulting_rent], account.currency)) %></span>
               </li>
             <% end %>
           </ul>
@@ -89,9 +88,13 @@
             <% preview_kind = params[:preview_kind].presence || "percent" %>
             <% preview_value = params[:preview_value] %>
             <% preview_date = params[:preview_date].presence || (as_of + 1.month).to_s %>
-            <% if preview_value.present? %>
-              <% preview = contract.pricing.preview_one_off(effective_on: Date.parse(preview_date), kind: preview_kind, value: preview_value) %>
+            <% preview_on = Date.iso8601(preview_date) rescue nil %>
+            <% if preview_value.present? && preview_on %>
+              <% preview = contract.pricing.preview_one_off(effective_on: preview_on, kind: preview_kind, value: preview_value) %>
               <p class="text-sm text-primary mb-2"><%= t(".raise_preview", previous: format_money(Money.new(preview[:previous_rent], account.currency)), resulting: format_money(Money.new(preview[:resulting_rent], account.currency))) %></p>
+              <p class="text-xs text-secondary mb-2"><%= t(".raise_keeps_receipts") %></p>
+            <% elsif params[:preview_date].present? && preview_on.nil? %>
+              <p class="text-sm text-warning mb-2"><%= t(".invalid_preview_date") %></p>
             <% end %>
             <%= form_with url: account_path(account, tab: "rent"), method: :get, class: "space-y-2 mb-3" do %>
               <%= hidden_field_tag :tab, "rent" %>

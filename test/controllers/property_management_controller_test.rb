@@ -95,6 +95,45 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_path(@account)
   end
 
+  test "one-off raise, preview, renewal, forecast, and filters do not return 500" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Mona Hassan",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+
+    post property_rent_contract_raises_path(@account, contract), params: {
+      property_rent_raise: { effective_on: 1.month.from_now.to_date.iso8601, kind: "percent", value: 5 }
+    }
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal 1, contract.rent_raises.count
+
+    get account_path(@account, tab: "rent", preview_date: "not-a-date", preview_value: 5, preview_kind: "percent")
+    assert_response :success
+
+    post property_rent_contract_raises_path(@account, contract), params: {
+      property_rent_raise: { effective_on: "not-a-date", kind: "percent", value: 5 }
+    }
+    assert_redirected_to account_path(@account, tab: "rent")
+
+    post renew_property_rent_contract_path(@account, contract), params: {
+      property_rent_contract: { start_date: contract.start_date, end_date: contract.end_date, rent_amount: 11_000 }
+    }
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal "active", contract.reload.status
+
+    get account_path(@account, tab: "overview", forecast_months: 12, forecast_bucket: "month", continue_rent: 1)
+    assert_response :success
+    get account_path(@account, tab: "installments", schedule_status: "overdue")
+    assert_response :success
+    get properties_path(timeline_days: 30, forecast_months: 12, forecast_bucket: "year")
+    assert_response :success
+  end
+
   test "unshared same-family member cannot manage installments" do
     sign_in users(:family_member)
     post property_installment_plan_path(@account), params: {

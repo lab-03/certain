@@ -541,7 +541,18 @@ class Family::DataImporter
     def restore_property_management!(property, accountable_data)
       restore_installment_plan!(property, accountable_data["installment_plan"])
       Array.wrap(accountable_data["installments"]).each { |row| restore_installment!(property, row) }
-      Array.wrap(accountable_data["rent_contracts"]).each { |row| restore_rent_contract!(property, row) }
+      restored_contracts = {}
+      Array.wrap(accountable_data["rent_contracts"]).each do |row|
+        contract = restore_rent_contract!(property, row)
+        restored_contracts[row["id"]] = contract if contract && row["id"].present?
+      end
+      Array.wrap(accountable_data["rent_contracts"]).each do |row|
+        next if row["renewed_from_id"].blank?
+
+        contract = restored_contracts[row["id"]]
+        source = restored_contracts[row["renewed_from_id"]]
+        contract&.update!(renewed_from: source) if source
+      end
       Array.wrap(accountable_data["expenses"]).each { |row| restore_expense!(property, row) }
     end
 
@@ -585,6 +596,7 @@ class Family::DataImporter
         end
         due.refresh_received_amount! if due.receipts.any?
       end
+      contract
     end
 
     def restore_expense!(property, data)
