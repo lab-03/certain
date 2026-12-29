@@ -198,7 +198,70 @@ class CashRunwayTest < ActiveSupport::TestCase
     assert runway.removals.any? { |removal| removal.kind == :cost_tag }
   end
 
-  test "subtracts recorded property receipts from history when bank rows are unmatched" do
+  test "does not subtract a recorded receipt twice when the bank row is cost-tagged" do
+    tag = tags(:one)
+    properties(:one).update!(cost_tag: tag)
+    property = properties(:one)
+    contract = property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: @as_of.beginning_of_month - 3.months,
+      end_date: 1.year.from_now.to_date,
+      rent_amount: 800,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+
+    3.times do |index|
+      month = (@as_of.beginning_of_month - (index + 1).months) + 4.days
+      create_transaction(account: accounts(:depository), amount: -2000, date: month, name: "Salary")
+      tagged = create_transaction(account: accounts(:depository), amount: -800, date: month, name: "Tagged rent")
+      tagged.entryable.tags << tag
+      due = contract.dues.find { |row| row.due_date.beginning_of_month == month.beginning_of_month }
+      due.record_receipt!(amount: 800, received_on: month) if due
+    end
+
+    runway = CashRunway.new(user: @user, setting: @setting, as_of: @as_of)
+    assert_equal BigDecimal("2000"), runway.historical_income
+  end
+
+  test "a recorded receipt with no bank row does not reduce other income" do
+    property = properties(:one)
+    contract = property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: @as_of.beginning_of_month - 3.months,
+      end_date: 1.year.from_now.to_date,
+      rent_amount: 800,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+
+    3.times do |index|
+      month = (@as_of.beginning_of_month - (index + 1).months) + 4.days
+      create_transaction(account: accounts(:depository), amount: -2000, date: month, name: "Salary")
+      due = contract.dues.find { |row| row.due_date.beginning_of_month == month.beginning_of_month }
+      due.record_receipt!(amount: 800, received_on: month) if due
+    end
+
+    runway = CashRunway.new(user: @user, setting: @setting, as_of: @as_of)
+    assert_equal BigDecimal("2000"), runway.historical_income
+  end
+
+  test "a recorded installment with no bank row does not reduce other spending" do
+    property = properties(:one)
+    3.times do |index|
+      month = (@as_of.beginning_of_month - (index + 1).months) + 4.days
+      create_transaction(account: accounts(:depository), amount: 400, date: month, name: "Groceries")
+      installment = property.installments.create!(kind: "one_off", due_date: month, amount: 500, label: "Charge")
+      installment.record_payment!(amount: 500, paid_on: month)
+    end
+
+    runway = CashRunway.new(user: @user, setting: @setting, as_of: @as_of)
+    assert_equal BigDecimal("400"), runway.historical_spending
+  end
+
+  test "matches recorded property receipts to bank rows in the same month" do
     property = properties(:one)
     contract = property.rent_contracts.create!(
       tenant_name: "Nour Ali",

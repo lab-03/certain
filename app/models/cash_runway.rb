@@ -190,8 +190,6 @@ class CashRunway
           end
         end
 
-        subtract_unmatched_recorded_property_flows(income_months, spending_months, matched_ids)
-
         {
           income: median(income_months.values),
           spending: median(spending_months.values)
@@ -226,27 +224,29 @@ class CashRunway
     end
 
     def removal_reason(transaction, entry, matched_ids)
+      matched = match_recorded_property_flow(transaction, entry, matched_ids)
       if transaction.category_id.present? && excluded_category_ids.include?(transaction.category_id)
         return :category
       end
       return :cost_tag if (transaction.tags.map(&:id) & property_cost_tag_ids).any?
-      return :recorded_property if match_recorded_property_flow(transaction, entry, matched_ids)
+      return :recorded_property if matched
 
       nil
     end
 
     def match_recorded_property_flow(transaction, entry, matched_ids)
-      recorded_property_flows.each do |flow|
-        next if matched_ids.include?(flow[:id])
-        next unless flow[:income] == income_transaction?(transaction, entry)
-        next unless flow[:currency] == entry.currency
-        next unless flow[:amount] == entry.amount.abs
-        next unless (flow[:date] - entry.date).abs <= MATCH_WINDOW_DAYS
-
-        matched_ids << flow[:id]
-        return true
+      candidates = recorded_property_flows.select do |flow|
+        !matched_ids.include?(flow[:id]) &&
+          flow[:income] == income_transaction?(transaction, entry) &&
+          flow[:currency] == entry.currency &&
+          flow[:amount] == entry.amount.abs
       end
-      false
+      flow = candidates.find { |candidate| (candidate[:date] - entry.date).abs <= MATCH_WINDOW_DAYS }
+      flow ||= candidates.find { |candidate| candidate[:date].beginning_of_month == entry.date.beginning_of_month }
+      return false unless flow
+
+      matched_ids << flow[:id]
+      true
     end
 
     def recorded_property_flows
@@ -278,25 +278,6 @@ class CashRunway
         end
 
         flows
-      end
-    end
-
-    def subtract_unmatched_recorded_property_flows(income_months, spending_months, matched_ids)
-      recorded_property_flows.each do |flow|
-        next if matched_ids.include?(flow[:id])
-
-        converted = convert(flow[:amount], flow[:currency], flow[:date])
-        next if converted.nil?
-
-        month = flow[:date].beginning_of_month
-        if flow[:income]
-          removed = [ income_months[month], converted ].min
-          income_months[month] -= removed
-        else
-          removed = [ spending_months[month], converted ].min
-          spending_months[month] -= removed
-        end
-        record_removal(:recorded_property, flow[:label], removed, flow[:income] ? :income : :spending) if removed.positive?
       end
     end
 
