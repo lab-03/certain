@@ -1,0 +1,52 @@
+<%# locals: (account:, analytics:) %>
+
+<%= render DS::Card.new do %>
+  <h3 class="text-sm font-medium text-primary mb-3"><%= t("properties.analytics.title") %></h3>
+  <div class="grid grid-cols-2 gap-3">
+    <%= render DS::Stat.new(label: t("properties.analytics.rent_due"), value: format_money(Money.new(analytics.rent_due_to_date, account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::Stat.new(label: t("properties.analytics.rent_collected"), value: format_money(Money.new(analytics.rent_collected, account.currency)), value_class: "privacy-sensitive") %>
+    <%= render DS::Stat.new(label: t("properties.analytics.collection_rate"), value: analytics.collection_rate ? t("properties.analytics.percent", pct: analytics.collection_rate) : t("properties.analytics.none")) %>
+    <%= render DS::Stat.new(label: t("properties.analytics.on_time_rate"), value: analytics.on_time_rate ? t("properties.analytics.percent", pct: analytics.on_time_rate) : t("properties.analytics.none")) %>
+    <%= render DS::Stat.new(label: t("properties.analytics.gross_yield"), value: analytics.gross_yield ? t("properties.analytics.percent", pct: analytics.gross_yield) : t("properties.analytics.none")) %>
+    <%= render DS::Stat.new(label: t("properties.analytics.net_yield"), value: analytics.net_yield ? t("properties.analytics.percent", pct: analytics.net_yield) : t("properties.analytics.none")) %>
+    <%= render DS::Stat.new(label: t("properties.analytics.appreciation"), value: analytics.appreciation_percent ? t("properties.analytics.percent", pct: analytics.appreciation_percent) : t("properties.analytics.none")) %>
+    <%= render DS::Stat.new(label: t("properties.analytics.occupancy"), value: analytics.occupancy.present? ? t("properties.occupancy_statuses.#{analytics.occupancy}") : t("properties.analytics.none")) %>
+  </div>
+
+  <% bars = analytics.monthly_bars %>
+  <% if bars.any? { |bar| bar[:income].positive? || bar[:expense].positive? } %>
+    <div class="mt-4">
+      <p class="text-xs text-secondary mb-2"><%= t("properties.analytics.cash_flow_hint") %></p>
+      <div class="w-full h-44 privacy-sensitive"
+        data-controller="bar-chart"
+        data-bar-chart-data-value="<%= bars.to_json %>"
+        data-bar-chart-currency-value="<%= account.currency %>"
+        data-bar-chart-income-label-value="<%= t("properties.analytics.rent_in") %>"
+        data-bar-chart-expense-label-value="<%= t("properties.analytics.money_out") %>">
+      </div>
+    </div>
+  <% end %>
+
+  <% segments = analytics.expense_donut_segments %>
+  <% if segments.any? %>
+    <div class="mt-4">
+      <p class="text-xs text-secondary mb-2"><%= t("properties.analytics.expenses_by_category") %></p>
+      <div class="h-40 relative"
+        data-controller="donut-chart"
+        data-donut-chart-segments-value="<%= segments.to_json %>">
+        <div data-donut-chart-target="chartContainer" class="absolute inset-0 pointer-events-none"></div>
+        <div data-donut-chart-target="contentContainer" class="flex justify-center items-center h-full">
+          <div data-donut-chart-target="defaultContent"></div>
+        </div>
+      </div>
+      <ul class="mt-2 space-y-1">
+        <% analytics.expenses_by_category.each do |category, amount| %>
+          <li class="flex justify-between gap-3 text-sm">
+            <span class="text-secondary"><%= t("property_expenses.categories.#{category}") %></span>
+            <span class="privacy-sensitive"><%= format_money(Money.new(amount, account.currency)) %></span>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+<% end %>

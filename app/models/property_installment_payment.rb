@@ -4,6 +4,7 @@ class PropertyInstallmentPayment < ApplicationRecord
 
   validates :amount, numericality: { greater_than: 0 }
   validates :paid_on, presence: true
+  validates :payment_method, inclusion: { in: PropertyInstallment::PAYMENT_METHODS }, allow_blank: true
 
   after_destroy :refresh_installment_paid_amount
 

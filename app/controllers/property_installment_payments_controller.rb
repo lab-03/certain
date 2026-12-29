@@ -9,7 +9,10 @@ class PropertyInstallmentPaymentsController < ApplicationController
     payment = @installment.record_payment!(
       amount: payment_params[:amount],
       paid_on: payment_params[:paid_on].presence || Date.current,
-      notes: payment_params[:notes]
+      notes: payment_params[:notes],
+      payment_method: payment_params[:payment_method],
+      reference_number: payment_params[:reference_number],
+      payee: payment_params[:payee]
     )
     attach_files(payment)
     redirect_to_property_tab("installments", notice: t(".created"))
@@ -29,7 +32,7 @@ class PropertyInstallmentPaymentsController < ApplicationController
     end
 
     def payment_params
-      params.require(:property_installment_payment).permit(:amount, :paid_on, :notes)
+      params.require(:property_installment_payment).permit(:amount, :paid_on, :notes, :payment_method, :reference_number, :payee)
     end
 
     def attach_files(record)

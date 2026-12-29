@@ -36,6 +36,8 @@ en:
       down_payment: Down payment
       installment: Installment
       installment_n: "Installment %{number}"
+      balloon: Extra payment
+      balloon_n: "Extra payment %{number}"
       maintenance_deposit: Maintenance deposit
       delivery: Delivery payment
       one_off: One-off payment
@@ -63,6 +65,11 @@ en:
       schedule_generated: Rent schedule generated.
     end_contract:
       ended: Rent contract ended.
+    renew:
+      renewed: Rent contract renewed.
+  property_rent_raises:
+    create:
+      created: Rent raise applied to future unpaid dues.
   property_rent_receipts:
     create:
       created: Rent receipt recorded.

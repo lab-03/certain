@@ -198,6 +198,121 @@ class PropertyManagementTest < ActiveSupport::TestCase
     assert_not contract.valid?
   end
 
+  test "balloon extras stay interest-free and inside the plan total" do
+    plan = @property.create_installment_plan!(
+      total_amount: 120_000,
+      down_payment: 20_000,
+      frequency: "quarterly",
+      installment_count: 4,
+      start_date: Date.new(2026, 1, 1),
+      extra_amount: 10_000,
+      extra_frequency: "annual",
+      extra_count: 2,
+      grace_period_days: 5,
+      payee: "Palm Hills"
+    )
+    plan.generate_schedule!
+
+    balloons = @property.installments.where(kind: "balloon")
+    assert_equal 2, balloons.count
+    assert_equal BigDecimal("20000"), balloons.sum(:amount)
+    assert_equal BigDecimal("120000"), @property.installments.generated.sum(:amount)
+    assert_equal 5, balloons.first.grace_period_days
+    assert_equal "Palm Hills", balloons.first.payee
+  end
+
+  test "grace period delays overdue status" do
+    installment = @property.installments.create!(kind: "one_off", due_date: Date.new(2026, 6, 1), amount: 1000, grace_period_days: 5)
+    assert installment.in_grace?(as_of: Date.new(2026, 6, 4))
+    assert_not installment.overdue?(as_of: Date.new(2026, 6, 4))
+    assert installment.overdue?(as_of: Date.new(2026, 6, 7))
+  end
+
+  test "one-off raise updates unpaid future dues and leaves receipts alone" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.new(2026, 1, 1),
+      end_date: Date.new(2026, 6, 30),
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      annual_increase_percent: 0,
+      status: "active"
+    )
+    contract.generate_schedule!
+    paid = contract.dues.chronological.first
+    paid.record_receipt!(amount: paid.amount, received_on: paid.due_date, payment_method: "cheque", reference_number: "CH-1")
+
+    contract.apply_one_off_raise!(effective_on: Date.new(2026, 3, 1), kind: "percent", value: 10)
+
+    assert_equal BigDecimal("10000"), paid.reload.amount
+    assert_equal BigDecimal("10000"), paid.received_amount
+    later = contract.dues.find_by!(due_date: Date.new(2026, 3, 1))
+    assert_equal BigDecimal("11000"), later.amount
+    assert_equal 1, contract.rent_raises.count
+  end
+
+  test "renewing a contract keeps the old schedule and starts a new one" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.new(2026, 1, 1),
+      end_date: Date.new(2026, 12, 31),
+      rent_amount: 10_000,
+      payment_frequency: "annual",
+      status: "active"
+    )
+    contract.generate_schedule!
+    successor = contract.renew!(start_date: Date.new(2027, 1, 1), end_date: Date.new(2027, 12, 31), rent_amount: 12_000)
+
+    assert_equal "ended", contract.reload.status
+    assert_equal contract.id, successor.renewed_from_id
+    assert_equal BigDecimal("12000"), successor.dues.first.amount
+    assert_equal 1, contract.dues.count
+  end
+
+  test "forecast uses raises and does not create records" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.current.beginning_of_month,
+      end_date: 11.months.from_now.to_date,
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      annual_increase_percent: 10,
+      status: "active"
+    )
+    contract.generate_schedule!
+    @property.installments.create!(kind: "installment", due_date: 1.month.from_now.to_date, amount: 5_000)
+
+    assert_no_difference [ "PropertyRentDue.count", "PropertyInstallment.count", "PropertyExpense.count" ] do
+      forecast = @property.forecast(months: 12, bucket: "month", continue_rent: false)
+      assert forecast.periods.any?
+      assert forecast.assumptions.any?
+      assert forecast.totals[:rent].positive?
+    end
+  end
+
+  test "analytics report collection rate and appreciation" do
+    @property.update!(purchase_price: 100_000, occupancy_status: "rented")
+    @account.update!(balance: 120_000)
+    @property.reload
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: 2.months.ago.to_date,
+      end_date: 10.months.from_now.to_date,
+      rent_amount: 1_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+    due = contract.dues.chronological.first
+    due.record_receipt!(amount: due.amount, received_on: due.due_date)
+
+    analytics = @property.analytics
+    assert analytics.collection_rate.positive?
+    expected = (((@account.reload.balance.to_d - 100_000) / 100_000) * 100).round(1)
+    assert_equal expected, analytics.appreciation_percent
+    assert_equal "rented", analytics.occupancy
+  end
+
   test "portfolio totals stay grouped by currency and hide unshared properties" do
     other = families(:dylan_family).accounts.create!(
       name: "Cairo flat",

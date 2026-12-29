@@ -9,7 +9,9 @@ class PropertyRentReceiptsController < ApplicationController
     receipt = @due.record_receipt!(
       amount: receipt_params[:amount],
       received_on: receipt_params[:received_on].presence || Date.current,
-      notes: receipt_params[:notes]
+      notes: receipt_params[:notes],
+      payment_method: receipt_params[:payment_method],
+      reference_number: receipt_params[:reference_number]
     )
     attach_files(receipt)
     redirect_to_property_tab("rent", notice: t(".created"))
@@ -30,7 +32,7 @@ class PropertyRentReceiptsController < ApplicationController
     end
 
     def receipt_params
-      params.require(:property_rent_receipt).permit(:amount, :received_on, :notes)
+      params.require(:property_rent_receipt).permit(:amount, :received_on, :notes, :payment_method, :reference_number)
     end
 
     def attach_files(record)

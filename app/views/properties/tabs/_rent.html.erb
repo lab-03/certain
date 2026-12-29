@@ -3,6 +3,8 @@
 <% can_write = AccountPolicy.new(Current.user, account).update? %>
 
 <div class="@container space-y-4">
+  <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_rent"), record: property.next_rent_due, kind: :rent, as_of: as_of, can_write: can_write, contract: property.active_rent_contract %>
+
   <div class="grid grid-cols-2 gap-3">
     <%= render DS::Card.new do %>
       <%= render DS::Stat.new(label: t(".collected"), value: format_money(Money.new(property.collected_rent_amount, account.currency)), value_class: "privacy-sensitive") %>
@@ -28,8 +30,11 @@
         <% end %>
       </div>
       <dl class="space-y-2 mb-4">
-        <%= render DS::DetailRow.new(label: t(".rent_amount"), value: format_money(Money.new(contract.rent_amount, account.currency)), value_class: "privacy-sensitive") %>
-        <%= render DS::DetailRow.new(label: t(".annual_increase_percent"), value: t(".increase_value", pct: contract.annual_increase_percent)) %>
+        <%= render DS::DetailRow.new(label: t(".current_rent"), value: format_money(Money.new(contract.current_rent(as_of: as_of), account.currency)), value_class: "privacy-sensitive") %>
+        <%= render DS::DetailRow.new(label: t(".starting_rent"), value: format_money(Money.new(contract.rent_amount, account.currency)), value_class: "privacy-sensitive") %>
+        <% next_raise = contract.pricing.next_raise(as_of: as_of) %>
+        <%= render DS::DetailRow.new(label: t(".next_raise"), value: next_raise ? t(".next_raise_value", date: l(next_raise[:effective_on], format: "%-d %b %Y"), amount: format_money(Money.new(contract.pricing.amount_on(next_raise[:effective_on]), account.currency))) : t(".none")) %>
+        <%= render DS::DetailRow.new(label: t(".raise_rule"), value: t(".raise_rule_value", kind: t("properties.raise_kinds.#{contract.raise_kind}"), value: contract.raise_value.presence || contract.annual_increase_percent, months: contract.raise_interval_months)) %>
         <%= render DS::DetailRow.new(label: t(".security_deposit"), value: format_money(Money.new(contract.security_deposit, account.currency)), value_class: "privacy-sensitive") %>
         <% if contract.tenant_phone.present? %>
           <%= render DS::DetailRow.new(label: t(".tenant_phone"), value: contract.tenant_phone) %>
@@ -46,6 +51,9 @@
               <%= form.money_field :rent_amount, label: t(".rent_amount"), default_currency: account.currency %>
               <%= form.select :payment_frequency, PropertyRentContract::FREQUENCIES.map { |frequency| [ t("properties.frequencies.#{frequency}"), frequency ] }, { label: t(".payment_frequency") } %>
               <%= form.number_field :annual_increase_percent, label: t(".annual_increase_percent"), min: 0, step: "0.01" %>
+              <%= form.select :raise_kind, Property::RentPricing::KINDS.map { |kind| [ t("properties.raise_kinds.#{kind}"), kind ] }, { label: t(".raise_kind") } %>
+              <%= form.number_field :raise_value, label: t(".raise_value"), min: 0, step: "0.01" %>
+              <%= form.number_field :raise_interval_months, label: t(".raise_interval_months"), min: 1, max: 120 %>
               <%= form.money_field :security_deposit, label: t(".security_deposit"), default_currency: account.currency %>
               <%= form.date_field :start_date, label: t(".start_date") %>
               <%= form.date_field :end_date, label: t(".end_date") %>
@@ -56,6 +64,60 @@
             </div>
           <% end %>
         <% end %>
+      <% end %>
+
+      <% history = contract.pricing.history(as_of: as_of) %>
+      <% if history.any? %>
+        <div class="mt-3">
+          <p class="text-xs text-secondary mb-1"><%= t(".raise_history") %></p>
+          <ul class="space-y-1">
+            <% history.each do |event| %>
+              <li class="text-xs text-secondary">
+                <%= l(event[:effective_on], format: "%-d %b %Y") %>
+                · <%= t("properties.raise_sources.#{event[:source]}") %>
+                · <%= format_money(Money.new(event[:previous_rent], account.currency)) %>
+                → <%= format_money(Money.new(event[:resulting_rent], account.currency)) %>
+              </li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+
+      <% if can_write && contract.status == "active" %>
+        <div class="mt-3 space-y-3">
+          <%= render DS::Disclosure.new(title: t(".one_off_raise")) do %>
+            <% preview_kind = params[:preview_kind].presence || "percent" %>
+            <% preview_value = params[:preview_value] %>
+            <% preview_date = params[:preview_date].presence || (as_of + 1.month).to_s %>
+            <% if preview_value.present? %>
+              <% preview = contract.pricing.preview_one_off(effective_on: Date.parse(preview_date), kind: preview_kind, value: preview_value) %>
+              <p class="text-sm text-primary mb-2"><%= t(".raise_preview", previous: format_money(Money.new(preview[:previous_rent], account.currency)), resulting: format_money(Money.new(preview[:resulting_rent], account.currency))) %></p>
+            <% end %>
+            <%= form_with url: account_path(account, tab: "rent"), method: :get, class: "space-y-2 mb-3" do %>
+              <%= hidden_field_tag :tab, "rent" %>
+              <%= date_field_tag :preview_date, preview_date, autocomplete: "off" %>
+              <%= select_tag :preview_kind, options_for_select(Property::RentPricing::KINDS.map { |kind| [ t("properties.raise_kinds.#{kind}"), kind ] }, preview_kind) %>
+              <%= number_field_tag :preview_value, preview_value, step: "0.01", min: 0, autocomplete: "off" %>
+              <%= render DS::Button.new(text: t(".preview_raise"), type: :submit, variant: :secondary) %>
+            <% end %>
+            <%= styled_form_with url: property_rent_contract_raises_path(account, contract), method: :post, class: "space-y-2" do |form| %>
+              <%= form.date_field :effective_on, name: "property_rent_raise[effective_on]", value: preview_date, label: t(".effective_on") %>
+              <%= form.select :kind, Property::RentPricing::KINDS.map { |kind| [ t("properties.raise_kinds.#{kind}"), kind ] }, { label: t(".raise_kind"), selected: preview_kind }, name: "property_rent_raise[kind]" %>
+              <%= form.number_field :value, name: "property_rent_raise[value]", value: preview_value, min: 0, step: "0.01", label: t(".raise_value") %>
+              <%= form.text_area :notes, name: "property_rent_raise[notes]", label: t(".notes"), rows: 2 %>
+              <%= render DS::Button.new(text: t(".apply_raise"), type: :submit) %>
+            <% end %>
+          <% end %>
+
+          <%= render DS::Disclosure.new(title: t(".renew_contract")) do %>
+            <%= styled_form_with model: contract, url: renew_property_rent_contract_path(account, contract), method: :post, class: "space-y-2" do |form| %>
+              <%= form.date_field :start_date, value: contract.end_date + 1.day, label: t(".start_date") %>
+              <%= form.date_field :end_date, value: contract.end_date + 1.year, label: t(".end_date") %>
+              <%= form.money_field :rent_amount, value: contract.current_rent(as_of: as_of), label: t(".rent_amount"), default_currency: account.currency %>
+              <%= render DS::Button.new(text: t(".renew_contract"), type: :submit) %>
+            <% end %>
+          <% end %>
+        </div>
       <% end %>
 
       <% if contract.dues.any? %>
@@ -98,6 +160,9 @@
           <%= form.money_field :rent_amount, label: t(".rent_amount"), default_currency: account.currency %>
           <%= form.select :payment_frequency, PropertyRentContract::FREQUENCIES.map { |frequency| [ t("properties.frequencies.#{frequency}"), frequency ] }, { label: t(".payment_frequency") } %>
           <%= form.number_field :annual_increase_percent, label: t(".annual_increase_percent"), min: 0, step: "0.01" %>
+          <%= form.select :raise_kind, Property::RentPricing::KINDS.map { |kind| [ t("properties.raise_kinds.#{kind}"), kind ] }, { label: t(".raise_kind") } %>
+          <%= form.number_field :raise_value, label: t(".raise_value"), min: 0, step: "0.01" %>
+          <%= form.number_field :raise_interval_months, label: t(".raise_interval_months"), min: 1, max: 120 %>
           <%= form.money_field :security_deposit, label: t(".security_deposit"), default_currency: account.currency %>
           <%= form.date_field :start_date, label: t(".start_date") %>
           <%= form.date_field :end_date, label: t(".end_date") %>

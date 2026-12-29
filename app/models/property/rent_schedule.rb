@@ -48,15 +48,6 @@ class Property::RentSchedule
 
   private
     def rent_for(date, currency)
-      years = years_elapsed(date)
-      factor = (1 + (@contract.annual_increase_percent.to_d / 100))**years
-      Property::MoneyRounding.round(@contract.rent_amount.to_d * factor, currency)
-    end
-
-    def years_elapsed(date)
-      years = date.year - @contract.start_date.year
-      anniversary = @contract.start_date + years.years
-      years -= 1 if date < anniversary
-      [ years, 0 ].max
+      Property::MoneyRounding.round(@contract.pricing.amount_on(date), currency)
     end
 end

@@ -818,7 +818,9 @@ Rails.application.routes.draw do
       member do
         post :generate_schedule
         patch :end_contract
+        post :renew
       end
+      resources :raises, only: :create, controller: "property_rent_raises"
       resources :dues, only: [], controller: "property_rent_dues" do
         resources :receipts, only: %i[create destroy], controller: "property_rent_receipts"
       end

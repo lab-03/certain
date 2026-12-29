@@ -11,6 +11,16 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     get properties_path
     assert_response :success
     assert_match @account.name, response.body
+    assert_match "Upcoming payments", response.body
+    assert_match "Forecast only", response.body
+  end
+
+  test "property overview shows next payment analytics and forecast" do
+    get account_path(@account, tab: "overview")
+    assert_response :success
+    assert_match "Next installment", response.body
+    assert_match "Analytics", response.body
+    assert_match "Forecast only", response.body
   end
 
   test "creates a payment plan and records a payment" do

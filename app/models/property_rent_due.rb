@@ -35,14 +35,24 @@ class PropertyRentDue < ApplicationRecord
     "pending"
   end
 
-  def record_receipt!(amount:, received_on:, notes: nil)
+  def days_until_due(as_of: Date.current)
+    (due_date - as_of).to_i
+  end
+
+  def days_overdue(as_of: Date.current)
+    return 0 unless overdue?(as_of: as_of)
+
+    (as_of - due_date).to_i
+  end
+
+  def record_receipt!(amount:, received_on:, notes: nil, payment_method: nil, reference_number: nil)
     receipt_amount = amount.to_d
     raise ArgumentError, "amount must be positive" unless receipt_amount.positive?
 
     with_lock do
       raise ArgumentError, "amount exceeds remaining balance" if receipt_amount > remaining_amount
 
-      receipt = receipts.create!(amount: receipt_amount, received_on: received_on, notes: notes)
+      receipt = receipts.create!(amount: receipt_amount, received_on: received_on, notes: notes, payment_method: payment_method.presence, reference_number: reference_number.presence)
       update!(received_amount: received_amount.to_d + receipt_amount)
       receipt
     end

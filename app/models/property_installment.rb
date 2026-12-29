@@ -1,6 +1,7 @@
 class PropertyInstallment < ApplicationRecord
-  KINDS = %w[down_payment installment maintenance_deposit delivery one_off].freeze
-  GENERATED_KINDS = %w[down_payment installment].freeze
+  KINDS = %w[down_payment installment balloon maintenance_deposit delivery one_off].freeze
+  GENERATED_KINDS = %w[down_payment installment balloon].freeze
+  PAYMENT_METHODS = %w[cheque bank_transfer cash other].freeze
 
   belongs_to :property
   belongs_to :property_installment_plan, optional: true
@@ -29,26 +30,52 @@ class PropertyInstallment < ApplicationRecord
     paid_amount.to_d.positive? && !paid?
   end
 
+  def grace_ends_on
+    due_date + grace_period_days.to_i
+  end
+
   def overdue?(as_of: Date.current)
-    !paid? && due_date < as_of
+    !paid? && as_of > grace_ends_on
+  end
+
+  def in_grace?(as_of: Date.current)
+    !paid? && due_date < as_of && as_of <= grace_ends_on
+  end
+
+  def days_until_due(as_of: Date.current)
+    (due_date - as_of).to_i
+  end
+
+  def days_overdue(as_of: Date.current)
+    return 0 unless overdue?(as_of: as_of)
+
+    (as_of - grace_ends_on).to_i
   end
 
   def status(as_of: Date.current)
     return "paid" if paid?
     return "overdue" if overdue?(as_of: as_of)
+    return "grace" if in_grace?(as_of: as_of)
     return "partial" if partial?
 
     "pending"
   end
 
-  def record_payment!(amount:, paid_on:, notes: nil)
+  def record_payment!(amount:, paid_on:, notes: nil, payment_method: nil, reference_number: nil, payee: nil)
     payment_amount = amount.to_d
     raise ArgumentError, "amount must be positive" unless payment_amount.positive?
 
     with_lock do
       raise ArgumentError, "amount exceeds remaining balance" if payment_amount > remaining_amount
 
-      payment = payments.create!(amount: payment_amount, paid_on: paid_on, notes: notes)
+      payment = payments.create!(
+        amount: payment_amount,
+        paid_on: paid_on,
+        notes: notes,
+        payment_method: payment_method.presence,
+        reference_number: reference_number.presence,
+        payee: payee.presence || self.payee
+      )
       update!(paid_amount: paid_amount.to_d + payment_amount)
       payment
     end

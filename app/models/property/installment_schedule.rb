@@ -17,8 +17,10 @@ class Property::InstallmentSchedule
   def generate!
     property = @plan.property
     currency = property.account.currency
-    remaining = Property::MoneyRounding.round(@plan.total_amount.to_d - @plan.down_payment.to_d, currency)
-    raise ArgumentError, "down payment cannot exceed the total" if remaining.negative?
+    extras_total = Property::MoneyRounding.round(@plan.extra_amount.to_d * @plan.extra_count.to_i, currency)
+    remaining = Property::MoneyRounding.round(@plan.total_amount.to_d - @plan.down_payment.to_d - extras_total, currency)
+    raise ArgumentError, "down payment and extra payments cannot exceed the total" if remaining.negative?
+    raise ArgumentError, "extra payment count cannot exceed #{MAX_INSTALLMENTS}" if @plan.extra_count.to_i > MAX_INSTALLMENTS
     raise ArgumentError, "installment count must be positive" unless @plan.installment_count.to_i.positive?
     raise ArgumentError, "installment count cannot exceed #{MAX_INSTALLMENTS}" if @plan.installment_count.to_i > MAX_INSTALLMENTS
 
@@ -56,7 +58,9 @@ class Property::InstallmentSchedule
           label: I18n.t("property_installments.kinds.down_payment"),
           position: position,
           due_date: @plan.start_date,
-          amount: Property::MoneyRounding.round(@plan.down_payment, currency)
+          amount: Property::MoneyRounding.round(@plan.down_payment, currency),
+          payee: @plan.payee,
+          grace_period_days: @plan.grace_period_days
         )
         position += 1
       end
@@ -69,7 +73,27 @@ class Property::InstallmentSchedule
           label: I18n.t("property_installments.kinds.installment_n", number: index + 1),
           position: position,
           due_date: @plan.start_date + ((index + 1) * months).months,
-          amount: amount
+          amount: amount,
+          payee: @plan.payee,
+          grace_period_days: @plan.grace_period_days
+        )
+        position += 1
+      end
+
+      extra_count = @plan.extra_count.to_i
+      return unless extra_count.positive? && @plan.extra_amount.to_d.positive?
+
+      extra_months = FREQUENCIES.fetch(@plan.extra_frequency)
+      extra_amount = Property::MoneyRounding.round(@plan.extra_amount, currency)
+      extra_count.times do |index|
+        yield(
+          kind: "balloon",
+          label: I18n.t("property_installments.kinds.balloon_n", number: index + 1),
+          position: position,
+          due_date: @plan.start_date + ((index + 1) * extra_months).months,
+          amount: extra_amount,
+          payee: @plan.payee,
+          grace_period_days: @plan.grace_period_days
         )
         position += 1
       end

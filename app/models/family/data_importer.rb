@@ -548,19 +548,19 @@ class Family::DataImporter
     def restore_installment_plan!(property, data)
       return unless data.is_a?(Hash)
 
-      property.create_installment_plan!(data.slice("total_amount", "down_payment", "frequency", "installment_count", "start_date", "notes"))
+      property.create_installment_plan!(data.slice("total_amount", "down_payment", "frequency", "installment_count", "start_date", "notes", "payee", "grace_period_days", "extra_amount", "extra_frequency", "extra_count"))
     end
 
     def restore_installment!(property, data)
       return unless data.is_a?(Hash)
 
       installment = property.installments.create!(
-        data.slice("kind", "label", "position", "due_date", "amount", "paid_amount", "notes").merge(
+        data.slice("kind", "label", "position", "due_date", "amount", "paid_amount", "notes", "payee", "grace_period_days").merge(
           property_installment_plan: property.installment_plan
         )
       )
       Array.wrap(data["payments"]).each do |payment|
-        installment.payments.create!(payment.slice("amount", "paid_on", "notes"))
+        installment.payments.create!(payment.slice("amount", "paid_on", "notes", "payment_method", "reference_number", "payee"))
       end
       installment.refresh_paid_amount! if installment.payments.any?
     end
@@ -572,13 +572,16 @@ class Family::DataImporter
         data.slice(
           "tenant_name", "tenant_email", "tenant_phone", "start_date", "end_date",
           "rent_amount", "payment_frequency", "annual_increase_percent", "security_deposit",
-          "status", "notes"
+          "status", "notes", "raise_kind", "raise_value", "raise_interval_months"
         )
       )
+      Array.wrap(data["raises"]).each do |raise_data|
+        contract.rent_raises.create!(raise_data.slice("effective_on", "kind", "value", "source", "previous_rent", "resulting_rent", "notes"))
+      end
       Array.wrap(data["dues"]).each do |due_data|
         due = contract.dues.create!(due_data.slice("due_date", "period_start", "period_end", "amount", "received_amount"))
         Array.wrap(due_data["receipts"]).each do |receipt|
-          due.receipts.create!(receipt.slice("amount", "received_on", "notes"))
+          due.receipts.create!(receipt.slice("amount", "received_on", "notes", "payment_method", "reference_number"))
         end
         due.refresh_received_amount! if due.receipts.any?
       end

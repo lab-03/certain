@@ -2,9 +2,13 @@
 <% property = account.property %>
 <% can_write = AccountPolicy.new(Current.user, account).update? %>
 <% plan = property.installment_plan || property.build_installment_plan(total_amount: property.buying_price_amount, down_payment: 0, frequency: "quarterly", installment_count: 8, start_date: property.buying_date || Date.current) %>
+<% status_filter = params[:schedule_status].to_s %>
 <% groups = property.installment_schedule_groups(as_of: as_of) %>
+<% filtered_rows = status_filter.present? ? property.filtered_installments(status_filter, as_of: as_of) : nil %>
 
 <div class="@container space-y-4">
+  <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_installment"), record: property.next_installment(as_of: as_of), kind: :installment, as_of: as_of, can_write: can_write %>
+
   <div class="grid grid-cols-2 gap-3 @3xl:grid-cols-4">
     <%= render DS::Card.new do %>
       <%= render DS::Stat.new(label: t(".paid"), value: format_money(Money.new(property.installments.sum(:paid_amount), account.currency)), value_class: "privacy-sensitive") %>
@@ -19,13 +23,30 @@
     <%= render DS::Card.new do %>
       <%= render DS::Stat.new(label: t(".progress"), value: property.installment_progress ? t(".progress_value", pct: property.installment_progress) : t(".none"), hint: t(".overdue_count", count: property.overdue_installments(as_of: as_of).count)) %>
     <% end %>
+    <%= render DS::Card.new do %>
+      <%= render DS::Stat.new(label: t(".payoff_date"), value: property.installment_payoff_on ? l(property.installment_payoff_on, format: "%-d %b %Y") : t(".none")) %>
+    <% end %>
+    <%= render DS::Card.new do %>
+      <%= render DS::Stat.new(label: t(".installments_left"), value: property.installments_left.to_s) %>
+    <% end %>
   </div>
 
   <%= render DS::Alert.new(message: t(".net_worth_note"), variant: :info) %>
 
   <%= render DS::Card.new do %>
     <h3 class="text-sm font-medium text-primary mb-3"><%= t(".schedule") %></h3>
-    <% if property.installments.any? %>
+    <div class="flex flex-wrap gap-2 mb-3">
+      <% %w[all overdue upcoming paid].each do |status| %>
+        <%= link_to t(".filters.#{status}"), account_path(account, tab: "installments", schedule_status: (status unless status == "all")), class: "text-xs #{status_filter == status || (status == "all" && status_filter.blank?) ? "text-primary font-medium" : "text-secondary"}" %>
+      <% end %>
+    </div>
+    <% if filtered_rows %>
+      <% if filtered_rows.any? %>
+        <%= render "properties/schedule_table", account: account, rows: filtered_rows, as_of: as_of, kind: :installment, can_write: can_write %>
+      <% else %>
+        <p class="text-sm text-secondary"><%= t(".empty_filter") %></p>
+      <% end %>
+    <% elsif property.installments.any? %>
       <% if groups[:priority].any? %>
         <p class="text-xs text-secondary mb-2"><%= t(".priority_hint") %></p>
         <%= render "properties/schedule_table", account: account, rows: groups[:priority], as_of: as_of, kind: :installment, can_write: can_write %>
@@ -51,6 +72,11 @@
           <%= form.select :frequency, PropertyInstallmentPlan::FREQUENCIES.map { |frequency| [ t("properties.frequencies.#{frequency}"), frequency ] }, { label: t(".frequency") } %>
           <%= form.number_field :installment_count, label: t(".installment_count"), min: 1, max: Property::InstallmentSchedule::MAX_INSTALLMENTS %>
           <%= form.date_field :start_date, label: t(".start_date") %>
+          <%= form.text_field :payee, label: t(".payee") %>
+          <%= form.number_field :grace_period_days, label: t(".grace_period_days"), min: 0, max: 90 %>
+          <%= form.money_field :extra_amount, label: t(".extra_amount"), default_currency: account.currency %>
+          <%= form.select :extra_frequency, PropertyInstallmentPlan::FREQUENCIES.map { |frequency| [ t("properties.frequencies.#{frequency}"), frequency ] }, { label: t(".extra_frequency"), include_blank: t(".none") } %>
+          <%= form.number_field :extra_count, label: t(".extra_count"), min: 0, max: Property::InstallmentSchedule::MAX_INSTALLMENTS %>
         </div>
         <%= form.text_area :notes, label: t(".notes"), rows: 2 %>
         <p class="text-xs text-secondary mt-2"><%= t(".regenerate_keeps_payments") %></p>

@@ -27,6 +27,20 @@ en:
       more_rows:
         one: 1 more
         other: "%{count} more"
+      timeline: Upcoming payments
+      next_30: Next 30 days
+      next_90: Next 90 days
+      timeline_totals: "%{currency}: %{due} due, %{expected} expected"
+      timeline_kinds:
+        installment: Installment
+        rent: Rent
+      analytics_title: "Analytics (%{currency})"
+      forecast_title: "Forecast (%{currency})"
+      rent_due: Rent due
+      rent_collected: Rent collected
+      collection_rate: Collection rate
+      expenses: Expenses
+      percent: "%{pct}%"
     frequencies:
       monthly: Monthly
       quarterly: Quarterly
@@ -52,6 +66,75 @@ en:
       partial: Partial
       paid: Paid
       overdue: Overdue
+      grace: In grace period
+    payment_methods:
+      cheque: Cheque
+      bank_transfer: Bank transfer
+      cash: Cash
+      other: Other
+    raise_kinds:
+      percent: Percent
+      fixed: Fixed amount
+    raise_sources:
+      recurring: Recurring raise
+      one_off: One-off raise
+    next_payment:
+      next_installment: Next installment
+      next_rent: Next rent
+      outstanding: Outstanding
+      due_date: Due date
+      days_left:
+        one: 1 day left
+        other: "%{count} days left"
+        zero: Due today
+      days_overdue:
+        one: 1 day overdue
+        other: "%{count} days overdue"
+      payment_method: Payment method
+      reference_number: Cheque or reference number
+      payee: Payee
+      optional: Optional
+      none: Nothing outstanding.
+    analytics:
+      title: Analytics
+      rent_due: Rent due
+      rent_collected: Rent collected
+      collection_rate: Collection rate
+      on_time_rate: On-time payment rate
+      gross_yield: Gross yield
+      net_yield: Net yield
+      appreciation: Appreciation since purchase
+      occupancy: Occupancy
+      percent: "%{pct}%"
+      none: None
+      cash_flow_hint: Rent collected against installment payments and expenses.
+      rent_in: Rent collected
+      money_out: Installments and expenses
+      expenses_by_category: Expenses by category
+    forecast:
+      title: Forecast
+      label: Forecast only. These figures do not create payments, receipts, or expenses.
+      horizon: Horizon
+      bucket: Show
+      months_12: Next 12 months
+      years_5: Next 5 years
+      monthly: Monthly
+      yearly: Yearly
+      continue_rent: Assume rent continues after a contract ends
+      update: Update forecast
+      rent_in: Rent in
+      installments_out: Installments out
+      expenses: Estimated expenses
+      net: Net
+      remaining: "Remaining installments: %{amount}"
+      payoff: "Payoff %{date}"
+      assumptions:
+        recorded_schedules: Uses unpaid installment and rent amounts already on the schedule.
+        raises: Includes scheduled recurring and one-off rent raises.
+        expenses: "Estimated expenses use the last 12 months of recorded property expenses, about %{amount} per month."
+        rent_continues: Rent is assumed to continue after a contract ends, with the same raise rule.
+        rent_stops: Rent stops when the current contract ends.
+        no_records: Forecasts never create records.
     contract_statuses:
       draft: Draft
       active: Active
@@ -274,6 +357,19 @@ en:
         show_rest: "Show %{count} more"
         priority_hint: Overdue and upcoming items are shown first.
         regenerate_keeps_payments: Regenerating keeps installments that already have payments.
+        payoff_date: Payoff date
+        installments_left: Installments left
+        payee: Payee
+        grace_period_days: Grace period (days)
+        extra_amount: Extra payment amount
+        extra_frequency: Extra payment frequency
+        extra_count: Number of extra payments
+        empty_filter: No installments match this filter.
+        filters:
+          all: All
+          overdue: Overdue
+          upcoming: Upcoming
+          paid: Paid
       rent:
         collected: Collected
         overdue: Overdue
@@ -307,6 +403,22 @@ en:
         edit_contract: Edit contract
         received_on: Received on
         show_rest: "Show %{count} more"
+        current_rent: Current rent
+        starting_rent: Starting rent
+        next_raise: Next raise
+        next_raise_value: "%{date} · %{amount}"
+        raise_rule: Raise rule
+        raise_rule_value: "%{kind} %{value} every %{months} months"
+        raise_history: Raise history
+        one_off_raise: One-off raise
+        preview_raise: Preview raise
+        raise_preview: "Rent changes from %{previous} to %{resulting}."
+        effective_on: Effective date
+        raise_kind: Raise type
+        raise_value: Raise value
+        raise_interval_months: Raise every (months)
+        apply_raise: Apply raise
+        renew_contract: Renew contract
       expenses:
         expense_total: Expenses
         net_rental_income: Net rental income

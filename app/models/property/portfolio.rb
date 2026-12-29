@@ -15,7 +15,7 @@ class Property::Portfolio
   def accounts
     @accounts ||= user.accessible_accounts
                       .where(accountable_type: "Property", status: %w[active draft])
-                      .includes(accountable: [ :installments, :rent_contracts ])
+                      .includes(accountable: [ :installments, { rent_contracts: [ :dues, :rent_raises ] }, :expenses ])
                       .order(:name)
                       .to_a
   end
@@ -44,7 +44,7 @@ class Property::Portfolio
   end
 
   def overdue_installments
-    installments_scope.where("due_date < ?", as_of).order(:due_date)
+    installments_scope.where("due_date + grace_period_days < ?", as_of).order(:due_date)
   end
 
   def upcoming_rent
@@ -53,6 +53,54 @@ class Property::Portfolio
 
   def overdue_rent
     rent_dues_scope.where("due_date < ?", as_of).order(:due_date)
+  end
+
+  def timeline(days:)
+    horizon = as_of + days.to_i
+    items = installments_scope.where(due_date: ..horizon).map do |installment|
+      timeline_item(installment.property.account, installment.due_date, installment.remaining_amount, :installment, installment)
+    end
+    items.concat(rent_dues_scope.where(due_date: ..horizon).map do |due|
+      timeline_item(due.property.account, due.due_date, due.remaining_amount, :rent, due)
+    end)
+    items.sort_by { |item| [ item[:due_date], item[:account].name ] }
+  end
+
+  def timeline_totals(days:)
+    timeline(days: days).group_by { |item| item[:currency] }.transform_values do |rows|
+      {
+        due: rows.sum(BigDecimal("0")) { |row| row[:amount] },
+        expected: rows.sum(BigDecimal("0")) { |row| row[:amount] }
+      }
+    end
+  end
+
+  def analytics_by_currency
+    accounts.group_by(&:currency).transform_values do |group|
+      reports = group.map { |account| account.property.analytics(as_of: as_of) }
+      due = reports.sum(BigDecimal("0"), &:rent_due_to_date)
+      collected = reports.sum(BigDecimal("0"), &:rent_collected)
+      {
+        rent_due: due,
+        rent_collected: collected,
+        collection_rate: due.zero? ? nil : ((collected / due) * 100).round(1),
+        expenses: group.sum(BigDecimal("0")) { |account| account.property.expense_total }
+      }
+    end
+  end
+
+  def forecast_by_currency(months:, bucket:, continue_rent:)
+    accounts.group_by(&:currency).transform_values do |group|
+      forecasts = group.map { |account| account.property.forecast(as_of: as_of, months: months, bucket: bucket, continue_rent: continue_rent) }
+      labels = forecasts.first&.periods&.map { |period| period[:label] } || []
+      periods = labels.each_with_index.map do |label, index|
+        rent = forecasts.sum(BigDecimal("0")) { |forecast| forecast.periods[index][:rent] }
+        installments = forecasts.sum(BigDecimal("0")) { |forecast| forecast.periods[index][:installments] }
+        expenses = forecasts.sum(BigDecimal("0")) { |forecast| forecast.periods[index][:expenses] }
+        { label: label, rent: rent, installments: installments, expenses: expenses, net: rent - installments - expenses }
+      end
+      { periods: periods, assumptions: forecasts.first&.assumptions || [] }
+    end
   end
 
   def expiring_contracts
@@ -80,6 +128,10 @@ class Property::Portfolio
         rows = Entry.where(account_id: accounts.map(&:id), entryable_type: "Valuation").order(:account_id, :date).pluck(:account_id, :amount)
         rows.each_with_object({}) { |(account_id, amount), hash| hash[account_id] ||= amount.to_d }
       end
+    end
+
+    def timeline_item(account, due_date, amount, kind, record)
+      { account: account, due_date: due_date, amount: amount.to_d, currency: account.currency, kind: kind, record: record }
     end
 
     def installments_scope

@@ -1,0 +1,138 @@
+# Projects property cash flow from recorded schedules and raise rules.
+# It never writes installments, dues, receipts, or expenses.
+class Property::Forecast
+  HORIZONS = { "12" => 12, "60" => 60 }.freeze
+
+  attr_reader :property, :as_of, :months, :bucket, :continue_rent
+
+  def initialize(property, as_of: Date.current, months: 12, bucket: "month", continue_rent: false)
+    @property = property
+    @as_of = as_of
+    @months = HORIZONS.fetch(months.to_s, 12)
+    @bucket = bucket.to_s == "year" ? "year" : "month"
+    @continue_rent = ActiveModel::Type::Boolean.new.cast(continue_rent)
+  end
+
+  def periods
+    @periods ||= build_periods
+  end
+
+  def totals
+    {
+      rent: periods.sum(BigDecimal("0")) { |period| period[:rent] },
+      installments: periods.sum(BigDecimal("0")) { |period| period[:installments] },
+      expenses: periods.sum(BigDecimal("0")) { |period| period[:expenses] },
+      net: periods.sum(BigDecimal("0")) { |period| period[:net] }
+    }
+  end
+
+  def remaining_installments
+    property.remaining_installments_amount
+  end
+
+  def payoff_on
+    property.installment_payoff_on
+  end
+
+  def monthly_expense_estimate
+    @monthly_expense_estimate ||= begin
+      from = as_of - 1.year
+      total = property.expense_total(from: from, to: as_of)
+      Property::MoneyRounding.round(total / 12, property.account.currency)
+    end
+  end
+
+  def assumptions
+    [
+      I18n.t("properties.forecast.assumptions.recorded_schedules"),
+      I18n.t("properties.forecast.assumptions.raises"),
+      I18n.t("properties.forecast.assumptions.expenses", amount: monthly_expense_estimate.to_s("F")),
+      continue_rent ? I18n.t("properties.forecast.assumptions.rent_continues") : I18n.t("properties.forecast.assumptions.rent_stops"),
+      I18n.t("properties.forecast.assumptions.no_records")
+    ]
+  end
+
+  private
+    def build_periods
+      horizon_end = as_of + months.months
+      rent_events = rent_cashflows(horizon_end)
+      installment_events = installment_cashflows(horizon_end)
+      remaining = remaining_installments
+      buckets = bucket_starts(horizon_end)
+
+      buckets.map do |start_on|
+        finish_on = bucket_end(start_on, horizon_end)
+        rent = sum_between(rent_events, start_on, finish_on)
+        installments = sum_between(installment_events, start_on, finish_on)
+        expenses = expense_for(start_on, finish_on)
+        remaining = [ remaining - installments, BigDecimal("0") ].max
+        {
+          start_on: start_on,
+          label: bucket_label(start_on),
+          rent: rent,
+          installments: installments,
+          expenses: expenses,
+          net: rent - installments - expenses,
+          remaining_installments: remaining
+        }
+      end
+    end
+
+    def rent_cashflows(horizon_end)
+      events = []
+      property.rent_contracts.includes(:dues, :rent_raises).find_each do |contract|
+        contract.dues.each do |due|
+          next if due.paid?
+          next if due.due_date > horizon_end
+
+          events << { date: [ due.due_date, as_of ].max, amount: due.remaining_amount }
+        end
+        next unless continue_rent && contract.status == "active" && contract.end_date < horizon_end
+
+        months_step = Property::RentSchedule::FREQUENCIES.fetch(contract.payment_frequency)
+        cursor = contract.end_date + 1.day
+        while cursor <= horizon_end
+          events << { date: cursor, amount: contract.pricing.amount_on(cursor, continue_after_end: true) }
+          cursor += months_step.months
+        end
+      end
+      events
+    end
+
+    def installment_cashflows(horizon_end)
+      property.installments.outstanding.filter_map do |installment|
+        next if installment.due_date > horizon_end
+
+        { date: [ installment.due_date, as_of ].max, amount: installment.remaining_amount }
+      end
+    end
+
+    def bucket_starts(horizon_end)
+      starts = []
+      cursor = bucket == "year" ? as_of.beginning_of_year : as_of.beginning_of_month
+      step = bucket == "year" ? 12 : 1
+      while cursor <= horizon_end
+        starts << cursor
+        cursor += step.months
+      end
+      starts
+    end
+
+    def bucket_end(start_on, horizon_end)
+      finish = bucket == "year" ? start_on.end_of_year : start_on.end_of_month
+      [ finish, horizon_end ].min
+    end
+
+    def bucket_label(start_on)
+      bucket == "year" ? start_on.year.to_s : I18n.l(start_on, format: :short_month_year)
+    end
+
+    def sum_between(events, start_on, finish_on)
+      events.sum(BigDecimal("0")) { |event| event[:date].between?(start_on, finish_on) ? event[:amount].to_d : 0 }
+    end
+
+    def expense_for(start_on, finish_on)
+      days = (finish_on - start_on).to_i + 1
+      Property::MoneyRounding.round(monthly_expense_estimate * days / 30, property.account.currency)
+    end
+end

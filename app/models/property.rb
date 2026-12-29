@@ -159,7 +159,40 @@ class Property < ApplicationRecord
   end
 
   def next_installment(as_of: Date.current)
-    installments.outstanding.where("due_date >= ?", as_of).chronological.first
+    installments.outstanding.chronological.first
+  end
+
+  def next_rent_due
+    contract = active_rent_contract
+    return unless contract
+
+    contract.dues.outstanding.chronological.first
+  end
+
+  def installment_payoff_on
+    installments.outstanding.maximum(:due_date)
+  end
+
+  def installments_left
+    installments.outstanding.count
+  end
+
+  def filtered_installments(status, as_of: Date.current)
+    rows = installments.includes(:payments, :property_attachments).chronological.to_a
+    filter_schedule_rows(rows, status, as_of)
+  end
+
+  def filtered_rent_dues(contract, status, as_of: Date.current)
+    rows = contract.dues.includes(:receipts).chronological.to_a
+    filter_schedule_rows(rows, status, as_of)
+  end
+
+  def analytics(as_of: Date.current)
+    Property::Analytics.new(self, as_of: as_of)
+  end
+
+  def forecast(as_of: Date.current, months: 12, bucket: "month", continue_rent: false)
+    Property::Forecast.new(self, as_of: as_of, months: months, bucket: bucket, continue_rent: continue_rent)
   end
 
   def installment_schedule_groups(as_of: Date.current)
@@ -415,6 +448,15 @@ class Property < ApplicationRecord
   end
 
   private
+    def filter_schedule_rows(rows, status, as_of)
+      case status.to_s
+      when "overdue" then rows.select { |row| row.overdue?(as_of: as_of) }
+      when "paid" then rows.select(&:paid?)
+      when "upcoming" then rows.select { |row| !row.paid? && !row.overdue?(as_of: as_of) }
+      else rows
+      end
+    end
+
     def schedule_groups(rows, as_of:)
       items = rows.to_a
       overdue = items.select { |row| row.overdue?(as_of: as_of) }

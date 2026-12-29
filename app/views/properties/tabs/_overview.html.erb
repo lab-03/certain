@@ -1,4 +1,14 @@
-<%# locals: (account:) %>
+<%# locals: (account:, as_of: Date.current) %>
+<% property = account.property %>
+<% can_write = AccountPolicy.new(Current.user, account).update? %>
+<% forecast = property.forecast(as_of: as_of, months: params[:forecast_months].presence || 12, bucket: params[:forecast_bucket].presence || "month", continue_rent: params[:continue_rent]) %>
+
+<div class="@container space-y-4 mb-4">
+  <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_installment"), record: property.next_installment(as_of: as_of), kind: :installment, as_of: as_of, can_write: can_write %>
+  <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_rent"), record: property.next_rent_due, kind: :rent, as_of: as_of, can_write: can_write, contract: property.active_rent_contract %>
+  <%= render "properties/analytics", account: account, analytics: property.analytics(as_of: as_of) %>
+  <%= render "properties/forecast", account: account, forecast: forecast, form_url: account_path(account, tab: "overview") %>
+</div>
 
 <div class="@container">
   <div class="grid grid-cols-1 gap-2 @lg:grid-cols-2 @3xl:grid-cols-3 wrap-anywhere">

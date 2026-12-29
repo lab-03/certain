@@ -33,6 +33,8 @@
                 <% row.payments.order(:paid_on).each do |payment| %>
                   <li>
                     <%= l(payment.paid_on, format: "%-d %b %Y") %> · <%= format_money(Money.new(payment.amount, account.currency)) %>
+                    <% if payment.payment_method.present? %> · <%= t("properties.payment_methods.#{payment.payment_method}") %><% end %>
+                    <% if payment.reference_number.present? %> · <%= payment.reference_number %><% end %>
                     <% payment.property_attachments.each do |attachment| %>
                       <%= link_to attachment.file.filename, property_attachment_path(account, attachment, disposition: :inline), class: "hover:underline", target: "_blank" %>
                     <% end %>
@@ -44,6 +46,8 @@
               <%= styled_form_with url: property_installment_payments_path(account, row), method: :post, multipart: true, class: "space-y-2" do |form| %>
                 <%= form.number_field :amount, name: "property_installment_payment[amount]", value: row.remaining_amount, min: 0, step: "0.01", label: t("properties.tabs.installments.amount") %>
                 <%= form.date_field :paid_on, name: "property_installment_payment[paid_on]", value: Date.current, label: t("properties.tabs.installments.paid_on") %>
+                <%= form.select :payment_method, PropertyInstallment::PAYMENT_METHODS.map { |method| [ t("properties.payment_methods.#{method}"), method ] }, { label: t("properties.next_payment.payment_method"), include_blank: t("properties.next_payment.optional") }, name: "property_installment_payment[payment_method]" %>
+                <%= form.text_field :reference_number, name: "property_installment_payment[reference_number]", label: t("properties.next_payment.reference_number") %>
                 <%= form.file_field :attachments, multiple: true, accept: PropertyAttachment::ALLOWED_CONTENT_TYPES.join(","), label: t("property_attachments.categories.receipts") %>
                 <%= render DS::Button.new(text: t("properties.tabs.installments.record_payment"), type: :submit) %>
               <% end %>
@@ -76,6 +80,8 @@
               <%= styled_form_with url: property_rent_contract_due_receipts_path(account, contract, row), method: :post, multipart: true, class: "space-y-2" do |form| %>
                 <%= form.number_field :amount, name: "property_rent_receipt[amount]", value: row.remaining_amount, min: 0, step: "0.01", label: t("properties.tabs.rent.amount") %>
                 <%= form.date_field :received_on, name: "property_rent_receipt[received_on]", value: Date.current, label: t("properties.tabs.rent.received_on") %>
+                <%= form.select :payment_method, PropertyInstallment::PAYMENT_METHODS.map { |method| [ t("properties.payment_methods.#{method}"), method ] }, { label: t("properties.next_payment.payment_method"), include_blank: t("properties.next_payment.optional") }, name: "property_rent_receipt[payment_method]" %>
+                <%= form.text_field :reference_number, name: "property_rent_receipt[reference_number]", label: t("properties.next_payment.reference_number") %>
                 <%= form.file_field :attachments, multiple: true, accept: PropertyAttachment::ALLOWED_CONTENT_TYPES.join(","), label: t("property_attachments.categories.receipts") %>
                 <%= render DS::Button.new(text: t("properties.tabs.rent.record_receipt"), type: :submit) %>
               <% end %>

@@ -122,7 +122,7 @@ class UI::AccountPage < ApplicationComponent
       # folder. These tabs show date-sensitive figures and take the page's one
       # reference date, like the Schedule tab does.
       locals = { account: account }
-      locals[:as_of] = as_of if %w[Loan CreditCard].include?(account.accountable_type) || (account.accountable_type == "Property" && tab != :overview)
+      locals[:as_of] = as_of if %w[Loan CreditCard].include?(account.accountable_type) || account.accountable_type == "Property"
       render "#{accountable_view_folder}/tabs/#{tab}", **locals
     when :holdings
       # Accountable is responsible for implementing the partial in the correct folder

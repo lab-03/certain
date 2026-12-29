@@ -30,6 +30,7 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
       status: "active"
     )
     contract.generate_schedule!
+    contract.apply_one_off_raise!(effective_on: Date.new(2025, 6, 1), kind: "fixed", value: 500)
     @property.expenses.create!(category: "fees", amount: 500, incurred_on: Date.new(2025, 2, 1))
     attachment = @property.property_attachments.create!(category: "deed")
     attachment.file.attach(io: StringIO.new("%PDF-1.4 deed"), filename: "property-deed.pdf", content_type: "application/pdf")
@@ -51,6 +52,7 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
       assert accountable["installments"].any?
       assert_equal "Export Tenant", accountable["rent_contracts"].first["tenant_name"]
       assert_equal "fees", accountable["expenses"].first["category"]
+      assert_equal "one_off", accountable["rent_contracts"].first["raises"].first["source"]
 
       manifest = JSON.parse(zip.read("attachments.json"))
       item = manifest["attachments"].find { |attachment| attachment["filename"] == "property-deed.pdf" }
@@ -75,5 +77,6 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
     assert imported.installments.any?
     assert_equal "Export Tenant", imported.rent_contracts.first.tenant_name
     assert_equal "fees", imported.expenses.first.category
+    assert_equal 1, imported.rent_contracts.first.rent_raises.count
   end
 end

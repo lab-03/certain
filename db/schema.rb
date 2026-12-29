@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -2153,6 +2153,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "payment_method"
+    t.string "reference_number"
+    t.string "payee"
     t.index ["property_installment_id"], name: "index_property_installment_payments_on_property_installment_id"
   end
 
@@ -2166,6 +2169,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "payee"
+    t.integer "grace_period_days", default: 0, null: false
+    t.decimal "extra_amount", precision: 19, scale: 4, default: "0.0", null: false
+    t.string "extra_frequency"
+    t.integer "extra_count", default: 0, null: false
     t.index ["property_id"], name: "index_property_installment_plans_on_property_id", unique: true
   end
 
@@ -2181,6 +2189,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "payee"
+    t.integer "grace_period_days", default: 0, null: false
     t.index ["property_id", "due_date"], name: "index_property_installments_on_property_id_and_due_date"
     t.index ["property_id"], name: "index_property_installments_on_property_id"
     t.index ["property_installment_plan_id"], name: "index_property_installments_on_property_installment_plan_id"
@@ -2201,8 +2211,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "raise_kind", default: "percent", null: false
+    t.decimal "raise_value", precision: 19, scale: 4
+    t.integer "raise_interval_months", default: 12, null: false
+    t.uuid "renewed_from_id"
     t.index ["property_id", "status"], name: "index_property_rent_contracts_on_property_id_and_status"
     t.index ["property_id"], name: "index_property_rent_contracts_on_property_id"
+    t.index ["renewed_from_id"], name: "index_property_rent_contracts_on_renewed_from_id"
   end
 
   create_table "property_rent_dues", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -2218,6 +2233,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
     t.index ["property_rent_contract_id"], name: "index_property_rent_dues_on_property_rent_contract_id"
   end
 
+  create_table "property_rent_raises", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "property_rent_contract_id", null: false
+    t.date "effective_on", null: false
+    t.string "kind", null: false
+    t.decimal "value", precision: 19, scale: 4, null: false
+    t.string "source", default: "one_off", null: false
+    t.decimal "previous_rent", precision: 19, scale: 4, null: false
+    t.decimal "resulting_rent", precision: 19, scale: 4, null: false
+    t.text "notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_rent_contract_id", "effective_on"], name: "idx_on_property_rent_contract_id_effective_on_838fa6c631"
+    t.index ["property_rent_contract_id"], name: "index_property_rent_raises_on_property_rent_contract_id"
+  end
+
   create_table "property_rent_receipts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "property_rent_due_id", null: false
     t.decimal "amount", precision: 19, scale: 4, null: false
@@ -2225,6 +2255,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
     t.text "notes"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "payment_method"
+    t.string "reference_number"
     t.index ["property_rent_due_id"], name: "index_property_rent_receipts_on_property_rent_due_id"
   end
 
@@ -3663,7 +3695,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
   add_foreign_key "property_installments", "properties"
   add_foreign_key "property_installments", "property_installment_plans"
   add_foreign_key "property_rent_contracts", "properties"
+  add_foreign_key "property_rent_contracts", "property_rent_contracts", column: "renewed_from_id"
   add_foreign_key "property_rent_dues", "property_rent_contracts"
+  add_foreign_key "property_rent_raises", "property_rent_contracts"
   add_foreign_key "property_rent_receipts", "property_rent_dues"
   add_foreign_key "push_deliveries", "insights"
   add_foreign_key "push_subscriptions", "users"

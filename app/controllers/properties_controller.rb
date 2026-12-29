@@ -8,6 +8,10 @@ class PropertiesController < ApplicationController
 
   def index
     @portfolio = Property::Portfolio.new(user: Current.user)
+    @timeline_days = params[:timeline_days].to_i == 90 ? 90 : 30
+    @forecast_months = params[:forecast_months].presence || 12
+    @forecast_bucket = params[:forecast_bucket].presence || "month"
+    @continue_rent = params[:continue_rent]
     @breadcrumbs = [
       [ t("breadcrumbs.home"), root_path ],
       [ t("breadcrumbs.properties"), nil ]

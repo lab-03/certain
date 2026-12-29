@@ -28,7 +28,8 @@ class PropertyInstallmentPlansController < ApplicationController
   private
     def plan_params
       params.require(:property_installment_plan).permit(
-        :total_amount, :down_payment, :frequency, :installment_count, :start_date, :notes
+        :total_amount, :down_payment, :frequency, :installment_count, :start_date, :notes,
+        :payee, :grace_period_days, :extra_amount, :extra_frequency, :extra_count
       )
     end
 end

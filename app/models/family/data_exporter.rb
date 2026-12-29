@@ -242,20 +242,22 @@ class Family::DataExporter
 
     def property_management_payload(property)
       {
-        "installment_plan" => property.installment_plan&.as_json(only: %w[total_amount down_payment frequency installment_count start_date notes]),
+        "installment_plan" => property.installment_plan&.as_json(only: %w[total_amount down_payment frequency installment_count start_date notes payee grace_period_days extra_amount extra_frequency extra_count]),
         "installments" => property.installments.chronological.includes(:payments).map do |installment|
-          installment.as_json(only: %w[kind label position due_date amount paid_amount notes]).merge(
-            "payments" => installment.payments.map { |payment| payment.as_json(only: %w[amount paid_on notes]) }
+          installment.as_json(only: %w[kind label position due_date amount paid_amount notes payee grace_period_days]).merge(
+            "payments" => installment.payments.map { |payment| payment.as_json(only: %w[amount paid_on notes payment_method reference_number payee]) }
           )
         end,
-        "rent_contracts" => property.rent_contracts.chronological.includes(dues: :receipts).map do |contract|
+        "rent_contracts" => property.rent_contracts.chronological.includes(:rent_raises, dues: :receipts).map do |contract|
           contract.as_json(only: %w[
             tenant_name tenant_email tenant_phone start_date end_date rent_amount
             payment_frequency annual_increase_percent security_deposit status notes
+            raise_kind raise_value raise_interval_months
           ]).merge(
+            "raises" => contract.rent_raises.chronological.map { |rent_raise| rent_raise.as_json(only: %w[effective_on kind value source previous_rent resulting_rent notes]) },
             "dues" => contract.dues.chronological.map do |due|
               due.as_json(only: %w[due_date period_start period_end amount received_amount]).merge(
-                "receipts" => due.receipts.map { |receipt| receipt.as_json(only: %w[amount received_on notes]) }
+                "receipts" => due.receipts.map { |receipt| receipt.as_json(only: %w[amount received_on notes payment_method reference_number]) }
               )
             end
           )
