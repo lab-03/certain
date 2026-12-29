@@ -24,7 +24,7 @@ class AssistantConfigurableTest < ActiveSupport::TestCase
 
     instructions = Assistant.config_for(chat)[:instructions]
 
-    assert instructions.start_with?(Assistant::Configurable::STATIC_INSTRUCTIONS)
+    assert instructions.start_with?(Assistant::Configurable.static_instructions)
     assert_operator instructions.index("## Session context"), :>, instructions.index("### Rules about financial advice")
     assert_includes instructions, "Today's date: #{Date.current}"
   end

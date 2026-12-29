@@ -6,11 +6,11 @@ zh-TW:
     disable: 停用這部裝置
     test: 測試這部裝置
     preview: 預覽功能
-    session_notice: 當您登出，或工作階段因 30 天沒有活動而過期時，通知就會停止。請定期開啟 Sure，讓工作階段保持有效。
-    ios_guidance: 在 iPhone 或 iPad 上，請用 Safari 開啟 Sure，選擇「分享 → 加入主畫面」，然後在已安裝的應用程式中啟用通知。需要 iOS 或 iPadOS 16.4 以上版本。
+    session_notice: 當您登出，或工作階段因 30 天沒有活動而過期時，通知就會停止。請定期開啟 Certain，讓工作階段保持有效。
+    ios_guidance: 在 iPhone 或 iPad 上，請用 Safari 開啟 Certain，選擇「分享 → 加入主畫面」，然後在已安裝的應用程式中啟用通知。需要 iOS 或 iPadOS 16.4 以上版本。
     notification:
-      body: 有一則新的財務提醒。請開啟 Sure 查看。
-      test_body: 您的測試通知已送達。請開啟 Sure 繼續。
+      body: 有一則新的財務提醒。請開啟 Certain 查看。
+      test_body: 您的測試通知已送達。請開啟 Certain 繼續。
     status:
       checking: 正在檢查這部裝置…
       enabled: 已為這部裝置和這個工作階段啟用通知。

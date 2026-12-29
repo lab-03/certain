@@ -100,7 +100,7 @@ zh-TW:
         account_label: 帳戶
         name_label: 名稱
         note_label: 備註
-        no_security_provider_warning: 尚未設定證券價格供應商。您的交易匯入仍可運作，但 Sure 不會回補價格歷史。請前往設定完成設定。
+        no_security_provider_warning: 尚未設定證券價格供應商。您的交易匯入仍可運作，但 Certain 不會回補價格歷史。請前往設定完成設定。
         date_format_label: 日期格式
         apply_configuration: 套用設定
       category_import:
@@ -319,7 +319,7 @@ zh-TW:
       merchant_import: 商家匯入
       pdf_import: PDF 匯入
       document_import: 文件匯入
-      sure_import: Sure 匯入
+      sure_import: Certain 匯入
     steps:
       upload: 上傳
       configure: 設定
@@ -354,7 +354,7 @@ zh-TW:
           merchant_import: 商家
           pdf_import: PDF
           document_import: 文件
-          sure_import: Sure
+          sure_import: Certain
         status:
           in_progress: 進行中
           uploading: 正在處理資料列
@@ -385,7 +385,7 @@ zh-TW:
       import_rules: 匯入規則
       import_transactions: 匯入交易
       import_qif: 從 Quicken 匯入 (QIF)
-      import_sure: 從 Sure 匯入
+      import_sure: 從 Certain 匯入
       import_sure_description: 完整匯出的 .ndjson 檔案
       import_file: 匯入文件
       import_file_description: 以 AI 分析 PDF，並可上傳檔案供搜尋
@@ -486,7 +486,7 @@ zh-TW:
           page_too_large: 這份 PDF 有頁面太大，無法以圖片讀取。請以較小的頁面尺寸另存 PDF 後重新上傳。
           missing_binary: 這台伺服器無法將 PDF 頁面轉成圖片：未安裝 pdftoppm（poppler-utils）。請聯絡管理員安裝。
           render_failed: 這台伺服器無法將 PDF 的頁面轉成圖片。請再試一次，或請管理員檢查紀錄檔。
-          invalid_output: 這裡設定的 AI 模型有回應，但格式不是 Sure 能當作對帳單讀取的。請改用其他讀取方式，或使用能遵循 JSON 指示的模型。
+          invalid_output: 這裡設定的 AI 模型有回應，但格式不是 Certain 能當作對帳單讀取的。請改用其他讀取方式，或使用能遵循 JSON 指示的模型。
       read_as:
         label: PDF 讀取方式
         options:

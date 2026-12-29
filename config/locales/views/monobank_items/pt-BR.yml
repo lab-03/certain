@@ -98,7 +98,7 @@ pt-BR:
       missing_parameters: Selecione uma conta do Monobank para vincular.
     setup_accounts:
       title: Vincular contas do Monobank
-      subtitle: Escolha como cada cartão ou cofrinho do Monobank deve aparecer no Sure.
+      subtitle: Escolha como cada cartão ou cofrinho do Monobank deve aparecer no Certain.
       no_api_token: Configure primeiro as credenciais do Monobank.
       api_error: Não foi possível atualizar as contas do Monobank; por isso, são exibidas as contas salvas na última sincronização.
       no_accounts_to_setup: Nenhuma conta para configurar

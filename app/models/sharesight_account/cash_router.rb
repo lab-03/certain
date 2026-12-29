@@ -214,7 +214,7 @@ class SharesightAccount::CashRouter
     end
 
     def offset_name(unit)
-      return "Settled outside Sure" unless unit.target && (unit.bank_entry || !unit.leftover)
+      return "Settled outside #{Rails.configuration.x.product_name}" unless unit.target && (unit.bank_entry || !unit.leftover)
 
       unit.amount.positive? ? "Transfer from #{unit.target.name}" : "Transfer to #{unit.target.name}"
     end

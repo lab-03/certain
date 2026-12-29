@@ -11,7 +11,7 @@ zh-TW:
       day_count_convention: 計息基準
       day_count_convention_actual_365: Actual/365
       day_count_convention_actual_actual: Actual/actual
-      day_count_convention_hint: 貸款機構如何計算每一期佔一年的比例。Actual/365 依當月實際天數計息，是英國與澳洲房貸的標準做法。30/360 則固定按十二分之一計息，這是 Sure 一直以來使用的基準。
+      day_count_convention_hint: 貸款機構如何計算每一期佔一年的比例。Actual/365 依當月實際天數計息，是英國與澳洲房貸的標準做法。30/360 則固定按十二分之一計息，這是 Certain 一直以來使用的基準。
       day_count_convention_thirty_360: 30/360（固定十二分之一）
       rate_type: 利率類型
       term_months: 貸款期限（月）

@@ -98,7 +98,7 @@ ca:
       missing_parameters: Selecciona un compte de Monobank per enllaçar.
     setup_accounts:
       title: Enllaça comptes de Monobank
-      subtitle: Tria com ha d'aparèixer a Sure cada targeta o guardiola de Monobank.
+      subtitle: Tria com ha d'aparèixer a Certain cada targeta o guardiola de Monobank.
       no_api_token: Primer configura les credencials de Monobank.
       api_error: No s'han pogut actualitzar els comptes de Monobank, així que es mostren els comptes desats a l'última sincronització.
       no_accounts_to_setup: No hi ha comptes per configurar

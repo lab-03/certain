@@ -231,7 +231,7 @@ class Eval::Runners::ChatRunner < Eval::Runners::Base
     # fiction that could pass while the shipped prompt regressed.
     def build_instructions
       <<~PROMPT
-        #{Assistant::Configurable::STATIC_INSTRUCTIONS}
+        #{Assistant::Configurable.static_instructions}
         ## Session context
 
         - Today's date: #{Date.current}. For functions that require dates, use it as your reference point.
