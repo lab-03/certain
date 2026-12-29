@@ -31,6 +31,17 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
     )
     contract.generate_schedule!
     contract.apply_one_off_raise!(effective_on: Date.new(2025, 6, 1), kind: "fixed", value: 500)
+    contract.end_early!(termination_date: Date.new(2025, 6, 15))
+    monthly = @property.rent_contracts.create!(
+      tenant_name: "Monthly Tenant",
+      start_date: Date.new(2025, 1, 1),
+      end_date: Date.new(2025, 3, 31),
+      rent_amount: 8_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    monthly.generate_schedule!
+    monthly.end_early!(termination_date: Date.new(2025, 1, 31))
     @property.expenses.create!(category: "fees", amount: 500, incurred_on: Date.new(2025, 2, 1))
     attachment = @property.property_attachments.create!(category: "deed")
     attachment.file.attach(io: StringIO.new("%PDF-1.4 deed"), filename: "property-deed.pdf", content_type: "application/pdf")
@@ -50,9 +61,11 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
       assert_equal "400000.0", accountable["purchase_price"].to_s.sub(/\.0+\z/, ".0")
       assert_equal 4, accountable.dig("installment_plan", "installment_count")
       assert accountable["installments"].any?
-      assert_equal "Export Tenant", accountable["rent_contracts"].first["tenant_name"]
+      exported = accountable["rent_contracts"].find { |row| row["tenant_name"] == "Export Tenant" }
+      assert_equal "Export Tenant", exported["tenant_name"]
       assert_equal "fees", accountable["expenses"].first["category"]
-      assert_equal "one_off", accountable["rent_contracts"].first["raises"].first["source"]
+      assert_equal "one_off", exported["raises"].first["source"]
+      assert_equal "2025-06-15", exported["termination_date"].to_s
 
       manifest = JSON.parse(zip.read("attachments.json"))
       item = manifest["attachments"].find { |attachment| attachment["filename"] == "property-deed.pdf" }
@@ -75,8 +88,13 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
     assert_equal BigDecimal("400000"), imported[:purchase_price]
     assert_equal 4, imported.installment_plan.installment_count
     assert imported.installments.any?
-    assert_equal "Export Tenant", imported.rent_contracts.first.tenant_name
+    exported = imported.rent_contracts.find { |row| row.tenant_name == "Export Tenant" }
+    assert_equal "Export Tenant", exported.tenant_name
     assert_equal "fees", imported.expenses.first.category
-    assert_equal 1, imported.rent_contracts.first.rent_raises.count
+    assert_equal 1, exported.rent_raises.count
+    assert_equal Date.new(2025, 6, 15), exported.termination_date
+    monthly = imported.rent_contracts.find { |row| row.tenant_name == "Monthly Tenant" }
+    assert_equal Date.new(2025, 1, 31), monthly.termination_date
+    assert monthly.dues.find { |due| due.due_date == Date.new(2025, 2, 1) }.cancelled?
   end
 end

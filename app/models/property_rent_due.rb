@@ -27,7 +27,12 @@ class PropertyRentDue < ApplicationRecord
     !paid? && due_date < as_of
   end
 
+  def cancelled?
+    !property_rent_contract.counts_due?(self)
+  end
+
   def status(as_of: Date.current)
+    return "cancelled" if cancelled?
     return "paid" if paid?
     return "overdue" if overdue?(as_of: as_of)
     return "partial" if received_amount.to_d.positive?
@@ -46,6 +51,8 @@ class PropertyRentDue < ApplicationRecord
   end
 
   def record_receipt!(amount:, received_on:, notes: nil, payment_method: nil, reference_number: nil)
+    raise ArgumentError, I18n.t("property_rent_receipts.create.cancelled") if cancelled?
+
     receipt_amount = amount.to_d
     raise ArgumentError, "amount must be positive" unless receipt_amount.positive?
 

@@ -25,10 +25,10 @@
           <h3 class="text-sm font-medium text-primary"><%= contract.tenant_name %></h3>
           <p class="text-xs text-secondary"><%= l(contract.start_date, format: "%-d %b %Y") %> – <%= l(contract.end_date, format: "%-d %b %Y") %> · <%= t("properties.contract_statuses.#{contract.status}") %></p>
         </div>
-        <% if can_write && contract.in_effect?(as_of: as_of) %>
+        <% if can_write && contract.status != "ended" && contract.termination_date.blank? %>
           <%= render DS::Disclosure.new(title: t(".end_contract")) do %>
-            <%= form_with url: end_contract_property_rent_contract_path(account, contract), method: :patch, class: "space-y-2" do %>
-              <%= date_field_tag :termination_date, as_of, autocomplete: "off" %>
+            <%= styled_form_with url: end_contract_property_rent_contract_path(account, contract), method: :patch, class: "space-y-2" do |form| %>
+              <%= form.date_field :termination_date, value: as_of, label: t(".termination_date"), autocomplete: "off" %>
               <%= render DS::Button.new(text: t(".end_contract"), type: :submit, variant: :outline_destructive, confirm: t(".end_contract_confirm")) %>
             <% end %>
           <% end %>

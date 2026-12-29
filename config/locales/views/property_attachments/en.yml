@@ -69,6 +69,7 @@ en:
     end_contract:
       ended: Rent contract ended.
       invalid_date: Enter a termination date within the contract.
+      already_ended: This contract has already ended.
     renew:
       renewed: Rent contract renewed.
       overlaps: A renewal must start after the current contract ends.
@@ -85,6 +86,7 @@ en:
   property_rent_receipts:
     create:
       created: Rent receipt recorded.
+      cancelled: This due was cancelled when the contract ended.
     destroy:
       destroyed: Rent receipt removed.
   property_expenses:

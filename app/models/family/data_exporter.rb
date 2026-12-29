@@ -252,7 +252,7 @@ class Family::DataExporter
           contract.as_json(only: %w[
             id tenant_name tenant_email tenant_phone start_date end_date rent_amount
             payment_frequency annual_increase_percent security_deposit status notes
-            raise_kind raise_value raise_interval_months renewed_from_id
+            raise_kind raise_value raise_interval_months renewed_from_id termination_date
           ]).merge(
             "raises" => contract.rent_raises.chronological.map { |rent_raise| rent_raise.as_json(only: %w[effective_on kind value source previous_rent resulting_rent notes]) },
             "dues" => contract.dues.chronological.map do |due|

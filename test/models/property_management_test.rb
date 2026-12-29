@@ -480,9 +480,11 @@ class PropertyManagementTest < ActiveSupport::TestCase
     contract.generate_schedule!
     later = contract.dues.chronological.last
     contract.end_early!(termination_date: Date.current)
+    assert_raises(ArgumentError) { contract.end_early!(termination_date: Date.current) }
 
     assert contract.counts_due?(contract.dues.chronological.first)
     assert_not contract.counts_due?(later)
+    assert_equal "cancelled", later.status
     travel_to later.due_date + 1.day do
       refute_includes @property.counting_rent_dues.outstanding.map(&:id), later.id
       assert @property.overdue_rent_amount(as_of: Date.current) < later.amount + contract.dues.where("due_date <= ?", contract.termination_date).sum(:amount)

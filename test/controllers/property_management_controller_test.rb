@@ -150,6 +150,46 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "ended contracts cancel later unpaid dues and cannot be ended again" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Ended Tenant",
+      start_date: Date.current.beginning_of_month,
+      end_date: 3.months.from_now.to_date,
+      rent_amount: 8_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+    later = contract.dues.chronological.find { |due| due.due_date > Date.current }
+
+    get account_path(@account, tab: "rent")
+    assert_response :success
+    assert_match "Termination date", response.body
+
+    patch end_contract_property_rent_contract_path(@account, contract), params: { termination_date: Date.current }
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal Date.current, contract.reload.termination_date
+
+    get account_path(@account, tab: "rent")
+    assert_response :success
+    assert_match "Cancelled", response.body
+    refute_match property_rent_contract_due_receipts_path(@account, contract, later), response.body
+    refute_match "End contract", response.body
+
+    patch end_contract_property_rent_contract_path(@account, contract), params: { termination_date: Date.current }
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal Date.current, contract.reload.termination_date
+    assert_equal "ended", contract.status
+
+    assert_no_difference "PropertyRentReceipt.count" do
+      post property_rent_contract_due_receipts_path(@account, contract, later), params: {
+        property_rent_receipt: { amount: later.amount, received_on: Date.current }
+      }
+    end
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal 0, later.reload.received_amount
+  end
+
   test "unshared same-family member cannot manage installments" do
     sign_in users(:family_member)
     post property_installment_plan_path(@account), params: {

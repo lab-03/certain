@@ -583,7 +583,7 @@ class Family::DataImporter
         data.slice(
           "tenant_name", "tenant_email", "tenant_phone", "start_date", "end_date",
           "rent_amount", "payment_frequency", "annual_increase_percent", "security_deposit",
-          "status", "notes", "raise_kind", "raise_value", "raise_interval_months"
+          "status", "notes", "raise_kind", "raise_value", "raise_interval_months", "termination_date"
         )
       )
       Array.wrap(data["raises"]).each do |raise_data|

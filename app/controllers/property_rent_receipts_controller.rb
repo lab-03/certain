@@ -6,6 +6,8 @@ class PropertyRentReceiptsController < ApplicationController
   before_action :set_due
 
   def create
+    raise ArgumentError, t(".cancelled") if @due.cancelled?
+
     receipt = @due.record_receipt!(
       amount: receipt_params[:amount],
       received_on: receipt_params[:received_on].presence || Date.current,

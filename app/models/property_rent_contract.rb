@@ -91,6 +91,8 @@ class PropertyRentContract < ApplicationRecord
   end
 
   def end_early!(termination_date: Date.current)
+    raise ArgumentError, I18n.t("property_rent_contracts.end_contract.already_ended") if status == "ended" || self.termination_date.present?
+
     date = termination_date.is_a?(Date) ? termination_date : Date.iso8601(termination_date.to_s)
     raise ArgumentError, I18n.t("property_rent_contracts.end_contract.invalid_date") if date < start_date || date > end_date
 

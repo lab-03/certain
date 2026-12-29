@@ -67,6 +67,7 @@ en:
       paid: Paid
       overdue: Overdue
       grace: In grace period
+      cancelled: Cancelled
     payment_methods:
       cheque: Cheque
       bank_transfer: Bank transfer
@@ -392,6 +393,7 @@ en:
         save_contract: Save contract
         end_contract: End contract
         end_contract_confirm: End this contract on the selected date? Unpaid dues after that date will stop counting. Dues with a receipt stay.
+        termination_date: Termination date
         increase_value: "%{pct}%"
         rent_schedule: Rent schedule
         due_date: Due date
