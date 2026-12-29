@@ -162,10 +162,16 @@ class CashRaiseCalculator
         net_proceeds: nil,
         covers: false
       )
-      return source if reason.present? || gross.nil? || gross <= 0
+      return source if reason.present? || gross.nil?
+      if gross <= 0
+        return Source.new(**source.to_h.merge(unavailable_reason: :no_balance, gross: [ gross, BigDecimal("0") ].max))
+      end
 
       plan = needed_amount ? plan_for(source, needed_amount) : empty_plan(source)
-      Source.new(**source.to_h.merge(plan))
+      built = Source.new(**source.to_h.merge(plan))
+      return built if built.max_net.to_d.positive?
+
+      Source.new(**built.to_h.merge(unavailable_reason: :fees_exceed_value, sell_gross: nil, cost: nil, net_proceeds: nil, covers: false))
     end
 
     def empty_plan(source)
@@ -175,6 +181,8 @@ class CashRaiseCalculator
 
     def plan_for(source, needed)
       max_net = net_from_gross(source.gross, source.spread_percent, source.fixed_fee)
+      return { max_net: max_net, sell_gross: source.gross, cost: source.gross, net_proceeds: BigDecimal("0"), covers: false } if max_net <= 0
+
       if max_net >= needed
         sell = gross_for_net(needed, source.spread_percent, source.fixed_fee, source.gross)
         net = [ net_from_gross(sell, source.spread_percent, source.fixed_fee), needed ].min

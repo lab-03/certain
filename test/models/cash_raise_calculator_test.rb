@@ -103,6 +103,36 @@ class CashRaiseCalculatorTest < ActiveSupport::TestCase
     refute_includes member.sources.map { |source| source.account.id }, private_account.id
   end
 
+  test "marks a zero or negative balance as unavailable" do
+    accounts(:depository).update!(balance: 0)
+    zero = CashRaiseCalculator.new(user: @user, amount: "100", needed_by: (@as_of + 10).iso8601, as_of: @as_of)
+    source = zero.sources.find { |row| row.account == accounts(:depository) }
+
+    assert_equal :no_balance, source.unavailable_reason
+    refute_includes zero.ranked_sources.map { |row| row.account.id }, accounts(:depository).id
+
+    accounts(:depository).update!(balance: -10)
+    negative = CashRaiseCalculator.new(user: @user, amount: "100", needed_by: (@as_of + 10).iso8601, as_of: @as_of)
+    assert_equal :no_balance, negative.sources.find { |row| row.account == accounts(:depository) }.unavailable_reason
+  end
+
+  test "marks a source unavailable when fees consume its whole value" do
+    accounts(:investment).update!(balance: 8)
+    CashRaiseSource.create!(
+      family: @family,
+      account: accounts(:investment),
+      spread_percent: 0,
+      fixed_fee: 8,
+      settlement_days: 0
+    )
+
+    calculator = CashRaiseCalculator.new(user: @user, amount: "100", needed_by: (@as_of + 10).iso8601, as_of: @as_of)
+    source = calculator.sources.find { |row| row.account == accounts(:investment) }
+
+    assert_equal :fees_exceed_value, source.unavailable_reason
+    refute_includes calculator.ranked_sources.map { |row| row.account.id }, accounts(:investment).id
+  end
+
   test "rejects a non-numeric amount" do
     calculator = CashRaiseCalculator.new(user: @user, amount: "abc", needed_by: @as_of.iso8601, as_of: @as_of)
 

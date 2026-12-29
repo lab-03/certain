@@ -57,11 +57,11 @@
         <%= render DS::Table.new(rows: @calculator.ranked_sources, inset: true, label: t(".ranked_title")) do |table| %>
           <% table.with_column(t(".source"), row_header: true) { |source| capture do %>
             <div><%= source.account.name %></div>
-            <div class="text-xs text-secondary @md:hidden privacy-sensitive"><%= t(".sell") %>: <%= format_money(Money.new(source.sell_gross, @calculator.currency)) %></div>
+            <div class="text-xs text-secondary @md:hidden privacy-sensitive"><%= t(".sell") %>: <%= cash_raise_money(source.sell_gross, @calculator.currency) %></div>
           <% end } %>
-          <% table.with_column(t(".sell"), numeric: true, class: "privacy-sensitive", hide_below: :md) { |source| format_money(Money.new(source.sell_gross, @calculator.currency)) } %>
-          <% table.with_column(t(".cost"), numeric: true, class: "privacy-sensitive", hide_below: :md) { |source| format_money(Money.new(source.cost, @calculator.currency)) } %>
-          <% table.with_column(t(".net"), numeric: true, class: "privacy-sensitive") { |source| format_money(Money.new(source.net_proceeds, @calculator.currency)) } %>
+          <% table.with_column(t(".sell"), numeric: true, class: "privacy-sensitive", hide_below: :md) { |source| cash_raise_money(source.sell_gross, @calculator.currency) } %>
+          <% table.with_column(t(".cost"), numeric: true, class: "privacy-sensitive", hide_below: :md) { |source| cash_raise_money(source.cost, @calculator.currency) } %>
+          <% table.with_column(t(".net"), numeric: true, class: "privacy-sensitive") { |source| cash_raise_money(source.net_proceeds, @calculator.currency) } %>
         <% end %>
       <% end %>
     <% end %>
@@ -84,6 +84,17 @@
       <% end %>
       <% if @calculator.shortfall.to_d.positive? %>
         <p class="text-sm text-primary mt-3"><%= t(".shortfall", amount: format_money(Money.new(@calculator.shortfall, @calculator.currency))) %></p>
+      <% end %>
+    <% end %>
+
+    <% if @calculator.unavailable_sources.any? %>
+      <%= render DS::Card.new do %>
+        <h2 class="text-sm font-medium text-primary mb-3"><%= t(".unavailable_title") %></h2>
+        <p class="text-sm text-secondary mb-4"><%= t(".unavailable_body") %></p>
+        <%= render DS::Table.new(rows: @calculator.unavailable_sources, inset: true, label: t(".unavailable_title")) do |table| %>
+          <% table.with_column(t(".source"), row_header: true) { |source| source.account.name } %>
+          <% table.with_column(t(".reason")) { |source| t(".unavailable_reasons.#{source.unavailable_reason}") } %>
+        <% end %>
       <% end %>
     <% end %>
 

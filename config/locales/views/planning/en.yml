@@ -51,6 +51,14 @@ en:
       missing_rates: "%{currencies} amounts are left out because no exchange rate is available."
       missing_gold_title: Missing gold price
       missing_gold: "%{accounts} are left out because no dealer buy price is available."
+      unavailable_title: Unavailable sources
+      unavailable_body: These sources are left out of the ranking.
+      unavailable_reasons:
+        no_balance: No positive balance to convert
+        fees_exceed_value: Fees use up the whole value
+        missing_rate: No exchange rate is available
+        missing_gold_price: No dealer buy price is available
+      amount_unavailable: —
       need_title: Amount needed
       need_body: Enter the amount in %{currency} and the date you need it.
       amount: Amount

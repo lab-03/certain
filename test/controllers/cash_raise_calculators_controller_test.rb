@@ -14,6 +14,41 @@ class CashRaiseCalculatorsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, cash_raise_calculator_path
   end
 
+  test "renders when a source has a zero balance" do
+    accounts(:depository).update!(balance: 0)
+
+    get cash_raise_calculator_path, params: { amount: "1000", needed_by: Date.current.iso8601 }
+
+    assert_response :success
+    assert_includes response.body, "Checking Account"
+    assert_includes response.body, "No positive balance to convert"
+  end
+
+  test "renders when a source has a negative balance" do
+    accounts(:depository).update!(balance: -25)
+
+    get cash_raise_calculator_path, params: { amount: "1000", needed_by: Date.current.iso8601 }
+
+    assert_response :success
+    assert_includes response.body, "No positive balance to convert"
+  end
+
+  test "renders when fees consume a source's whole value" do
+    accounts(:investment).update!(balance: 10)
+    CashRaiseSource.create!(
+      family: families(:dylan_family),
+      account: accounts(:investment),
+      spread_percent: 0,
+      fixed_fee: 10,
+      settlement_days: 0
+    )
+
+    get cash_raise_calculator_path, params: { amount: "1000", needed_by: Date.current.iso8601 }
+
+    assert_response :success
+    assert_includes response.body, "Fees use up the whole value"
+  end
+
   test "ranks sources for a valid amount and date" do
     get cash_raise_calculator_path, params: { amount: "1000", needed_by: Date.current.iso8601 }
 
