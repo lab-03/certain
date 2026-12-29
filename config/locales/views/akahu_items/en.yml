@@ -172,7 +172,7 @@ en:
       select_connection: Choose an Akahu connection before linking accounts.
     setup_accounts:
       title: Set Up Akahu Accounts
-      subtitle: Choose how each Akahu account should appear in Sure.
+      subtitle: Choose how each Akahu account should appear in Certain.
       no_api_token: Configure Akahu credentials first.
       api_error: Could not fetch Akahu accounts.
       fetch_failed: Could not fetch accounts

@@ -20,8 +20,7 @@ class SettingsTest < ApplicationSystemTestCase
       [ "Rules", rules_path ],
       [ "Merchants", family_merchants_path ],
       [ "Guides", settings_guides_path ],
-      [ "What's new", changelog_path ],
-      [ "Feedback", feedback_path ]
+      [ "What's new", changelog_path ]
     ]
 
     # Add admin settings if user is admin

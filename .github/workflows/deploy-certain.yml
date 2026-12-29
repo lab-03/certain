@@ -106,6 +106,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+      packages: read
 
     steps:
       - name: Deploy over SSH
@@ -117,6 +118,8 @@ jobs:
           VPS_SSH_PORT: ${{ secrets.VPS_SSH_PORT }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
           CERTAIN_IMAGE: ${{ needs.build-and-push.outputs.image }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -158,10 +161,46 @@ jobs:
             -o UserKnownHostsFile="${KNOWN_HOSTS_FILE}"
           )
 
-          ssh "${ssh_opts[@]}" "${VPS_USER}@${VPS_HOST}" bash -s -- "${CERTAIN_IMAGE}" <<'REMOTE'
+          # The GHCR package is private. Send this job's short-lived token over
+          # stdin (never argv) and keep the login in a throwaway Docker config.
+          {
+            printf 'GHCR_USER=%q\nGHCR_TOKEN=%q\n' "${GHCR_USER}" "${GHCR_TOKEN}"
+            cat <<'REMOTE'
           set -euo pipefail
           CERTAIN_IMAGE="$1"
           cd /opt/apps/certain
+
+          DOCKER_CONFIG="$(mktemp -d)"
+          export DOCKER_CONFIG
+          trap 'rm -rf "${DOCKER_CONFIG}"' EXIT
+          printf '%s' "${GHCR_TOKEN}" | docker login ghcr.io -u "${GHCR_USER}" --password-stdin
+          unset GHCR_TOKEN
+
+          # Pull before touching .env so a failed pull leaves the stack as it was.
+          docker pull "${CERTAIN_IMAGE}"
+
+          # Back up the database before anything changes: the new image migrates it
+          # on boot. A failed or unreadable backup aborts the deploy.
+          # stdin is this script, so exec must not be allowed to read it.
+          backup_dir=/root/backups/certain
+          install -d -m 700 "${backup_dir}"
+          backup="${backup_dir}/auto-$(date -u +%Y%m%dT%H%M%SZ).dump"
+          trap 'rm -rf "${DOCKER_CONFIG}"; rm -f "${backup}.partial"' EXIT
+          (
+            umask 077
+            docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' \
+              < /dev/null > "${backup}.partial"
+          )
+          backup_toc="$(docker compose exec -T db pg_restore --list < "${backup}.partial")"
+          if ! grep -q 'TABLE DATA public schema_migrations ' <<< "${backup_toc}"; then
+            echo "Database backup is incomplete; refusing to deploy." >&2
+            exit 1
+          fi
+          mv "${backup}.partial" "${backup}"
+          echo "Database backed up to ${backup}."
+
+          # Keep the newest 14 automatic backups. Manual ones have no auto- prefix.
+          find "${backup_dir}" -maxdepth 1 -type f -name 'auto-*.dump' | sort -r | tail -n +15 | xargs -r rm -f --
 
           if [[ -f .env ]]; then
             if grep -q '^CERTAIN_IMAGE=' .env; then
@@ -172,7 +211,6 @@ jobs:
           fi
 
           export CERTAIN_IMAGE
-          docker pull "${CERTAIN_IMAGE}"
 
           compose_images="$(docker compose config --images)"
           if ! grep -Fxq "${CERTAIN_IMAGE}" <<< "${compose_images}"; then
@@ -185,6 +223,7 @@ jobs:
           docker compose pull
           docker compose up -d
           REMOTE
+          } | ssh "${ssh_opts[@]}" "${VPS_USER}@${VPS_HOST}" bash -s -- "${CERTAIN_IMAGE}"
 
           echo "configured=true" >> "$GITHUB_OUTPUT"
 
@@ -260,7 +299,7 @@ jobs:
             exit 1
           fi
 
-          docker pull "${CERTAIN_IMAGE}"
+          # Already pulled by the deploy step; the login is gone, so inspect locally.
           expected_id="$(docker image inspect "${CERTAIN_IMAGE}" --format '{{.Id}}')"
           actual_id="$(docker inspect "${container_id}" --format '{{.Image}}')"
           actual_image="$(docker inspect "${container_id}" --format '{{.Config.Image}}')"

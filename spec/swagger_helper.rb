@@ -34,13 +34,13 @@ RSpec.configure do |config|
     'openapi.yaml' => {
       openapi: '3.0.3',
       info: {
-        title: 'Sure API',
+        title: 'Certain API',
         version: 'v1',
         description: 'OpenAPI documentation generated from executable request specs.'
       },
       servers: [
         {
-          url: 'https://app.sure.am',
+          url: 'https://certain.saddev.tech',
           description: 'Production'
         },
         {
