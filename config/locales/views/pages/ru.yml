@@ -124,6 +124,7 @@ ru:
       bug_report: Сообщить об ошибке
       description: Сообщите нам, если у вас есть замечания. Можно приложить ссылки
         на видео или скриншоты.
+      unavailable: Feedback is not collected through this app.
       discuss: Обсудите %{product} с другими
       feature_request: Предложить функцию
       heading: Оставьте отзыв
@@ -154,8 +155,7 @@ ru:
       why_required_title: Зачем нужен Redis?
     release_notes_unavailable:
       body_html: "<p>Не удалось получить последние заметки о выпуске. Пожалуйста,
-        попробуйте позже или посетите <a href='https://github.com/lab-03/certain/releases'
-        target='_blank' rel='noopener noreferrer'>страницу релизов на GitHub</a>.</p>"
+        попробуйте позже или посетите страницу релизов на GitHub.</p>"
       name: Заметки о выпуске недоступны
     terms:
       heading: Условия использования

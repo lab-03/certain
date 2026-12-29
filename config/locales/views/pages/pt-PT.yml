@@ -5,6 +5,7 @@ pt-PT:
       title: Feedback
       heading: Deixe o seu feedback
       description: Informe-nos se tiver algum feedback específico. Sinta-se à vontade para incluir ligações para vídeos ou capturas de ecrã.
+      unavailable: Feedback is not collected through this app.
       feature_request: Escreva um pedido de funcionalidade
       bug_report: Comunique um erro
       discuss: "Discuta %{product} com outras pessoas"
@@ -28,7 +29,7 @@ pt-PT:
       title: Novidades
     release_notes_unavailable:
       name: Notas de versão indisponíveis
-      body_html: "<p>Não foi possível obter as notas de versão mais recentes neste momento. Volte mais tarde ou visite a nossa <a href='https://github.com/lab-03/certain/releases' target='_blank' rel='noopener noreferrer'>página de versões do GitHub</a> diretamente.</p>"
+      body_html: "<p>Não foi possível obter as notas de versão mais recentes neste momento. Volte mais tarde ou visite a nossa página de versões do GitHub diretamente.</p>"
     privacy:
       title: Política de Privacidade
       heading: Política de Privacidade

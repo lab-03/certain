@@ -851,7 +851,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get changelog_path
     assert_response :ok
     assert_select "h2", text: "Release notes unavailable"
-    assert_select "a[href='https://github.com/lab-03/certain/releases']"
+    assert_select "a[href*='/releases']", count: 0
+    assert_select "a[href*='/issues']", count: 0
   end
 
   test "changelog with incomplete release notes" do
@@ -877,6 +878,8 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get feedback_path
     assert_response :ok
     assert_select "[data-breadcrumbs]", text: /Feedback/
+    assert_select "a[href*='/issues']", count: 0
+    assert_select "a[href*='discord.com']", count: 0
   end
 
   test "dashboard renders spending trend widget" do

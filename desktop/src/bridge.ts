@@ -114,7 +114,7 @@
       seen.add(node);
       const text = (node.textContent || "").trim();
       if (!text) return;
-      emit("bridge://notify", { title: "Sure", body: text.slice(0, 180) });
+      emit("bridge://notify", { title: "Certain", body: text.slice(0, 180) });
     });
     // Dock badge: any element the page exposes with data-attention-count.
     const badgeEl = document.querySelector("[data-attention-count]");

@@ -5,6 +5,7 @@ id:
       title: Umpan balik
       heading: Berikan umpan balik
       description: Beri tahu kami jika Anda memiliki umpan balik khusus. Jangan ragu untuk menyertakan tautan ke video atau tangkapan layar.
+      unavailable: Feedback is not collected through this app.
       feature_request: Tulis permintaan fitur
       bug_report: Laporkan bug
       discuss: "Diskusikan %{product} dengan pengguna lain"
@@ -28,7 +29,7 @@ id:
       title: Yang baru
     release_notes_unavailable:
       name: Catatan rilis tidak tersedia
-      body_html: "<p>Tidak dapat mengambil catatan rilis terbaru saat ini. Silakan periksa kembali nanti atau kunjungi <a href='https://github.com/lab-03/certain/releases' target='_blank' rel='noopener noreferrer'>halaman rilis GitHub</a> kami secara langsung.</p>"
+      body_html: "<p>Tidak dapat mengambil catatan rilis terbaru saat ini. Silakan periksa kembali nanti atau kunjungi halaman rilis GitHub kami secara langsung.</p>"
     privacy:
       title: Kebijakan Privasi
       heading: Kebijakan Privasi

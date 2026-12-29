@@ -126,6 +126,7 @@ pl:
       bug_report: Zgłoś błąd
       description: Daj nam znać, jeśli masz konkretne uwagi. Możesz dołączyć linki
         do filmów lub zrzutów ekranu.
+      unavailable: Feedback is not collected through this app.
       discuss: Porozmawiaj o %{product} z innymi
       feature_request: Zgłoś propozycję funkcji
       heading: Zostaw opinię
@@ -157,8 +158,7 @@ pl:
       why_required_title: Dlaczego Redis jest wymagany?
     release_notes_unavailable:
       body_html: "<p>Nie udało się teraz pobrać najnowszych informacji o wydaniu.
-        Spróbuj ponownie później albo odwiedź bezpośrednio naszą <a href='https://github.com/lab-03/certain/releases'
-        target='_blank' rel='noopener noreferrer'>stronę wydań na GitHubie</a>.</p>"
+        Spróbuj ponownie później albo odwiedź bezpośrednio naszą stronę wydań na GitHubie.</p>"
       name: Informacje o wydaniu niedostępne
     terms:
       heading: Warunki korzystania z usługi

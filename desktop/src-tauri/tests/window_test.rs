@@ -197,7 +197,7 @@ fn notifies_in_the_page_language_when_the_page_provides_the_text() {
     assert_eq!(
         download_notification(false, &failed),
         (
-            "Sure".to_string(),
+            "Certain".to_string(),
             "Le téléchargement a échoué. Veuillez réessayer.".to_string()
         )
     );
@@ -209,14 +209,14 @@ fn notifies_in_english_when_the_page_has_no_toast_text() {
     assert_eq!(
         download_notification(true, &none),
         (
-            "Sure".to_string(),
+            "Certain".to_string(),
             "Download complete. The file is in your Downloads folder.".to_string()
         )
     );
     assert_eq!(
         download_notification(false, &none),
         (
-            "Sure".to_string(),
+            "Certain".to_string(),
             "Download failed. Please try again.".to_string()
         )
     );

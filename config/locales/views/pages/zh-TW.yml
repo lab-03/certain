@@ -5,6 +5,7 @@ zh-TW:
       title: 意見回饋
       heading: 留下意見回饋
       description: 如果您有任何具體的意見，歡迎告訴我們。附上影片或截圖的連結也沒問題。
+      unavailable: Feedback is not collected through this app.
       feature_request: 提出功能建議
       bug_report: 回報問題
       discuss: 和其他人討論 %{product}
@@ -28,7 +29,7 @@ zh-TW:
       title: 更新日誌
     release_notes_unavailable:
       name: 無法取得版本資訊
-      body_html: <p>目前無法取得最新的版本資訊。請稍後再回來看看，或直接前往我們的 <a href='https://github.com/lab-03/certain/releases' target='_blank' rel='noopener noreferrer'>GitHub releases 頁面</a>。</p>
+      body_html: <p>目前無法取得最新的版本資訊。請稍後再回來看看，或直接前往我們的 GitHub releases 頁面。</p>
     privacy:
       title: 隱私權政策
       heading: 隱私權政策

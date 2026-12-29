@@ -8,7 +8,7 @@ This repository keeps the AGPLv3 license and the original copyright notices. Cer
 
 Certain helps a household track accounts, transactions, budgets, investments, and net worth in one place. You can run it in a browser, connect supported data providers, and use the optional AI assistant with your own model credentials.
 
-The live deployment of this fork is [https://certain.saddev.tech](https://certain.saddev.tech). Source, issues, and releases live at [https://github.com/lab-03/certain](https://github.com/lab-03/certain).
+The live deployment of this fork is [https://certain.saddev.tech](https://certain.saddev.tech). Source lives at [https://github.com/lab-03/certain](https://github.com/lab-03/certain).
 
 ## Hosting Certain
 

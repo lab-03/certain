@@ -171,6 +171,7 @@ de:
     feedback:
       bug_report: Fehler melden
       description: Sag uns, was dir auffällt. Links zu Videos oder Screenshots sind willkommen.
+      unavailable: Feedback is not collected through this app.
       discuss: "%{product} mit anderen besprechen"
       feature_request: Funktion vorschlagen
       heading: Feedback geben
@@ -192,5 +193,5 @@ de:
       why_required_body: 'Certain nutzt Redis für die Sidekiq-Hintergrundjobs: Kontodaten abgleichen, Importe verarbeiten und alles andere, was deine Finanzdaten aktuell hält.'
       why_required_title: Wofür braucht Certain Redis?
     release_notes_unavailable:
-      body_html: "<p>Die aktuellen Release Notes lassen sich gerade nicht abrufen. Versuch es später noch einmal oder öffne direkt unsere <a href='https://github.com/lab-03/certain/releases' target='_blank' rel='noopener noreferrer'>GitHub-Release-Seite</a>.</p>"
+      body_html: "<p>Die aktuellen Release Notes lassen sich gerade nicht abrufen. Versuch es später noch einmal oder öffne direkt unsere GitHub-Release-Seite.</p>"
       name: Release Notes nicht verfügbar
