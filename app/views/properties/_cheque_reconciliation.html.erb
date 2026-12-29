@@ -97,9 +97,9 @@
               </div>
               <div class="flex flex-wrap gap-2">
                 <%= render DS::Button.new(text: t("properties.cheque_reconciliation.update_cheque"), type: :submit, variant: :secondary) %>
-                <%= render DS::Button.new(text: t("properties.cheque_reconciliation.remove_cheque"), href: property_cheque_path(account, cheque), method: :delete, variant: :outline_destructive, confirm: CustomConfirm.for_noun_deletion("cheque")) %>
               </div>
             <% end %>
+            <%= render DS::Button.new(text: t("properties.cheque_reconciliation.remove_cheque"), href: property_cheque_path(account, cheque), method: :delete, variant: :outline_destructive, confirm: CustomConfirm.for_noun_deletion("cheque")) %>
           <% end %>
         </li>
       <% end %>

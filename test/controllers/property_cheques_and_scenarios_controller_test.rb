@@ -99,6 +99,32 @@ class PropertyChequesAndScenariosControllerTest < ActionDispatch::IntegrationTes
     assert_redirected_to account_path(@account)
   end
 
+  test "cheque receipt and statement delete controls are not nested in update forms" do
+    cheque = @property.cheques.create!(number: "RV-DEL", bank: "CIB", amount: 10_000, due_date: Date.current)
+    receipt = @property.developer_receipts.create!(number: "RC-DEL", received_on: Date.current, amount: 10_000)
+    statement = @property.developer_statements.create!(statement_on: Date.current, balance: 10_000)
+
+    get account_path(@account, tab: "installments")
+    assert_response :success
+
+    document = Nokogiri::HTML(response.body)
+    update_form = document.css("form").find { |form| form["action"] == property_cheque_path(@account, cheque) && form.at_css("input[name=_method][value=patch]") }
+    assert update_form, "cheque update form missing"
+    assert_nil update_form.at_css("input[name=_method][value=delete]"), "remove cheque must not sit inside the update form"
+    assert_nil update_form.at_css("button, input[type=submit]")&.then { |node| node if node.text.include?("Remove cheque") }
+
+    delete_form = document.css("form").find { |form| form["action"] == property_cheque_path(@account, cheque) && form.at_css("input[name=_method][value=delete]") }
+    assert delete_form, "remove cheque must submit its own delete form"
+    assert_nil delete_form.ancestors("form").first
+
+    receipt_form = document.css("form").find { |form| form["action"] == property_developer_receipt_path(@account, receipt) && form.at_css("input[name=_method][value=delete]") }
+    statement_form = document.css("form").find { |form| form["action"] == property_developer_statement_path(@account, statement) && form.at_css("input[name=_method][value=delete]") }
+    assert receipt_form
+    assert statement_form
+    assert_nil receipt_form.ancestors("form").first
+    assert_nil statement_form.ancestors("form").first
+  end
+
   test "another family cannot manage cheques" do
     sign_in users(:empty)
     post property_cheques_path(@account), params: {
