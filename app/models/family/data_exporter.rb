@@ -754,6 +754,27 @@ class Family::DataExporter
         }.to_json
       end
 
+      @family.payday_buckets.ordered.each do |bucket|
+        lines << { type: "PaydayBucket", data: bucket.as_json(only: %w[id name percent position destination_account_id]) }.to_json
+      end
+
+      @family.allocation_buckets.ordered.includes(:allocation_mappings).each do |bucket|
+        lines << { type: "AllocationBucket", data: bucket.as_json(only: %w[id name target_percent position]) }.to_json
+        bucket.allocation_mappings.each do |mapping|
+          lines << {
+            type: "AllocationMapping",
+            data: mapping.as_json(only: %w[id allocation_bucket_id account_id security_id]).merge(
+              "ticker" => mapping.security&.ticker,
+              "security_currency" => mapping.security&.currency
+            )
+          }.to_json
+        end
+      end
+
+      if (plan = @family.windfall_plan)
+        lines << { type: "WindfallPlan", data: plan.as_json(only: %w[id discretionary_percent goal_percent investments_percent goal_id]) }.to_json
+      end
+
       lines.join("\n")
     end
 

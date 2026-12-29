@@ -65,6 +65,9 @@ en:
     plan: Plan
     planning: Planning
     cash_runway: Cash runway
+    payday_allocator: Payday allocator
+    target_allocation: Target allocation
+    windfall_splitter: Windfall splitter
     retirement_plan: Retirement planner
     portfolio: Portfolio
     preferences: Preferences

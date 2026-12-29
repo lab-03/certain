@@ -36,5 +36,102 @@
             ) %>
       </div>
     <% end %>
+
+    <%= render DS::Card.new do %>
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="w-7 h-7 rounded-lg bg-surface-inset text-secondary flex items-center justify-center shrink-0">
+          <%= icon("wallet", size: "sm") %>
+        </span>
+        <h2 class="text-sm font-medium text-primary shrink-0"><%= t(".payday_title") %></h2>
+        <div class="ml-auto shrink-0">
+          <%= render DS::Link.new(
+                text: t(".open_payday"),
+                variant: "secondary",
+                size: "sm",
+                href: payday_allocator_path
+              ) %>
+        </div>
+      </div>
+
+      <p class="text-sm text-secondary mb-4"><%= t(".payday_body") %></p>
+
+      <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+        <%= render DS::Stat.new(
+              label: t(".payday_buckets"),
+              value: @payday.buckets.size.to_s,
+              hint: t(".payday_buckets_hint")
+            ) %>
+        <%= render DS::Stat.new(
+              label: t(".payday_split"),
+              value: @payday.buckets.map { |bucket| "#{bucket.percent.to_i}%" }.join(" / "),
+              hint: t(".payday_split_hint")
+            ) %>
+      </div>
+    <% end %>
+
+    <%= render DS::Card.new do %>
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="w-7 h-7 rounded-lg bg-surface-inset text-secondary flex items-center justify-center shrink-0">
+          <%= icon("chart-pie", size: "sm") %>
+        </span>
+        <h2 class="text-sm font-medium text-primary shrink-0"><%= t(".allocation_title") %></h2>
+        <div class="ml-auto shrink-0">
+          <%= render DS::Link.new(
+                text: t(".open_allocation"),
+                variant: "secondary",
+                size: "sm",
+                href: target_allocation_path
+              ) %>
+        </div>
+      </div>
+
+      <p class="text-sm text-secondary mb-4"><%= t(".allocation_body") %></p>
+
+      <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+        <%= render DS::Stat.new(
+              label: t(".allocation_buckets"),
+              value: @allocation.buckets.size.to_s,
+              hint: t(".allocation_buckets_hint")
+            ) %>
+        <%= render DS::Stat.new(
+              label: t(".allocation_mapped"),
+              value: format_money(Money.new(@allocation.total_actual, @allocation.currency)),
+              hint: t(".allocation_mapped_hint"),
+              value_class: "privacy-sensitive"
+            ) %>
+      </div>
+    <% end %>
+
+    <%= render DS::Card.new do %>
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="w-7 h-7 rounded-lg bg-surface-inset text-secondary flex items-center justify-center shrink-0">
+          <%= icon("gift", size: "sm") %>
+        </span>
+        <h2 class="text-sm font-medium text-primary shrink-0"><%= t(".windfall_title") %></h2>
+        <div class="ml-auto shrink-0">
+          <%= render DS::Link.new(
+                text: t(".open_windfall"),
+                variant: "secondary",
+                size: "sm",
+                href: windfall_splitter_path
+              ) %>
+        </div>
+      </div>
+
+      <p class="text-sm text-secondary mb-4"><%= t(".windfall_body") %></p>
+
+      <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+        <%= render DS::Stat.new(
+              label: t(".windfall_split"),
+              value: "#{@windfall.discretionary_percent.to_i}% / #{@windfall.goal_percent.to_i}% / #{@windfall.investments_percent.to_i}%",
+              hint: t(".windfall_split_hint")
+            ) %>
+        <%= render DS::Stat.new(
+              label: t(".windfall_goal"),
+              value: @windfall.goal&.name.presence || t(".windfall_goal_none"),
+              hint: t(".windfall_goal_hint")
+            ) %>
+      </div>
+    <% end %>
   </div>
 </div>

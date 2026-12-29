@@ -506,6 +506,11 @@ Rails.application.routes.draw do
   # share this hub without taking another top-level nav slot.
   resource :planning, only: :show, controller: "planning"
   resource :cash_runway, only: %i[show update], path: "planning/cash-runway"
+  resource :payday_allocator, only: %i[show update], path: "planning/payday-allocator" do
+    patch :checklist
+  end
+  resource :target_allocation, only: %i[show update], path: "planning/target-allocation"
+  resource :windfall_splitter, only: %i[show update], path: "planning/windfall-splitter"
 
   # The signed-in user's retirement plan. Singular: a user edits only their
   # own plan, so no id ever reaches the route.

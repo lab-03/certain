@@ -193,6 +193,7 @@ class Account < ApplicationRecord
   # but the Brandfetch logo URL needs the bare host ("tbank.ru").
   normalizes :institution_domain, with: ->(value) { normalize_institution_domain(value) }
   # No dependent: option; before_destroy captures IDs, after_destroy_commit moves statements back to inbox.
+  has_many :allocation_mappings, dependent: :destroy
   has_many :account_statements
 
   delegated_type :accountable, types: Accountable::TYPES, dependent: :destroy
