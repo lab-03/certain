@@ -9,6 +9,7 @@ class PropertiesController < ApplicationController
   def index
     @portfolio = Property::Portfolio.new(user: Current.user)
     @property_reminder_setup_hint = property_reminder_setup_hint
+    @property_reminder_settings_link = property_reminder_settings_link?
     @timeline_days = params[:timeline_days].to_i == 90 ? 90 : 30
     @forecast_months = params[:forecast_months].presence || 12
     @forecast_bucket = params[:forecast_bucket].presence || "month"
@@ -346,6 +347,19 @@ class PropertiesController < ApplicationController
                 :ownership_share, :occupancy_status, :details_notes
               ]
             )
+    end
+
+    def property_reminder_settings_link?
+      return false if Current.user.property_reminders_enabled?
+      return false if @portfolio.accounts.empty?
+
+      property_ids = @portfolio.properties.map(&:id)
+      return true if PropertyInstallment.outstanding.where(property_id: property_ids).exists?
+
+      PropertyRentDue.outstanding.joins(:property_rent_contract)
+        .where(property_rent_contracts: { property_id: property_ids })
+        .includes(:property_rent_contract)
+        .any? { |due| !due.cancelled? }
     end
 
     def property_reminder_setup_hint

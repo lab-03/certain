@@ -12,6 +12,10 @@
       <p><%= @property_reminder_setup_hint[:message] %></p>
       <p><%= link_to t(".reminder_setup"), @property_reminder_setup_hint[:path], class: "text-primary underline" %></p>
     <% end %>
+  <% elsif @property_reminder_settings_link %>
+    <p class="text-sm text-secondary">
+      <%= link_to t(".reminder_settings_link"), settings_preferences_path, class: "text-secondary underline" %>
+    </p>
   <% end %>
 
   <% if @portfolio.accounts.empty? %>

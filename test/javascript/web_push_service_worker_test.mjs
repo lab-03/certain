@@ -61,7 +61,7 @@ test("an empty or malformed push still displays a visible notification", async (
     const state = worker();
     await dispatch(state, "push", { data });
     assert.equal(state.shown.length, 1);
-    assert.equal(state.shown[0].title, "Sure");
+    assert.equal(state.shown[0].title, "Certain");
   }
 });
 

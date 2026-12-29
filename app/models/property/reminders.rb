@@ -41,17 +41,27 @@ class Property::Reminders
   end
 
   def deliver_if_due!
+    digest = PropertyReminderDigest.find_by(user: user, local_date: local_date)
+    if digest
+      finish_digest_delivery!(digest)
+      return digest
+    end
+
     return unless due_to_send?
-    return if PropertyReminderDigest.exists?(user: user, local_date: local_date)
 
     current_items = due_items
     return if current_items.empty?
     return unless delivery_possible?
 
     digest = record_digest!(current_items)
-    PushDelivery.record_for_digest!(digest)
-    PushDelivery.enqueue_digest_deliveries(digest)
+    finish_digest_delivery!(digest)
     digest
+  end
+
+  def self.recover_incomplete_digests!
+    PropertyReminderDigest.where.missing(:push_deliveries).find_each do |digest|
+      new(digest.user).finish_digest_delivery!(digest) if digest.still_relevant?
+    end
   end
 
   def due_to_send?
@@ -87,6 +97,13 @@ class Property::Reminders
 
   def local_date
     local_time.to_date
+  end
+
+  def finish_digest_delivery!(digest)
+    return unless digest.still_relevant?
+
+    PushDelivery.record_for_digest!(digest)
+    PushDelivery.enqueue_digest_deliveries(digest)
   end
 
   private
@@ -225,6 +242,7 @@ class Property::Reminders
         current_items.each do |item|
           digest.dispatches.create!(user: user, remindable: item.remindable, kind: item.kind)
         end
+        PushDelivery.record_for_digest!(digest)
         digest
       end
     rescue ActiveRecord::RecordNotUnique
