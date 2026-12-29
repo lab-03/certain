@@ -168,7 +168,7 @@ class CashRunway
         @removals = []
         income_months = Hash.new { |hash, key| hash[key] = BigDecimal("0") }
         spending_months = Hash.new { |hash, key| hash[key] = BigDecimal("0") }
-        matched_ids = Set.new
+        excluded_ids = excluded_bank_transaction_ids
 
         history_transactions.each do |transaction|
           entry = transaction.entry
@@ -178,7 +178,7 @@ class CashRunway
           month = entry.date.beginning_of_month
           income = income_transaction?(transaction, entry)
 
-          if (reason = removal_reason(transaction, entry, matched_ids))
+          if (reason = excluded_ids[transaction.id])
             record_removal(reason, entry.name, converted, income ? :income : :spending)
             next
           end
@@ -223,30 +223,53 @@ class CashRunway
       entry.amount.negative?
     end
 
-    def removal_reason(transaction, entry, matched_ids)
-      matched = match_recorded_property_flow(transaction, entry, matched_ids)
-      if transaction.category_id.present? && excluded_category_ids.include?(transaction.category_id)
-        return :category
-      end
-      return :cost_tag if (transaction.tags.map(&:id) & property_cost_tag_ids).any?
-      return :recorded_property if matched
+    # Only bank rows leave the baseline. Recorded property amounts are never
+    # subtracted from totals. Each recorded flow can claim at most one matching
+    # bank row, preferring a cost-tagged row, and each bank row is claimed once.
+    def excluded_bank_transaction_ids
+      excluded = {}
+      claimed = Set.new
+      transactions = history_transactions.to_a
 
-      nil
+      recorded_property_flows.each do |flow|
+        match = matching_bank_transaction(flow, transactions, claimed)
+        next unless match
+
+        claimed << match.id
+        excluded[match.id] = cost_tagged?(match) ? :cost_tag : :recorded_property
+      end
+
+      transactions.each do |transaction|
+        next if excluded.key?(transaction.id)
+        next unless cost_tagged?(transaction)
+
+        excluded[transaction.id] = :cost_tag
+      end
+
+      transactions.each do |transaction|
+        next if excluded.key?(transaction.id)
+        next unless transaction.category_id.present? && excluded_category_ids.include?(transaction.category_id)
+
+        excluded[transaction.id] = :category
+      end
+
+      excluded
     end
 
-    def match_recorded_property_flow(transaction, entry, matched_ids)
-      candidates = recorded_property_flows.select do |flow|
-        !matched_ids.include?(flow[:id]) &&
+    def matching_bank_transaction(flow, transactions, claimed)
+      candidates = transactions.select do |transaction|
+        entry = transaction.entry
+        !claimed.include?(transaction.id) &&
           flow[:income] == income_transaction?(transaction, entry) &&
           flow[:currency] == entry.currency &&
-          flow[:amount] == entry.amount.abs
+          flow[:amount] == entry.amount.abs &&
+          (flow[:date] - entry.date).abs <= MATCH_WINDOW_DAYS
       end
-      flow = candidates.find { |candidate| (candidate[:date] - entry.date).abs <= MATCH_WINDOW_DAYS }
-      flow ||= candidates.find { |candidate| candidate[:date].beginning_of_month == entry.date.beginning_of_month }
-      return false unless flow
+      candidates.find { |transaction| cost_tagged?(transaction) } || candidates.first
+    end
 
-      matched_ids << flow[:id]
-      true
+    def cost_tagged?(transaction)
+      (transaction.tags.map(&:id) & property_cost_tag_ids).any?
     end
 
     def recorded_property_flows

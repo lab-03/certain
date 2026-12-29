@@ -261,7 +261,37 @@ class CashRunwayTest < ActiveSupport::TestCase
     assert_equal BigDecimal("400"), runway.historical_spending
   end
 
-  test "matches recorded property receipts to bank rows in the same month" do
+  test "prefers a cost-tagged bank row when a recorded receipt matches more than one row" do
+    tag = tags(:one)
+    properties(:one).update!(cost_tag: tag)
+    property = properties(:one)
+    contract = property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: @as_of.beginning_of_month - 3.months,
+      end_date: 1.year.from_now.to_date,
+      rent_amount: 800,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+
+    3.times do |index|
+      month = (@as_of.beginning_of_month - (index + 1).months) + 4.days
+      create_transaction(account: accounts(:depository), amount: -2000, date: month, name: "Salary")
+      create_transaction(account: accounts(:depository), amount: -800, date: month, name: "Untagged rent")
+      tagged = create_transaction(account: accounts(:depository), amount: -800, date: month + 1.day, name: "Tagged rent")
+      tagged.entryable.tags << tag
+      due = contract.dues.find { |row| row.due_date.beginning_of_month == month.beginning_of_month }
+      due.record_receipt!(amount: 800, received_on: month) if due
+    end
+
+    runway = CashRunway.new(user: @user, setting: @setting, as_of: @as_of)
+    assert_equal BigDecimal("2800"), runway.historical_income
+    assert_equal 3, runway.removals.count { |removal| removal.kind == :cost_tag }
+    refute runway.removals.any? { |removal| removal.label == "Untagged rent" }
+  end
+
+  test "matches recorded property receipts to bank rows within a few days" do
     property = properties(:one)
     contract = property.rent_contracts.create!(
       tenant_name: "Nour Ali",
@@ -278,7 +308,7 @@ class CashRunwayTest < ActiveSupport::TestCase
       create_transaction(account: accounts(:depository), amount: -2000, date: month, name: "Salary")
       create_transaction(account: accounts(:depository), amount: -800, date: month + 1.day, name: "Uncategorized rent")
       due = contract.dues.find { |row| row.due_date.beginning_of_month == month.beginning_of_month }
-      due.record_receipt!(amount: 800, received_on: month + 10.days) if due
+      due.record_receipt!(amount: 800, received_on: month + 3.days) if due
     end
 
     runway = CashRunway.new(user: @user, setting: @setting, as_of: @as_of)
