@@ -179,6 +179,29 @@ jobs:
           # Pull before touching .env so a failed pull leaves the stack as it was.
           docker pull "${CERTAIN_IMAGE}"
 
+          # Back up the database before anything changes: the new image migrates it
+          # on boot. A failed or unreadable backup aborts the deploy.
+          # stdin is this script, so exec must not be allowed to read it.
+          backup_dir=/root/backups/certain
+          install -d -m 700 "${backup_dir}"
+          backup="${backup_dir}/auto-$(date -u +%Y%m%dT%H%M%SZ).dump"
+          trap 'rm -rf "${DOCKER_CONFIG}"; rm -f "${backup}.partial"' EXIT
+          (
+            umask 077
+            docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' \
+              < /dev/null > "${backup}.partial"
+          )
+          backup_toc="$(docker compose exec -T db pg_restore --list < "${backup}.partial")"
+          if ! grep -q 'TABLE DATA public schema_migrations ' <<< "${backup_toc}"; then
+            echo "Database backup is incomplete; refusing to deploy." >&2
+            exit 1
+          fi
+          mv "${backup}.partial" "${backup}"
+          echo "Database backed up to ${backup}."
+
+          # Keep the newest 14 automatic backups. Manual ones have no auto- prefix.
+          find "${backup_dir}" -maxdepth 1 -type f -name 'auto-*.dump' | sort -r | tail -n +15 | xargs -r rm -f --
+
           if [[ -f .env ]]; then
             if grep -q '^CERTAIN_IMAGE=' .env; then
               sed -i "s|^CERTAIN_IMAGE=.*|CERTAIN_IMAGE=${CERTAIN_IMAGE}|" .env
