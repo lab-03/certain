@@ -27,6 +27,7 @@ class Goal < ApplicationRecord
   has_many :goal_accounts, dependent: :destroy, autosave: true
   has_many :linked_accounts, through: :goal_accounts, source: :account
   has_many :goal_pledges, dependent: :destroy
+  has_many :windfall_plans, dependent: :nullify
   has_many :open_pledges,
            -> { where(status: "open").where("expires_at >= ?", Time.current) },
            class_name: "GoalPledge"

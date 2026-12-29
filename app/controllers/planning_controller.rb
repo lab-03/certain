@@ -3,6 +3,9 @@ class PlanningController < ApplicationController
     @as_of = Date.current
     @setting = CashRunwaySetting.for(Current.family)
     @runway = CashRunway.new(user: Current.user, setting: @setting, as_of: @as_of)
+    @payday = PaydayAllocator.new(user: Current.user, as_of: @as_of)
+    @allocation = TargetAllocation.new(user: Current.user, as_of: @as_of)
+    @windfall = WindfallPlan.for(Current.family)
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.planning"), nil ] ]
   end
 end

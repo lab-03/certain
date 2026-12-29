@@ -1,0 +1,133 @@
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header>
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+  </header>
+
+  <%= render DS::Alert.new(message: t(".plan_only"), variant: :info) %>
+
+  <% if @allocator.missing_rate_currencies.any? %>
+    <%= render DS::Alert.new(
+          title: t(".missing_rates_title"),
+          message: t(".missing_rates", currencies: @allocator.missing_rate_currencies.to_sentence),
+          variant: :warning
+        ) %>
+  <% end %>
+
+  <% if @allocator.amount_error.present? %>
+    <%= render DS::Alert.new(message: t(".amount_errors.#{@allocator.amount_error}"), variant: :error) %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".source_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".source_body") %></p>
+
+    <%= form_with url: payday_allocator_path, method: :get, class: "space-y-4" do %>
+      <div>
+        <label class="block text-sm font-medium text-primary mb-1" for="entry_id"><%= t(".deposit") %></label>
+        <%= select_tag :entry_id,
+              options_for_select(@allocator.deposits.map { |deposit| [ deposit.label, deposit.entry.id ] }, params[:entry_id]),
+              include_blank: t(".deposit_blank"),
+              class: "form-field__input" %>
+      </div>
+      <div>
+        <label class="block text-sm font-medium text-primary mb-1" for="amount"><%= t(".typed_amount") %></label>
+        <%= text_field_tag :amount, params[:amount], class: "form-field__input", inputmode: "decimal", placeholder: t(".typed_amount_placeholder"), autocomplete: "off" %>
+      </div>
+      <%= render DS::Button.new(text: t(".calculate"), type: "submit") %>
+    <% end %>
+  <% end %>
+
+  <% if @allocator.splits.any? %>
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-3"><%= t(".split_title") %></h2>
+      <%= render DS::Table.new(rows: @allocator.splits, inset: true, label: t(".split_title")) do |table| %>
+        <% table.with_column(t(".bucket"), row_header: true) { |split| split.bucket.name } %>
+        <% table.with_column(t(".percent"), numeric: true, hide_below: :md) { |split| "#{split.bucket.percent}%" } %>
+        <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive") { |split| format_money(Money.new(split.amount, @allocator.currency)) } %>
+        <% table.with_column(t(".destination")) { |split| split.destination_account&.name.presence || t(".destination_none") } %>
+      <% end %>
+    <% end %>
+
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-1"><%= t(".checklist_title") %></h2>
+      <p class="text-sm text-secondary mb-4"><%= t(".checklist_body") %></p>
+
+      <% if !@allocator.persisted_buckets? %>
+        <p class="text-sm text-secondary"><%= t(".checklist_save_first") %></p>
+      <% elsif Current.user.guest? %>
+        <p class="text-sm text-secondary"><%= t(".guest_readonly") %></p>
+      <% else %>
+        <%= form_with url: checklist_payday_allocator_path, method: :patch, class: "space-y-3" do %>
+          <%= hidden_field_tag :source_key, @allocator.source_key %>
+          <%= hidden_field_tag :entry_id, params[:entry_id] %>
+          <%= hidden_field_tag :amount, params[:amount] %>
+          <%= hidden_field_tag "completed_bucket_ids[]", "" %>
+          <% @allocator.splits.each do |split| %>
+            <label class="flex items-start gap-2 text-sm text-primary">
+              <%= check_box_tag "completed_bucket_ids[]", split.bucket.id, split.completed %>
+              <span>
+                <%= t(".checklist_item", name: split.bucket.name, amount: format_money(Money.new(split.amount, @allocator.currency))) %>
+                <% if split.destination_account %>
+                  <span class="text-secondary"><%= t(".checklist_destination", account: split.destination_account.name) %></span>
+                <% end %>
+              </span>
+            </label>
+          <% end %>
+          <%= render DS::Button.new(text: t(".save_checklist"), type: "submit") %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <% if @allocator.investment_plan.any? %>
+      <%= render DS::Card.new do %>
+        <h2 class="text-sm font-medium text-primary mb-1"><%= t(".investment_title") %></h2>
+        <p class="text-sm text-secondary mb-4"><%= t(".investment_body") %></p>
+        <%= render DS::Table.new(rows: @allocator.investment_plan, inset: true, label: t(".investment_title")) do |table| %>
+          <% table.with_column(t(".bucket"), row_header: true) { |row| row.name } %>
+          <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive") { |row| format_money(Money.new(row.amount, @allocator.currency)) } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".settings_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".settings_body") %></p>
+
+    <% if Current.user.guest? %>
+      <p class="text-sm text-secondary"><%= t(".guest_readonly") %></p>
+    <% else %>
+      <%= form_with url: payday_allocator_path, method: :patch, class: "space-y-4" do %>
+        <%= hidden_field_tag :entry_id, params[:entry_id] %>
+        <%= hidden_field_tag :amount, params[:amount] %>
+        <% if @bucket_errors.present? %>
+          <%= render DS::Alert.new(message: planning_bucket_errors(@bucket_errors), variant: :error) %>
+        <% end %>
+
+        <% (@buckets + [ PaydayBucket.new, PaydayBucket.new ]).each_with_index do |bucket, index| %>
+          <div class="grid grid-cols-1 @lg:grid-cols-3 gap-3">
+            <%= hidden_field_tag "payday_buckets[#{index}][id]", bucket.id %>
+            <div>
+              <label class="block text-sm font-medium text-primary mb-1"><%= t(".bucket_name") %></label>
+              <%= text_field_tag "payday_buckets[#{index}][name]", bucket.name, class: "form-field__input", autocomplete: "off" %>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-primary mb-1"><%= t(".bucket_percent") %></label>
+              <%= text_field_tag "payday_buckets[#{index}][percent]", bucket.percent, class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-primary mb-1"><%= t(".destination") %></label>
+              <%= select_tag "payday_buckets[#{index}][destination_account_id]",
+                    options_from_collection_for_select(@allocator.destination_accounts, :id, :name, visible_destination_id(bucket, @allocator)),
+                    include_blank: t(".destination_none"),
+                    class: "form-field__input" %>
+            </div>
+          </div>
+        <% end %>
+
+        <%= render DS::Button.new(text: t(".save"), type: "submit") %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

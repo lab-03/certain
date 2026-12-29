@@ -1,0 +1,97 @@
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header>
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+  </header>
+
+  <%= render DS::Alert.new(message: t(".plan_only"), variant: :info) %>
+
+  <% if @splitter.amount_error.present? %>
+    <%= render DS::Alert.new(message: t(".amount_errors.#{@splitter.amount_error}"), variant: :error) %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".amount_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".amount_body") %></p>
+    <%= form_with url: windfall_splitter_path, method: :get, class: "space-y-4" do %>
+      <div>
+        <label class="block text-sm font-medium text-primary mb-1" for="amount"><%= t(".amount") %></label>
+        <%= text_field_tag :amount, params[:amount], class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+      </div>
+      <%= render DS::Button.new(text: t(".calculate"), type: "submit") %>
+    <% end %>
+  <% end %>
+
+  <% if @splitter.result %>
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-3"><%= t(".split_title") %></h2>
+      <dl class="space-y-2">
+        <%= render DS::DetailRow.new(
+              label: t(".discretionary"),
+              value: format_money(Money.new(@splitter.result.discretionary, @splitter.currency)),
+              value_class: "privacy-sensitive"
+            ) %>
+        <%= render DS::DetailRow.new(
+              label: @splitter.result.goal_record ? t(".goal_named", name: @splitter.result.goal_record.name) : t(".goal"),
+              value: format_money(Money.new(@splitter.result.goal, @splitter.currency)),
+              value_class: "privacy-sensitive"
+            ) %>
+        <%= render DS::DetailRow.new(
+              label: t(".investments"),
+              value: format_money(Money.new(@splitter.result.investments, @splitter.currency)),
+              value_class: "privacy-sensitive"
+            ) %>
+      </dl>
+      <p class="text-xs text-secondary mt-3"><%= t(".goal_unchanged") %></p>
+    <% end %>
+
+    <% if @splitter.result.investment_plan.any? %>
+      <%= render DS::Card.new do %>
+        <h2 class="text-sm font-medium text-primary mb-1"><%= t(".investment_title") %></h2>
+        <p class="text-sm text-secondary mb-4"><%= t(".investment_body") %></p>
+        <%= render DS::Table.new(rows: @splitter.result.investment_plan, inset: true, label: t(".investment_title")) do |table| %>
+          <% table.with_column(t(".bucket"), row_header: true) { |row| row.name } %>
+          <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive") { |row| format_money(Money.new(row.amount, @splitter.currency)) } %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".settings_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".settings_body") %></p>
+
+    <% if Current.user.guest? %>
+      <p class="text-sm text-secondary"><%= t(".guest_readonly") %></p>
+    <% else %>
+      <%= styled_form_with model: @plan, url: windfall_splitter_path, method: :patch, class: "space-y-4" do |f| %>
+        <%= hidden_field_tag :amount, params[:amount] %>
+        <% if @plan.errors.any? %>
+          <%= render DS::Alert.new(message: @plan.errors.full_messages.to_sentence, variant: :error) %>
+        <% end %>
+
+        <div class="grid grid-cols-1 @lg:grid-cols-3 gap-3">
+          <div>
+            <%= f.label :discretionary_percent, t(".discretionary_percent"), class: "block text-sm font-medium text-primary mb-1" %>
+            <%= f.text_field :discretionary_percent, class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+          </div>
+          <div>
+            <%= f.label :goal_percent, t(".goal_percent"), class: "block text-sm font-medium text-primary mb-1" %>
+            <%= f.text_field :goal_percent, class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+          </div>
+          <div>
+            <%= f.label :investments_percent, t(".investments_percent"), class: "block text-sm font-medium text-primary mb-1" %>
+            <%= f.text_field :investments_percent, class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+          </div>
+        </div>
+
+        <div>
+          <%= f.label :goal_id, t(".goal"), class: "block text-sm font-medium text-primary mb-1" %>
+          <%= f.collection_select :goal_id, @splitter.selectable_goals, :id, :name, { include_blank: t(".goal_blank") }, class: "form-field__input" %>
+        </div>
+
+        <%= f.submit t(".save") %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

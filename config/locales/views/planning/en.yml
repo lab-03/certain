@@ -13,6 +13,139 @@ en:
         other: "%{count} months"
       runway_hint: Months of cash if income stopped
       starting_cash: Liquid cash
+      payday_title: Payday allocator
+      payday_body: Split a paycheck into needs, wants, and investments, then tick off the transfers you plan to make.
+      open_payday: Open payday allocator
+      payday_buckets: Buckets
+      payday_buckets_hint: Editable income buckets
+      payday_split: Current split
+      payday_split_hint: Default is 50 / 30 / 20 until you save a different split
+      allocation_title: Target allocation
+      allocation_body: Compare investment buckets with your targets and send new contributions to underweight buckets.
+      open_allocation: Open target allocation
+      allocation_buckets: Buckets
+      allocation_buckets_hint: Saved investment buckets
+      allocation_mapped: Mapped value
+      allocation_mapped_hint: Accessible holdings mapped to a bucket
+      windfall_title: Windfall splitter
+      windfall_body: Split one-off income across discretionary spending, a goal, and investments.
+      open_windfall: Open windfall splitter
+      windfall_split: Current split
+      windfall_split_hint: Discretionary / goal / investments
+      windfall_goal: Goal
+      windfall_goal_none: None selected
+      windfall_goal_hint: Suggested only. Goal balances stay unchanged.
+  payday_allocators:
+    show:
+      title: Payday allocator
+      subtitle: Split income into buckets and a transfer checklist. This page never moves money.
+      plan_only: Planning only. Tick items off after you make the transfers yourself. No ledger transactions are created.
+      missing_rates_title: Missing exchange rate
+      missing_rates: "%{currencies} amounts are left out because no exchange rate is available."
+      source_title: Income to split
+      source_body: Choose a recent deposit you can access, or type an amount in the household currency.
+      deposit: Income deposit
+      deposit_blank: Type an amount instead
+      typed_amount: Typed amount
+      typed_amount_placeholder: Used when no deposit is selected
+      calculate: Calculate split
+      split_title: Split amounts
+      bucket: Bucket
+      percent: Percent
+      amount: Amount
+      destination: Destination account
+      destination_none: No destination
+      checklist_title: Transfer checklist
+      checklist_body: Tick each transfer after you make it. Checking a box does not create a transaction.
+      checklist_save_first: Save the bucket settings before using the checklist.
+      checklist_item: "%{name}: %{amount}"
+      checklist_destination: "to %{account}"
+      save_checklist: Save checklist
+      investment_title: Investment contribution plan
+      investment_body: The investments share is directed toward underweight buckets. Nothing is sold.
+      settings_title: Bucket settings
+      settings_body: Edit names, percents, and optional destination accounts. Percents must total 100. Leave extra rows blank.
+      bucket_name: Name
+      bucket_percent: Percent
+      save: Save buckets
+      guest_readonly: Guests can view this plan but cannot change settings.
+      amount_errors:
+        not_a_number: Amount must be a number
+        greater_than_zero: Amount must be greater than zero
+    update:
+      success: Payday buckets saved
+      failure: Payday buckets could not be saved
+    checklist:
+      success: Checklist saved
+      failure: Checklist could not be saved
+  target_allocations:
+    show:
+      title: Target allocation
+      subtitle: Compare actual investment buckets with your targets. New contributions fill underweight buckets without selling.
+      plan_only: Planning only. Mapping an account or holding does not move money.
+      missing_rates_title: Missing exchange rate
+      missing_rates: "%{currencies} amounts are left out because no exchange rate is available."
+      mapped_total: Mapped value
+      unmapped_total: Unmapped investments
+      bucket_count: Buckets
+      drift_title: Actual versus target
+      bucket: Bucket
+      actual: Actual
+      actual_percent: Actual %
+      target_percent: Target %
+      drift: Drift
+      mapped: Mapped to
+      mapped_none: Nothing mapped
+      empty_title: No investment buckets yet
+      empty_body: Add buckets such as equities, gold, or funds, then map the accounts or holdings you can access.
+      contribution_title: Direct a new contribution
+      contribution_body: Enter an amount to see how to split it toward underweight buckets. Rounding adds up exactly.
+      contribution_amount: Contribution amount
+      plan_contribution: Plan contribution
+      amount: Amount
+      settings_title: Bucket settings
+      settings_body: Targets must total 100. Map a whole account, including gold, or map individual holdings. An account cannot be mapped twice.
+      bucket_name: Name
+      bucket_name_placeholder: Equities, gold, funds
+      map_accounts: Accounts
+      map_holdings: Holdings
+      save: Save allocation
+      guest_readonly: Guests can view this plan but cannot change settings.
+    update:
+      success: Target allocation saved
+      failure: Target allocation could not be saved
+  windfall_splitters:
+    show:
+      title: Windfall splitter
+      subtitle: Split one-off income across discretionary spending, a goal, and investments.
+      plan_only: Planning only. Goal balances are not changed and no transactions are created.
+      amount_title: One-off amount
+      amount_body: Type the windfall in the household currency.
+      amount: Amount
+      calculate: Calculate split
+      split_title: Suggested split
+      discretionary: Discretionary spending
+      goal: Goal
+      goal_named: "Goal: %{name}"
+      investments: Investments
+      goal_unchanged: This suggestion does not change the goal balance.
+      investment_title: Investment contribution plan
+      investment_body: The investment share is directed toward underweight buckets. Nothing is sold.
+      bucket: Bucket
+      settings_title: Windfall split
+      settings_body: Percents must total 100. Choose an existing goal if part of the windfall should go there.
+      discretionary_percent: Discretionary percent
+      goal_percent: Goal percent
+      investments_percent: Investments percent
+      goal_blank: No goal
+      save: Save split
+      guest_readonly: Guests can view this plan but cannot change settings.
+      amount_errors:
+        not_a_number: Amount must be a number
+        greater_than_zero: Amount must be greater than zero
+    update:
+      success: Windfall split saved
+      failure: Windfall split could not be saved
   cash_runways:
     show:
       title: Cash runway
@@ -109,3 +242,38 @@ en:
               not_a_number: must be a number
             excluded_category_ids:
               invalid: must belong to this household
+        payday_bucket:
+          attributes:
+            base:
+              name_required: each bucket needs a name
+              percent_not_a_number: percents must be numbers
+              percent_out_of_range: percents must be greater than 0 and at most 100
+              too_many_buckets: too many buckets
+              need_buckets: add at least one bucket
+              percents_must_total_100: percents must total 100
+              destination_invalid: destination account must be one you can access
+        allocation_bucket:
+          attributes:
+            base:
+              name_required: each bucket needs a name
+              percent_not_a_number: percents must be numbers
+              percent_out_of_range: percents must be greater than 0 and at most 100
+              too_many_buckets: too many buckets
+              need_buckets: add at least one bucket
+              percents_must_total_100: percents must total 100
+              account_invalid: accounts must be ones you can access
+              holding_invalid: holdings must belong to accounts you can access
+              duplicate_mapping: each account or holding can belong to only one bucket
+        windfall_plan:
+          percents_must_total_100: percents must total 100
+          attributes:
+            discretionary_percent:
+              not_a_number: must be a number
+            goal_percent:
+              not_a_number: must be a number
+            investments_percent:
+              not_a_number: must be a number
+            goal_id:
+              invalid: must belong to this household
+            base:
+              percents_must_total_100: percents must total 100
