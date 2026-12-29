@@ -764,6 +764,14 @@ class Family::DataExporter
         lines << { type: "CashRaiseSource", data: source.as_json(only: %w[id account_id spread_percent fixed_fee settlement_days excluded]) }.to_json
       end
 
+      if (setting = @family.inflation_setting)
+        lines << { type: "InflationSetting", data: setting.as_json(only: %w[id annual_rate]) }.to_json
+      end
+
+      @family.inflation_observations.chronological.each do |observation|
+        lines << { type: "InflationObservation", data: observation.as_json(only: %w[id currency observed_on index_value source_note]) }.to_json
+      end
+
       lines.join("\n")
     end
 

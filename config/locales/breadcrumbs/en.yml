@@ -69,6 +69,7 @@ en:
     target_allocation: Target allocation
     windfall_splitter: Windfall splitter
     cash_raise_calculator: Cheapest cash
+    inflation_return: Returns after inflation
     retirement_plan: Retirement planner
     portfolio: Portfolio
     preferences: Preferences

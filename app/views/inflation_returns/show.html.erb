@@ -1,0 +1,181 @@
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header>
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+  </header>
+
+  <%= render DS::Alert.new(message: t(".plan_only"), variant: :info) %>
+
+  <% if @report.period_error.present? %>
+    <%= render DS::Alert.new(message: t(".period_errors.#{@report.period_error}"), variant: :error) %>
+  <% end %>
+
+  <% if @report.missing_rate_currencies.any? %>
+    <%= render DS::Alert.new(
+          title: t(".missing_rates_title"),
+          message: t(".missing_rates", currencies: @report.missing_rate_currencies.to_sentence),
+          variant: :warning
+        ) %>
+  <% end %>
+
+  <% if @report.missing_gold? %>
+    <%= render DS::Alert.new(title: t(".missing_gold_title"), message: t(".missing_gold"), variant: :warning) %>
+  <% end %>
+
+  <% if @report.inflation_source == :missing %>
+    <%= render DS::Alert.new(title: t(".missing_inflation_title"), message: t(".missing_inflation"), variant: :warning) %>
+  <% end %>
+
+  <% if @report.missing_history_names.any? %>
+    <%= render DS::Alert.new(
+          title: t(".missing_history_title"),
+          message: t(".missing_history", accounts: @report.missing_history_names.to_sentence),
+          variant: :warning
+        ) %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".period_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".period_body") %></p>
+    <%= form_with url: inflation_return_path, method: :get, class: "space-y-4" do %>
+      <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-sm font-medium text-primary mb-1" for="start_on"><%= t(".start_on") %></label>
+          <%= date_field_tag :start_on, @report.start_on, class: "form-field__input", autocomplete: "off" %>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-primary mb-1" for="end_on"><%= t(".end_on") %></label>
+          <%= date_field_tag :end_on, @report.end_on, class: "form-field__input", autocomplete: "off" %>
+        </div>
+      </div>
+      <%= render DS::Button.new(text: t(".apply_period"), type: "submit") %>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".household_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".household_body", currency: @report.currency) %></p>
+    <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+      <% ReturnsAfterInflation::VIEWS.each do |key| %>
+        <% view = @report.household_views[key] %>
+        <%= render DS::Stat.new(
+              label: t(".views.#{key}"),
+              value: inflation_return_value(view, @report.currency),
+              hint: view.available ? t(".change_hint", change: inflation_return_amount(view.change, key, @report.currency), investment: inflation_return_amount(view.investment_return, key, @report.currency)) : t(".view_reasons.#{view.reason}")
+            ) %>
+      <% end %>
+    </div>
+    <p class="text-sm text-secondary mt-4"><%= t(".measure_note") %></p>
+    <p class="text-sm text-secondary mt-2"><%= t(".inflation_source.#{@report.inflation_source}") %></p>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".rows_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".rows_body") %></p>
+    <% if @report.rows.empty? %>
+      <p class="text-sm text-secondary"><%= t(".rows_empty") %></p>
+    <% else %>
+      <div class="hidden @lg:block">
+        <%= render DS::Table.new(rows: @report.rows, label: t(".rows_title")) do |table| %>
+          <% table.with_column(t(".account")) { |row| row.name } %>
+          <% table.with_column(t(".measure")) { |row| t(".measures.#{row.measure}") } %>
+          <% ReturnsAfterInflation::VIEWS.each do |key| %>
+            <% table.with_column(t(".views.#{key}"), numeric: true, class: "privacy-sensitive") do |row| %>
+              <% view = row.views[key] %>
+              <% if view.available %>
+                <%= inflation_return_amount(view.investment_return, key, @report.currency) %>
+              <% else %>
+                <%= t(".view_reasons.#{view.reason}") %>
+              <% end %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </div>
+      <ul class="space-y-3 @lg:hidden">
+        <% @report.rows.each do |row| %>
+          <li class="rounded-lg bg-surface-inset p-3">
+            <p class="text-sm font-medium text-primary"><%= row.name %></p>
+            <p class="text-sm text-secondary mt-1"><%= t(".measures.#{row.measure}") %></p>
+            <dl class="mt-3 grid grid-cols-2 gap-2">
+              <% ReturnsAfterInflation::VIEWS.each do |key| %>
+                <% view = row.views[key] %>
+                <div>
+                  <dt class="text-xs text-secondary"><%= t(".views.#{key}") %></dt>
+                  <dd class="text-sm text-primary privacy-sensitive">
+                    <% if view.available %>
+                      <%= inflation_return_amount(view.investment_return, key, @report.currency) %>
+                    <% else %>
+                      <%= t(".view_reasons.#{view.reason}") %>
+                    <% end %>
+                  </dd>
+                </div>
+              <% end %>
+            </dl>
+          </li>
+        <% end %>
+      </ul>
+      <div class="mt-4 space-y-2">
+        <% @report.rows.select { |row| row.measure == :property_equity }.each do |row| %>
+          <p class="text-sm text-secondary">
+            <%= t(".property_detail", name: row.name, paid: format_money(Money.new(row.capital_paid || 0, row.account.currency)), rent: format_money(Money.new(row.rent_received || 0, row.account.currency)), expenses: format_money(Money.new(row.expenses || 0, row.account.currency))) %>
+          </p>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".inflation_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".inflation_body", currency: @report.currency) %></p>
+
+    <%= form_with url: inflation_return_path, method: :patch, class: "space-y-4 mb-6" do %>
+      <%= hidden_field_tag :start_on, params[:start_on] %>
+      <%= hidden_field_tag :end_on, params[:end_on] %>
+      <div>
+        <label class="block text-sm font-medium text-primary mb-1" for="annual_rate"><%= t(".annual_rate") %></label>
+        <%= text_field_tag :annual_rate, @setting.annual_rate, class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+        <p class="text-sm text-secondary mt-1"><%= t(".annual_rate_hint") %></p>
+      </div>
+      <%= render DS::Button.new(text: t(".save_rate"), type: "submit") %>
+    <% end %>
+
+    <%= form_with url: inflation_return_path, method: :patch, class: "space-y-4 mb-6" do %>
+      <%= hidden_field_tag :start_on, params[:start_on] %>
+      <%= hidden_field_tag :end_on, params[:end_on] %>
+      <div class="grid grid-cols-1 @lg:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-sm font-medium text-primary mb-1" for="inflation_observation_observed_on"><%= t(".observed_on") %></label>
+          <%= date_field_tag "inflation_observation[observed_on]", nil, class: "form-field__input", autocomplete: "off" %>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-primary mb-1" for="inflation_observation_index_value"><%= t(".index_value") %></label>
+          <%= text_field_tag "inflation_observation[index_value]", nil, class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-primary mb-1" for="inflation_observation_source_note"><%= t(".source_note") %></label>
+          <%= text_field_tag "inflation_observation[source_note]", nil, class: "form-field__input", autocomplete: "off" %>
+        </div>
+      </div>
+      <%= render DS::Button.new(text: t(".add_observation"), type: "submit") %>
+    <% end %>
+
+    <% if @observations.any? %>
+      <%= render DS::Table.new(rows: @observations, label: t(".observations")) do |table| %>
+        <% table.with_column(t(".observed_on")) { |observation| l(observation.observed_on) } %>
+        <% table.with_column(t(".index_value"), numeric: true) { |observation| observation.index_value.to_s("F") } %>
+        <% table.with_column(t(".source_note")) { |observation| observation.source_note.presence || t(".source_blank") } %>
+        <% table.with_column(t(".remove")) do |observation| %>
+          <%= render DS::Button.new(
+                text: t(".remove"),
+                href: observation_inflation_return_path(observation, start_on: params[:start_on], end_on: params[:end_on]),
+                variant: "secondary",
+                size: "sm",
+                method: :delete
+              ) %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <p class="text-sm text-secondary"><%= t(".observations_empty") %></p>
+    <% end %>
+  <% end %>
+</div>

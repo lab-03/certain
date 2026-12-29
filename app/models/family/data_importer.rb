@@ -31,7 +31,7 @@ class Family::DataImporter
     end
   end
 
-  SUPPORTED_TYPES = %w[Account Balance Category Tag Merchant ProviderMerchant RecurringTransaction RecurrenceRule RecurringOccurrence RecurringAllocation RecurringPriceChange RecurringMatchRejection Transaction Transfer RejectedTransfer Trade Holding Valuation Budget BudgetCategory Rule PaydayBucket AllocationBucket AllocationMapping WindfallPlan CashRaiseSource].freeze
+  SUPPORTED_TYPES = %w[Account Balance Category Tag Merchant ProviderMerchant RecurringTransaction RecurrenceRule RecurringOccurrence RecurringAllocation RecurringPriceChange RecurringMatchRejection Transaction Transfer RejectedTransfer Trade Holding Valuation Budget BudgetCategory Rule PaydayBucket AllocationBucket AllocationMapping WindfallPlan CashRaiseSource InflationSetting InflationObservation].freeze
   PROPERTY_DETAIL_ATTRIBUTES = %w[
     year_built area_value area_unit purchase_price purchase_date
     compound_name developer building unit floor map_url
@@ -110,7 +110,9 @@ class Family::DataImporter
     "AllocationBucket" => "allocation_buckets",
     "AllocationMapping" => "allocation_mappings",
     "WindfallPlan" => "windfall_plans",
-    "CashRaiseSource" => "cash_raise_sources"
+    "CashRaiseSource" => "cash_raise_sources",
+    "InflationSetting" => "inflation_settings",
+    "InflationObservation" => "inflation_observations"
   }.freeze
 
   # account_targets maps source account IDs to existing accounts that the
@@ -180,6 +182,8 @@ class Family::DataImporter
       import_allocation_mappings(records["AllocationMapping"] || [])
       import_windfall_plan(records["WindfallPlan"] || [])
       import_cash_raise_sources(records["CashRaiseSource"] || [])
+      import_inflation_setting(records["InflationSetting"] || [])
+      import_inflation_observations(records["InflationObservation"] || [])
     end
 
     recompute_rollover_chains
@@ -2052,6 +2056,35 @@ class Family::DataImporter
         )
         source.save!
         increment_summary("CashRaiseSource", created ? :created : :updated)
+      end
+    end
+
+    def import_inflation_setting(records)
+      record = records.last
+      return if record.blank?
+
+      data = record["data"]
+      setting = InflationSetting.for(@family)
+      created = setting.new_record?
+      setting.annual_rate = data["annual_rate"]
+      setting.save!
+      increment_summary("InflationSetting", created ? :created : :updated)
+    end
+
+    def import_inflation_observations(records)
+      records.each do |record|
+        data = record["data"]
+        observation = @family.inflation_observations.find_or_initialize_by(
+          currency: data["currency"],
+          observed_on: data["observed_on"]
+        )
+        created = observation.new_record?
+        observation.assign_attributes(
+          index_value: data["index_value"],
+          source_note: data["source_note"]
+        )
+        observation.save!
+        increment_summary("InflationObservation", created ? :created : :updated)
       end
     end
 

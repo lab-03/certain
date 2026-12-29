@@ -3,7 +3,7 @@ en:
   planning:
     show:
       title: Planning
-      subtitle: Household tools for cash, allocation, and later calculators.
+      subtitle: Household tools for cash, allocation, returns, and later calculators.
       cash_runway_title: Cash runway
       cash_runway_body: See how many months household cash can cover spending, property payments, and a safety buffer.
       open_cash_runway: Open cash runway
@@ -42,6 +42,86 @@ en:
       cash_raise_sources_hint: Accessible cash, gold, and fund accounts
       cash_raise_currency: Household currency
       cash_raise_currency_hint: Amounts are raised in this currency
+      inflation_title: Returns after inflation
+      inflation_body: Compare net worth and each account in household currency, USD, purchasing power, and grams of gold.
+      open_inflation: Open returns after inflation
+      inflation_period: Default period
+      inflation_period_value: Last 12 months
+      inflation_period_hint: Change the dates on the returns page
+      inflation_currency: Household currency
+      inflation_currency_hint: Nominal figures use this currency
+  inflation_returns:
+    show:
+      title: Returns after inflation
+      subtitle: See how net worth and each account changed over a period, including after inflation and in grams of gold.
+      plan_only: Planning only. This page does not create ledger transactions or FX alerts.
+      period_title: Period
+      period_body: Each balance and cash flow is converted with the stored rate or gold price on its own date.
+      start_on: Start
+      end_on: End
+      apply_period: Show returns
+      household_title: Household net worth
+      household_body: End-of-period net worth in %{currency}, USD, start-of-period purchasing power, and grams of 24k gold.
+      rows_title: Return by account
+      rows_body: Investment return after money added or withdrawn. Property uses equity after unpaid installments, payments actually made, rent received, and property expenses.
+      rows_empty: No accessible accounts are included in reports.
+      account: Account
+      measure: What this measures
+      unavailable: —
+      gold_grams: "%{grams} g"
+      change_hint: "Change %{change}. Return after flows %{investment}."
+      measure_note: Change in net worth includes money added or withdrawn. Return after flows subtracts those amounts where the records allow.
+      observations: Inflation figures
+      observations_empty: No dated inflation figures yet.
+      inflation_title: Inflation figures
+      inflation_body: Enter dated index points for %{currency}. This app does not ship preset CPI figures. Use a published series you trust, and note the source.
+      annual_rate: Annual inflation rate (%)
+      annual_rate_hint: Used only when dated index points do not cover the period.
+      save_rate: Save annual rate
+      observed_on: Date
+      index_value: Index
+      source_note: Source note
+      add_observation: Add inflation figure
+      source_blank: No source note
+      remove: Remove
+      missing_rates_title: Missing exchange rate
+      missing_rates: "%{currencies} amounts cannot be converted because no stored rate exists on or before the needed date."
+      missing_gold_title: Missing gold price
+      missing_gold: A gram-of-gold view needs a stored 24k dealer buy price on or before each date.
+      missing_inflation_title: Missing inflation
+      missing_inflation: Add dated index points that cover the period, or enter an annual rate. Figures are never invented.
+      missing_history_title: Missing balance history
+      missing_history: "%{accounts} have no stored balance on or before a period date."
+      property_detail: "%{name}: paid %{paid}, rent received %{rent}, expenses %{expenses}."
+      views:
+        household: Household currency
+        usd: USD
+        real: After inflation
+        gold: Grams of gold
+      measures:
+        account_balance: Account balance, after recorded deposits and withdrawals
+        property_equity: Property equity after unpaid installments, payments, rent, and expenses
+      view_reasons:
+        period: The period is invalid
+        missing_history: Balance history is missing
+        missing_rate: An exchange rate is missing
+        missing_gold: A gold price is missing
+        missing_inflation: Inflation figures are missing
+        inflation_gap: Dated inflation figures do not cover this period
+      inflation_source:
+        index: After-inflation figures use the dated index points entered for this household.
+        annual_rate: After-inflation figures use the annual rate because dated index points do not cover the period.
+        missing: After-inflation figures are unavailable until inflation data is entered.
+      period_errors:
+        invalid: Enter valid start and end dates.
+        order: The start date must be before the end date.
+        future: The end date cannot be after today.
+    update:
+      observation_saved: Inflation figure saved
+      rate_saved: Annual inflation rate saved
+      failure: Could not save inflation figures
+    destroy_observation:
+      observation_removed: Inflation figure removed
   cash_raise_calculators:
     show:
       title: Cheapest cash
