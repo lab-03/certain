@@ -107,6 +107,66 @@ class PropertyChequesAndScenariosControllerTest < ActionDispatch::IntegrationTes
     assert_response :not_found
   end
 
+  test "comparison form keeps resale fees so sell proceeds match the calculator" do
+    @property.remember_purchase!(price: 1_000_000, date: Date.new(2025, 1, 1))
+    @property.installments.create!(kind: "installment", due_date: Date.new(2026, 6, 1), amount: 1_000_000, paid_amount: 400_000)
+    @property.create_purchase_contract!(assignment_transfer_fee: 10_000)
+
+    get account_path(
+      @account,
+      tab: "overview",
+      price_basis: "target_total_price",
+      price_amount: 1_200_000,
+      transfer_fee_kind: "fixed",
+      transfer_fee_value: 10_000,
+      broker_kind: "percent",
+      broker_value: 2,
+      tax_kind: "percent",
+      tax_value: 2.5,
+      tax_base: "total_price",
+      scenario_price_basis: "target_total_price",
+      scenario_price_amount: 1_200_000
+    )
+    assert_response :success
+
+    submitted = comparison_form_params(response.body)
+    get account_path(@account, submitted)
+    assert_response :success
+
+    resale = @property.resale_exit(submitted.merge("price_basis" => "target_total_price", "price_amount" => "1200000"))
+    comparison = @property.scenario_comparison(submitted)
+    assert_equal BigDecimal("2"), comparison.resale.broker_value.to_d
+    assert_equal resale.net_proceeds, comparison.sell[:cash_in]
+    assert_equal resale.net_proceeds, comparison.resale.net_proceeds
+    assert_operator comparison.resale.broker_commission, :>, 0
+  end
+
+  test "replacement cycle is rejected and deleting a replacement restores the bounced cheque" do
+    original = @property.cheques.create!(number: "RV-100", bank: "CIB", amount: 10_000, due_date: Date.current + 3.days, status: "issued")
+    original.transition_to!("bounced")
+    replacement = @property.cheques.create!(number: "RV-100-R", bank: "CIB", amount: 10_000, due_date: Date.current + 10.days)
+
+    patch property_cheque_path(@account, original), params: { property_cheque: { replacement_cheque_id: replacement.id } }
+    assert_redirected_to account_path(@account, tab: "installments")
+    assert_equal "replaced", original.reload.status
+
+    patch property_cheque_path(@account, replacement), params: { property_cheque: { replacement_cheque_id: original.id } }
+    assert_redirected_to account_path(@account, tab: "installments")
+    follow_redirect!
+    assert_match(/cycle|invalid/i, flash[:alert].to_s + response.body)
+    assert_nil replacement.reload.replacement_cheque_id
+    assert_equal "issued", replacement.status
+
+    delete property_cheque_path(@account, replacement)
+    assert_redirected_to account_path(@account, tab: "installments")
+    assert_equal "bounced", original.reload.status
+    assert original.bounced_unreplaced?
+
+    get account_path(@account, tab: "installments")
+    assert_response :success
+    assert_match "contract at risk", response.body
+  end
+
   test "switching resale basis on the rendered form carries the derived amount" do
     @property.remember_purchase!(price: 1_000_000, date: Date.new(2025, 1, 1))
     @property.installments.create!(kind: "installment", due_date: Date.new(2026, 6, 1), amount: 1_000_000, paid_amount: 400_000)
@@ -130,9 +190,17 @@ class PropertyChequesAndScenariosControllerTest < ActionDispatch::IntegrationTes
 
   private
     def resale_form_params(body)
+      form_params(body, "[name=price_basis]")
+    end
+
+    def comparison_form_params(body)
+      form_params(body, "[name=scenario_horizon_years]")
+    end
+
+    def form_params(body, marker)
       document = Nokogiri::HTML(body)
-      form = document.css("form").find { |node| node.at_css("[name=price_basis]") }
-      raise "resale form missing" unless form
+      form = document.css("form").find { |node| node.at_css(marker) }
+      raise "form missing" unless form
 
       form.css("input, select").each_with_object({}) do |field, params|
         next if field["name"].blank? || field["type"] == "submit"

@@ -246,6 +246,7 @@ en:
       cash_in: Total cash in
       cash_out: Total cash out
       end_value: End value
+      future_exit_costs: Exit costs if sold at the horizon
       cash_flows: Cash flows (%{count})
       enter_price: Enter a sale price
       enter_rate: Enter a rate

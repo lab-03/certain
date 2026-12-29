@@ -70,7 +70,10 @@ class PropertyScenarioAndChequesTest < ActiveSupport::TestCase
     assert_equal comparison.resale.net_proceeds, sell[:end_value]
     assert_equal BigDecimal("0"), sell[:cash_out]
     assert_equal comparison.remaining_due_in_horizon + comparison.ownership_costs, hold[:cash_out]
-    assert_equal comparison.end_property_value - comparison.remaining_after_horizon, hold[:end_value]
+    assert_equal comparison.future_sale_net_proceeds, hold[:end_value]
+    assert_equal comparison.future_exit_costs, hold[:exit_costs]
+    assert_operator hold[:exit_costs], :>, 0
+    assert_equal hold[:end_value], rent[:end_value]
     assert_equal BigDecimal("70000"), rent[:cash_out] - hold[:cash_out]
     assert rent[:cash_in].positive?
     assert_equal entries_before, @account.entries.count
@@ -142,6 +145,30 @@ class PropertyScenarioAndChequesTest < ActiveSupport::TestCase
     refute bounced.reload.bounced_unreplaced?
     assert_equal "replaced", bounced.status
     assert_equal replacement, bounced.replacement_cheque
+
+    assert_raises(ArgumentError) { replacement.replace_with!(bounced) }
+    assert_equal "issued", replacement.reload.status
+    assert_nil replacement.replacement_cheque_id
+
+    replacement.destroy!
+    bounced.reload
+    assert_equal "bounced", bounced.status
+    assert_nil bounced.replacement_cheque_id
+    assert bounced.bounced_unreplaced?
+    assert_includes @property.cheque_reconciliation.risk_cheques, bounced
+  end
+
+  test "destroying a property still removes replacement-linked cheques" do
+    original = @property.cheques.create!(number: "P-1", bank: "CIB", amount: 10_000, due_date: Date.current, status: "issued")
+    original.transition_to!("bounced")
+    replacement = @property.cheques.create!(number: "P-2", bank: "CIB", amount: 10_000, due_date: Date.current + 7.days)
+    original.replace_with!(replacement)
+
+    property_id = @property.id
+    @account.destroy!
+    refute Property.exists?(property_id)
+    refute PropertyCheque.exists?(original.id)
+    refute PropertyCheque.exists?(replacement.id)
   end
 
   test "cheque and receipt reject records from another property" do

@@ -73,7 +73,7 @@ class Property::ResaleExit
   end
 
   def transfer_fee
-    fee_amount(:transfer_fee_kind, :transfer_fee_value, default_kind: "fixed", default_value: tracker.assignment_terms[:transfer_fee])
+    fee_amount(:transfer_fee_kind, :transfer_fee_value, default_kind: "fixed", default_value: default_transfer_fee)
   end
 
   def broker_commission
@@ -82,6 +82,41 @@ class Property::ResaleExit
 
   def disposal_tax
     fee_amount(:tax_kind, :tax_value, default_kind: "percent", default_value: DEFAULT_TAX_PERCENT, base: tax_base_amount)
+  end
+
+  def transfer_fee_kind
+    inputs[:transfer_fee_kind].presence || "fixed"
+  end
+
+  def transfer_fee_value
+    inputs[:transfer_fee_value].present? ? inputs[:transfer_fee_value] : default_transfer_fee
+  end
+
+  def broker_kind
+    inputs[:broker_kind].presence || "percent"
+  end
+
+  def broker_value
+    inputs[:broker_value].present? ? inputs[:broker_value] : 0
+  end
+
+  def tax_kind
+    inputs[:tax_kind].presence || "percent"
+  end
+
+  def tax_value
+    inputs[:tax_value].present? ? inputs[:tax_value] : DEFAULT_TAX_PERCENT
+  end
+
+  # Exit costs for a later sale, using the same fee inputs as this calculator.
+  def exit_costs(sale_price:, upfront:)
+    return if sale_price.nil? || upfront.nil?
+
+    transfer = fee_amount(:transfer_fee_kind, :transfer_fee_value, default_kind: "fixed", default_value: default_transfer_fee, base: sale_price)
+    broker = fee_amount(:broker_kind, :broker_value, default_kind: "percent", default_value: 0, base: sale_price)
+    tax_base_amount = tax_base == "upfront" ? upfront : sale_price
+    tax = fee_amount(:tax_kind, :tax_value, default_kind: "percent", default_value: DEFAULT_TAX_PERCENT, base: tax_base_amount)
+    transfer + broker + tax
   end
 
   def tax_base
@@ -169,6 +204,10 @@ class Property::ResaleExit
       return if value.blank?
 
       value.to_d
+    end
+
+    def default_transfer_fee
+      tracker.assignment_terms[:transfer_fee]
     end
 
     def fee_amount(kind_key, value_key, default_kind:, default_value:, base: target_total_price)

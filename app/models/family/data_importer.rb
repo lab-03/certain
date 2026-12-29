@@ -657,7 +657,10 @@ class Family::DataImporter
 
         cheque = mapping[data["id"]]
         replacement = mapping[data["replacement_cheque_id"]]
-        cheque&.update!(replacement_cheque: replacement) if replacement
+        next unless cheque && replacement
+        next if cheque.replacement_cycle?(replacement)
+
+        cheque.update!(replacement_cheque: replacement)
       end
       mapping
     end

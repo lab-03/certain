@@ -136,13 +136,29 @@ class Property::ScenarioComparison
     }
   end
 
+  def future_sale_upfront
+    end_property_value - remaining_after_horizon
+  end
+
+  def future_exit_costs
+    resale.exit_costs(sale_price: end_property_value, upfront: future_sale_upfront)
+  end
+
+  def future_sale_net_proceeds
+    costs = future_exit_costs
+    return if costs.nil?
+
+    future_sale_upfront - costs
+  end
+
   def hold
     cash_out = remaining_due_in_horizon + ownership_costs
     {
       key: "hold",
       cash_in: BigDecimal("0"),
       cash_out: cash_out,
-      end_value: end_property_value - remaining_after_horizon,
+      end_value: future_sale_net_proceeds,
+      exit_costs: future_exit_costs,
       cash_flows: hold_cash_flows
     }
   end
@@ -155,7 +171,8 @@ class Property::ScenarioComparison
       key: "rent",
       cash_in: cash_in,
       cash_out: cash_out,
-      end_value: end_property_value - remaining_after_horizon,
+      end_value: future_sale_net_proceeds,
+      exit_costs: future_exit_costs,
       cash_flows: rent_cash_flows(setup, cash_in)
     }
   end

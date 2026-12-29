@@ -7,6 +7,13 @@
 
   <%= form_with url: account_path(account, tab: "overview"), method: :get, class: "space-y-3" do %>
     <%= hidden_field_tag :tab, "overview" %>
+    <%= hidden_field_tag :transfer_fee_kind, comparison.resale.transfer_fee_kind %>
+    <%= hidden_field_tag :transfer_fee_value, comparison.resale.transfer_fee_value %>
+    <%= hidden_field_tag :broker_kind, comparison.resale.broker_kind %>
+    <%= hidden_field_tag :broker_value, comparison.resale.broker_value %>
+    <%= hidden_field_tag :tax_kind, comparison.resale.tax_kind %>
+    <%= hidden_field_tag :tax_value, comparison.resale.tax_value %>
+    <%= hidden_field_tag :tax_base, comparison.resale.tax_base %>
     <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
       <div>
         <%= label_tag :scenario_horizon_years, t("properties.scenario_comparison.horizon_years"), class: "text-sm text-primary" %>
@@ -77,6 +84,9 @@
         <dl class="space-y-2">
           <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.cash_in"), value: format_money(Money.new(scenario[:cash_in], account.currency)), value_class: "privacy-sensitive") %>
           <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.cash_out"), value: format_money(Money.new(scenario[:cash_out], account.currency)), value_class: "privacy-sensitive") %>
+          <% if scenario[:exit_costs] %>
+            <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.future_exit_costs"), value: format_money(Money.new(scenario[:exit_costs], account.currency)), value_class: "privacy-sensitive") %>
+          <% end %>
           <%= render DS::DetailRow.new(label: t("properties.scenario_comparison.end_value"), value: scenario[:end_value] ? format_money(Money.new(scenario[:end_value], account.currency)) : t("properties.scenario_comparison.enter_price"), value_class: "privacy-sensitive") %>
         </dl>
         <% if scenario[:cash_flows].any? %>
