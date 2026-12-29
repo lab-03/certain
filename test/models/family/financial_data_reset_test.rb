@@ -193,6 +193,9 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
       content_type: "image/png"
     )
     expense = property.expenses.create!(category: "utilities", amount: 200, incurred_on: Date.current)
+    charge = property.developer_charges.create!(kind: "utility_meters", amount: 8_000, due_date: Date.current)
+    charge.generate_schedule!
+    contract = property.create_purchase_contract!(late_payment_penalty_terms: "Reset me")
     attachment_id = attachment.file.attachment.id
 
     Family::FinancialDataReset.new(user: @user, dry_run: false, confirmed: true).call
@@ -200,6 +203,8 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
     assert_not ActiveStorage::Attachment.exists?(attachment_id)
     assert_not PropertyAttachment.exists?(attachment.id)
     assert_not PropertyExpense.exists?(expense.id)
+    assert_not PropertyDeveloperCharge.exists?(charge.id)
+    assert_not PropertyPurchaseContract.exists?(contract.id)
     assert_not Property.exists?(property.id)
   end
 

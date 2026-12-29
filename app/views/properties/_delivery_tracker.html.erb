@@ -1,0 +1,74 @@
+<%# locals: (account:, tracker:, can_write:) %>
+<% contract = tracker.contract || account.property.build_purchase_contract(contractual_delivery_date: account.property.delivery_date) %>
+
+<%= render DS::Card.new do %>
+  <div class="flex items-start justify-between gap-3 mb-3">
+    <h3 class="text-sm font-medium text-primary"><%= t("properties.delivery_tracker.title") %></h3>
+    <% if tracker.late? %>
+      <%= render DS::Pill.new(label: t("properties.delivery_tracker.late"), tone: :warning, marker: false) %>
+    <% elsif tracker.handover_date.present? %>
+      <%= render DS::Pill.new(label: t("properties.delivery_tracker.handed_over"), tone: :success, marker: false) %>
+    <% elsif tracker.contractual_delivery_date.present? %>
+      <%= render DS::Pill.new(label: t("properties.delivery_tracker.on_track"), tone: :neutral, marker: false) %>
+    <% end %>
+  </div>
+
+  <dl class="space-y-2">
+    <%= render DS::DetailRow.new(label: t("properties.delivery_tracker.contractual_delivery_date"), value: tracker.contractual_delivery_date ? l(tracker.contractual_delivery_date, format: :long) : t("properties.delivery_tracker.none")) %>
+    <%= render DS::DetailRow.new(label: t("properties.delivery_tracker.grace_period"), value: t("properties.delivery_tracker.grace_days", count: tracker.delivery_grace_period_days)) %>
+    <%= render DS::DetailRow.new(label: t("properties.delivery_tracker.handover_date"), value: tracker.handover_date ? l(tracker.handover_date, format: :long) : t("properties.delivery_tracker.none")) %>
+    <% if tracker.late? %>
+      <%= render DS::DetailRow.new(label: t("properties.delivery_tracker.days_late"), value: t("properties.delivery_tracker.days_late_value", count: tracker.days_late)) %>
+      <%= render DS::DetailRow.new(label: t("properties.delivery_tracker.estimated_compensation"), value: tracker.estimated_compensation ? format_money(Money.new(tracker.estimated_compensation, account.currency)) : t("properties.delivery_tracker.compensation_unknown"), value_class: "privacy-sensitive") %>
+    <% end %>
+    <%= render DS::DetailRow.new(label: t("properties.delivery_tracker.transfer_eligibility"), value: tracker.assignment_eligible? ? t("properties.delivery_tracker.eligible") : t("properties.delivery_tracker.not_eligible")) %>
+  </dl>
+
+  <% if tracker.assignment_blockers.any? %>
+    <ul class="mt-2 space-y-1">
+      <% tracker.assignment_blockers.each do |blocker| %>
+        <li class="text-xs text-secondary"><%= t("properties.delivery_tracker.blockers.#{blocker}") %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if contract.late_payment_penalty_terms.present? %>
+    <p class="text-xs text-secondary mt-3"><%= t("properties.delivery_tracker.penalty_note") %></p>
+    <p class="text-sm text-primary mt-1 wrap-anywhere"><%= contract.late_payment_penalty_terms %></p>
+  <% end %>
+
+  <% if can_write %>
+    <div class="mt-3">
+      <%= render DS::Disclosure.new(title: t("properties.delivery_tracker.edit_terms"), variant: :inline) do %>
+        <%= styled_form_with model: contract, url: property_purchase_contract_path(account), method: contract.persisted? ? :patch : :post, class: "space-y-3" do |form| %>
+          <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+            <%= form.date_field :contractual_delivery_date, label: t("properties.delivery_tracker.contractual_delivery_date") %>
+            <%= form.number_field :delivery_grace_period_days, label: t("properties.delivery_tracker.grace_period_days"), min: 0, max: 730 %>
+            <%= form.date_field :handover_date, label: t("properties.delivery_tracker.handover_date") %>
+            <%= form.select :delay_compensation_kind, PropertyPurchaseContract::DELAY_COMPENSATION_KINDS.map { |kind| [ t("properties.delivery_tracker.compensation_kinds.#{kind}"), kind ] }, { label: t("properties.delivery_tracker.compensation_kind"), include_blank: t("properties.delivery_tracker.optional") } %>
+            <%= form.number_field :delay_compensation_value, label: t("properties.delivery_tracker.compensation_value"), min: 0, step: "0.01" %>
+            <%= form.money_field :delay_compensation_cap, label: t("properties.delivery_tracker.compensation_cap"), default_currency: account.currency %>
+            <%= form.number_field :assignment_min_paid_percent, label: t("properties.delivery_tracker.min_paid_percent"), min: 0, max: 100, step: "0.01" %>
+            <%= form.money_field :assignment_transfer_fee, label: t("properties.delivery_tracker.transfer_fee"), default_currency: account.currency %>
+          </div>
+          <%= form.text_area :delay_compensation_terms, label: t("properties.delivery_tracker.compensation_terms"), rows: 2 %>
+          <%= form.text_area :late_payment_penalty_terms, label: t("properties.delivery_tracker.penalty_terms"), rows: 2 %>
+          <%= form.text_area :cancellation_triggers, label: t("properties.delivery_tracker.cancellation_triggers"), rows: 2 %>
+          <%= form.text_area :assignment_conditions, label: t("properties.delivery_tracker.assignment_conditions"), rows: 2 %>
+          <label class="flex items-center gap-2 text-sm text-primary">
+            <%= form.check_box :assignment_requires_developer_approval %>
+            <%= t("properties.delivery_tracker.requires_approval") %>
+          </label>
+          <label class="flex items-center gap-2 text-sm text-primary">
+            <%= form.check_box :assignment_developer_approved %>
+            <%= t("properties.delivery_tracker.developer_approved") %>
+          </label>
+          <%= form.text_area :notes, label: t("properties.delivery_tracker.notes"), rows: 2 %>
+          <div class="flex justify-end">
+            <%= render DS::Button.new(text: t("properties.delivery_tracker.save"), type: :submit) %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

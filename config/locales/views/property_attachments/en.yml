@@ -40,6 +40,10 @@ en:
       balloon: Extra payment
       balloon_n: "Extra payment %{number}"
       maintenance_deposit: Maintenance deposit
+      club_membership: Club membership
+      garage: Garage
+      utility_meters: Utility meters
+      handover_fees: Handover fees
       delivery: Delivery payment
       one_off: One-off payment
     create:
@@ -50,6 +54,26 @@ en:
     destroy:
       destroyed: Installment removed.
       cannot_delete_paid: An installment with payments cannot be deleted.
+  property_developer_charges:
+    kinds:
+      maintenance_deposit: Maintenance deposit
+      club_membership: Club membership
+      garage: Garage
+      utility_meters: Utility meters
+      handover_fees: Handover fees
+      delivery: Delivery payment
+      other: Other charge
+    schedule_label: "%{label} %{number}"
+    create:
+      created: Developer charge saved.
+    destroy:
+      destroyed: Developer charge removed.
+      cannot_delete_paid: A charge with recorded payments cannot be deleted.
+  property_purchase_contracts:
+    create:
+      saved: Contract terms saved.
+    update:
+      saved: Contract terms saved.
   property_installment_payments:
     create:
       created: Payment recorded.

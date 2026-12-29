@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -2151,6 +2151,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_200000) do
     t.index ["attachable_type", "attachable_id"], name: "index_property_attachments_on_attachable"
   end
 
+  create_table "property_developer_charges", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.datetime "created_at", null: false
+    t.date "due_date"
+    t.string "frequency"
+    t.integer "grace_period_days", default: 0, null: false
+    t.integer "installment_count", default: 1, null: false
+    t.string "kind", null: false
+    t.string "label"
+    t.text "notes"
+    t.string "payee"
+    t.uuid "property_id", null: false
+    t.date "start_date"
+    t.datetime "updated_at", null: false
+    t.index ["property_id", "kind"], name: "index_property_developer_charges_on_property_id_and_kind"
+    t.index ["property_id"], name: "index_property_developer_charges_on_property_id"
+  end
+
   create_table "property_expenses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "property_id", null: false
     t.string "category", null: false
@@ -2208,9 +2226,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_200000) do
     t.datetime "updated_at", null: false
     t.string "payee"
     t.integer "grace_period_days", default: 0, null: false
+    t.uuid "property_developer_charge_id"
+    t.index ["property_developer_charge_id"], name: "index_property_installments_on_property_developer_charge_id"
     t.index ["property_id", "due_date"], name: "index_property_installments_on_property_id_and_due_date"
     t.index ["property_id"], name: "index_property_installments_on_property_id"
     t.index ["property_installment_plan_id"], name: "index_property_installments_on_property_installment_plan_id"
+  end
+
+  create_table "property_purchase_contracts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.text "assignment_conditions"
+    t.boolean "assignment_developer_approved"
+    t.decimal "assignment_min_paid_percent", precision: 7, scale: 4
+    t.boolean "assignment_requires_developer_approval"
+    t.decimal "assignment_transfer_fee", precision: 19, scale: 4
+    t.text "cancellation_triggers"
+    t.date "contractual_delivery_date"
+    t.datetime "created_at", null: false
+    t.decimal "delay_compensation_cap", precision: 19, scale: 4
+    t.string "delay_compensation_kind"
+    t.text "delay_compensation_terms"
+    t.decimal "delay_compensation_value", precision: 19, scale: 4
+    t.integer "delivery_grace_period_days"
+    t.date "handover_date"
+    t.text "late_payment_penalty_terms"
+    t.text "notes"
+    t.uuid "property_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["property_id"], name: "index_property_purchase_contracts_on_property_id", unique: true
   end
 
   create_table "property_reminder_digests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3737,11 +3779,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_200000) do
   add_foreign_key "plaid_items", "families"
   add_foreign_key "plaid_items", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "properties", "tags", column: "cost_tag_id", on_delete: :nullify
+  add_foreign_key "property_developer_charges", "properties"
   add_foreign_key "property_expenses", "properties"
   add_foreign_key "property_installment_payments", "property_installments"
   add_foreign_key "property_installment_plans", "properties"
   add_foreign_key "property_installments", "properties"
+  add_foreign_key "property_installments", "property_developer_charges"
   add_foreign_key "property_installments", "property_installment_plans"
+  add_foreign_key "property_purchase_contracts", "properties"
   add_foreign_key "property_reminder_digests", "users"
   add_foreign_key "property_reminder_dispatches", "property_reminder_digests"
   add_foreign_key "property_reminder_dispatches", "users"

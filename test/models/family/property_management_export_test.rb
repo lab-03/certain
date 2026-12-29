@@ -43,6 +43,16 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
     monthly.generate_schedule!
     monthly.end_early!(termination_date: Date.new(2025, 1, 31))
     @property.expenses.create!(category: "fees", amount: 500, incurred_on: Date.new(2025, 2, 1))
+    charge = @property.developer_charges.create!(kind: "garage", amount: 20_000, due_date: Date.new(2026, 1, 15), payee: "PHD")
+    charge.generate_schedule!
+    @property.create_purchase_contract!(
+      contractual_delivery_date: Date.new(2026, 6, 1),
+      delivery_grace_period_days: 30,
+      late_payment_penalty_terms: "Penalty recorded only",
+      assignment_min_paid_percent: 40,
+      assignment_transfer_fee: 12_000,
+      handover_date: Date.new(2026, 7, 2)
+    )
     attachment = @property.property_attachments.create!(category: "deed")
     attachment.file.attach(io: StringIO.new("%PDF-1.4 deed"), filename: "property-deed.pdf", content_type: "application/pdf")
   end
@@ -66,6 +76,9 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
       assert_equal "fees", accountable["expenses"].first["category"]
       assert_equal "one_off", exported["raises"].first["source"]
       assert_equal "2025-06-15", exported["termination_date"].to_s
+      assert_equal "garage", accountable.dig("developer_charges", 0, "kind")
+      assert_equal "Penalty recorded only", accountable.dig("purchase_contract", "late_payment_penalty_terms")
+      assert_equal "2026-07-02", accountable.dig("purchase_contract", "handover_date").to_s
 
       manifest = JSON.parse(zip.read("attachments.json"))
       item = manifest["attachments"].find { |attachment| attachment["filename"] == "property-deed.pdf" }
@@ -96,5 +109,10 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
     monthly = imported.rent_contracts.find { |row| row.tenant_name == "Monthly Tenant" }
     assert_equal Date.new(2025, 1, 31), monthly.termination_date
     assert monthly.dues.find { |due| due.due_date == Date.new(2025, 2, 1) }.cancelled?
+    assert_equal "garage", imported.developer_charges.first.kind
+    assert_equal imported.developer_charges.first.id, imported.installments.find_by(kind: "garage").property_developer_charge_id
+    assert_equal "Penalty recorded only", imported.purchase_contract.late_payment_penalty_terms
+    assert_equal Date.new(2026, 7, 2), imported.purchase_contract.handover_date
+    assert_equal BigDecimal("40"), imported.purchase_contract.assignment_min_paid_percent
   end
 end

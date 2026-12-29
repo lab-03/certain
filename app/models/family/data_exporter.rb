@@ -243,8 +243,18 @@ class Family::DataExporter
     def property_management_payload(property)
       {
         "installment_plan" => property.installment_plan&.as_json(only: %w[total_amount down_payment frequency installment_count start_date notes payee grace_period_days extra_amount extra_frequency extra_count]),
+        "purchase_contract" => property.purchase_contract&.as_json(only: %w[
+          contractual_delivery_date delivery_grace_period_days delay_compensation_kind
+          delay_compensation_value delay_compensation_cap delay_compensation_terms
+          late_payment_penalty_terms cancellation_triggers assignment_min_paid_percent
+          assignment_transfer_fee assignment_requires_developer_approval
+          assignment_developer_approved assignment_conditions handover_date notes
+        ]),
+        "developer_charges" => property.developer_charges.chronological.map do |charge|
+          charge.as_json(only: %w[id kind label amount due_date frequency installment_count start_date grace_period_days payee notes])
+        end,
         "installments" => property.installments.chronological.includes(:payments).map do |installment|
-          installment.as_json(only: %w[kind label position due_date amount paid_amount notes payee grace_period_days]).merge(
+          installment.as_json(only: %w[kind label position due_date amount paid_amount notes payee grace_period_days property_developer_charge_id]).merge(
             "payments" => installment.payments.map { |payment| payment.as_json(only: %w[amount paid_on notes payment_method reference_number payee]) }
           )
         end,

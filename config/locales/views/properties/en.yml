@@ -65,6 +65,83 @@ en:
       vacant: Vacant
       under_construction: Under construction
       delivered: Delivered
+    cost_of_ownership:
+      title: Cost of ownership
+      unit_price: Unit price
+      extra_charges: Extra charges
+      total_cost: Total cost
+      paid: Paid
+      remaining: Remaining
+      paid_percent: Percent paid
+      percent_value: "%{pct}%"
+      none: None
+    delivery_tracker:
+      title: Delivery and contract
+      contractual_delivery_date: Contractual delivery date
+      grace_period: Developer grace period
+      grace_period_days: Grace period (days)
+      grace_days:
+        one: 1 day
+        other: "%{count} days"
+        zero: No grace period
+      handover_date: Actual handover date
+      days_late: Delivery delay
+      days_late_value:
+        one: 1 day late
+        other: "%{count} days late"
+      estimated_compensation: Estimated delay compensation
+      compensation_unknown: Terms recorded, amount not estimated
+      transfer_eligibility: Transfer eligibility
+      eligible: Eligible for transfer
+      not_eligible: Not eligible for transfer
+      late: Late
+      handed_over: Handed over
+      on_track: On track
+      none: Not recorded
+      optional: Optional
+      edit_terms: Edit contract terms
+      save: Save contract terms
+      compensation_kind: Delay compensation
+      compensation_value: Compensation value
+      compensation_cap: Compensation cap
+      compensation_terms: Delay compensation terms
+      penalty_terms: Late-payment penalty terms
+      penalty_note: Penalty terms are recorded from the contract. Interest is not calculated or added.
+      cancellation_triggers: Cancellation triggers
+      assignment_conditions: Assignment and resale conditions
+      min_paid_percent: Minimum paid to transfer (%)
+      transfer_fee: Transfer fee
+      requires_approval: Developer approval required to transfer
+      developer_approved: Developer approval recorded
+      notes: Notes
+      compensation_kinds:
+        percent_of_unit_price_per_month: Percent of unit price per month
+        fixed_per_month: Fixed amount per month
+      blockers:
+        min_paid_percent: The paid percentage is below the contract minimum.
+        developer_approval: Developer approval is still required.
+    developer_charges:
+      title: Developer charges
+      hint: Maintenance, club, garage, meters, and handover charges stay separate from the unit price and use the installment schedule.
+      empty: No developer charges recorded.
+      add: Add a developer charge
+      kind: Type
+      label: Label
+      amount: Amount
+      due_date: Due date
+      installment_count: Number of payments
+      start_date: Schedule start
+      frequency: Schedule frequency
+      single_payment: Single payment
+      grace_period_days: Grace period (days)
+      payee: Payee
+      notes: Notes
+      save: Save charge
+      remove: Remove charge
+      payments_count:
+        one: 1 payment
+        other: "%{count} payments"
+      reuse_hint: An existing maintenance deposit or delivery payment is reused only when its amount matches the amount entered.
     payment_statuses:
       pending: Pending
       partial: Partial

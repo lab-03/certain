@@ -540,7 +540,9 @@ class Family::DataImporter
 
     def restore_property_management!(property, accountable_data)
       restore_installment_plan!(property, accountable_data["installment_plan"])
-      Array.wrap(accountable_data["installments"]).each { |row| restore_installment!(property, row) }
+      restore_purchase_contract!(property, accountable_data["purchase_contract"])
+      charge_ids = restore_developer_charges!(property, accountable_data["developer_charges"])
+      Array.wrap(accountable_data["installments"]).each { |row| restore_installment!(property, row, charge_ids) }
       restored_contracts = {}
       Array.wrap(accountable_data["rent_contracts"]).each do |row|
         contract = restore_rent_contract!(property, row)
@@ -562,12 +564,38 @@ class Family::DataImporter
       property.create_installment_plan!(data.slice("total_amount", "down_payment", "frequency", "installment_count", "start_date", "notes", "payee", "grace_period_days", "extra_amount", "extra_frequency", "extra_count"))
     end
 
-    def restore_installment!(property, data)
+    def restore_purchase_contract!(property, data)
+      return unless data.is_a?(Hash)
+
+      property.create_purchase_contract!(
+        data.slice(
+          "contractual_delivery_date", "delivery_grace_period_days", "delay_compensation_kind",
+          "delay_compensation_value", "delay_compensation_cap", "delay_compensation_terms",
+          "late_payment_penalty_terms", "cancellation_triggers", "assignment_min_paid_percent",
+          "assignment_transfer_fee", "assignment_requires_developer_approval",
+          "assignment_developer_approved", "assignment_conditions", "handover_date", "notes"
+        )
+      )
+    end
+
+    def restore_developer_charges!(property, rows)
+      Array.wrap(rows).each_with_object({}) do |data, mapping|
+        next unless data.is_a?(Hash)
+
+        charge = property.developer_charges.create!(
+          data.slice("kind", "label", "amount", "due_date", "frequency", "installment_count", "start_date", "grace_period_days", "payee", "notes")
+        )
+        mapping[data["id"]] = charge if data["id"].present?
+      end
+    end
+
+    def restore_installment!(property, data, charge_ids = {})
       return unless data.is_a?(Hash)
 
       installment = property.installments.create!(
         data.slice("kind", "label", "position", "due_date", "amount", "paid_amount", "notes", "payee", "grace_period_days").merge(
-          property_installment_plan: property.installment_plan
+          property_installment_plan: property.installment_plan,
+          property_developer_charge: charge_ids[data["property_developer_charge_id"]]
         )
       )
       Array.wrap(data["payments"]).each do |payment|

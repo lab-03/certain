@@ -1,10 +1,12 @@
 class PropertyInstallment < ApplicationRecord
-  KINDS = %w[down_payment installment balloon maintenance_deposit delivery one_off].freeze
+  KINDS = %w[down_payment installment balloon maintenance_deposit club_membership garage utility_meters handover_fees delivery one_off].freeze
   GENERATED_KINDS = %w[down_payment installment balloon].freeze
+  EXTRA_CHARGE_KINDS = %w[maintenance_deposit club_membership garage utility_meters handover_fees delivery one_off].freeze
   PAYMENT_METHODS = %w[cheque bank_transfer cash other].freeze
 
   belongs_to :property
   belongs_to :property_installment_plan, optional: true
+  belongs_to :property_developer_charge, optional: true
   has_many :payments, class_name: "PropertyInstallmentPayment", dependent: :destroy
   has_many :property_attachments, as: :attachable, dependent: :destroy
 
@@ -17,6 +19,11 @@ class PropertyInstallment < ApplicationRecord
   scope :generated, -> { where(kind: GENERATED_KINDS) }
   scope :outstanding, -> { where("paid_amount < amount") }
   scope :chronological, -> { order(:due_date, :position, :created_at) }
+
+  attr_accessor :skip_charge_sync
+
+  after_update :sync_developer_charge, if: :sync_developer_charge?
+  after_destroy :sync_developer_charge, unless: :skip_charge_sync
 
   def remaining_amount
     [ amount.to_d - paid_amount.to_d, BigDecimal("0") ].max
@@ -90,6 +97,14 @@ class PropertyInstallment < ApplicationRecord
   end
 
   private
+    def sync_developer_charge?
+      !skip_charge_sync && property_developer_charge_id.present? && (saved_change_to_amount? || saved_change_to_due_date?)
+    end
+
+    def sync_developer_charge
+      property_developer_charge&.refresh_from_installments!
+    end
+
     def paid_amount_within_amount
       return if amount.blank? || paid_amount.blank?
       return if paid_amount.to_d <= amount.to_d
