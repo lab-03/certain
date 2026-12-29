@@ -140,6 +140,28 @@ class Property::RemindersTest < ActiveSupport::TestCase
     end
   end
 
+  test "does not recover an incomplete digest after its local morning" do
+    installment = nil
+    travel_to Time.find_zone("Africa/Cairo").local(2026, 6, 10, 8, 15) do
+      installment = @property.installments.create!(kind: "one_off", due_date: Date.new(2026, 6, 8), amount: 10_000)
+      digest = PropertyReminderDigest.create!(
+        user: @user,
+        local_date: Date.new(2026, 6, 10),
+        path: "/accounts/#{@account.id}?tab=installments",
+        items: [ { "kind" => "installment_overdue", "remindable_type" => "PropertyInstallment",
+                   "remindable_id" => installment.id, "account_id" => @account.id, "tab" => "installments" } ]
+      )
+      digest.dispatches.create!(user: @user, remindable: installment, kind: "installment_overdue")
+    end
+
+    travel_to Time.find_zone("Africa/Cairo").local(2026, 6, 13, 15, 0) do
+      assert_no_difference "PushDelivery.count" do
+        RecoverPushDeliveriesJob.perform_now
+        Property::Reminders.new(@user).deliver_if_due!
+      end
+    end
+  end
+
   test "uses the family time zone and falls back when it is missing" do
     @family.update!(timezone: nil)
     reminders = Property::Reminders.new(@user, now: Time.utc(2026, 6, 10, 6, 0))

@@ -41,13 +41,13 @@ class Property::Reminders
   end
 
   def deliver_if_due!
+    return unless due_to_send?
+
     digest = PropertyReminderDigest.find_by(user: user, local_date: local_date)
     if digest
       finish_digest_delivery!(digest)
       return digest
     end
-
-    return unless due_to_send?
 
     current_items = due_items
     return if current_items.empty?
@@ -58,9 +58,13 @@ class Property::Reminders
     digest
   end
 
-  def self.recover_incomplete_digests!
+  def self.recover_incomplete_digests!(now: Time.current)
     PropertyReminderDigest.where.missing(:push_deliveries).find_each do |digest|
-      new(digest.user).finish_digest_delivery!(digest) if digest.still_relevant?
+      reminders = new(digest.user, now: now)
+      next unless reminders.due_to_send?
+      next unless digest.local_date == reminders.local_date
+
+      reminders.finish_digest_delivery!(digest)
     end
   end
 
