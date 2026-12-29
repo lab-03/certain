@@ -126,9 +126,9 @@ class Settings::PreferencesControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, I18n.t("settings.preferences.show.budget_sharing_title")
   end
 
-  test "browser notification card is preview gated" do
+  test "browser notification card is available without preview features" do
     get settings_preferences_url
-    assert_select "[data-controller='web-push']", count: 0
+    assert_select "[data-controller='web-push']", count: 1
     assert_select "input[name='user[push_budget_warnings_enabled]']", count: 0
     user = users(:family_admin)
     user.update!(preferences: user.preferences.merge("preview_features_enabled" => true))

@@ -6,6 +6,7 @@ class RecoverPushDeliveriesJob < ApplicationJob
   sidekiq_options lock: :until_executed, on_conflict: :log
 
   def perform
+    Property::Reminders.recover_incomplete_digests!
     PushDelivery.recoverable.find_each(&:recover!)
   end
 end

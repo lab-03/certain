@@ -61,8 +61,17 @@ test("an empty or malformed push still displays a visible notification", async (
     const state = worker();
     await dispatch(state, "push", { data });
     assert.equal(state.shown.length, 1);
-    assert.equal(state.shown[0].title, "Sure");
+    assert.equal(state.shown[0].title, "Certain");
   }
+});
+
+test("property reminder clicks open the same-origin property tab", async () => {
+  const state = worker();
+  const path = "/accounts/123e4567-e89b-12d3-a456-426614174000?tab=rent";
+  await dispatch(state, "notificationclick", {
+    notification: { data: { path }, close: () => {} },
+  });
+  assert.equal(state.opened[0], "https://sure.example/accounts/123e4567-e89b-12d3-a456-426614174000?tab=rent");
 });
 
 test("notification clicks only open the same-origin insights page", async () => {
