@@ -129,20 +129,40 @@ class WebPushSubscription < ApplicationRecord
 
   # The browser adapter for PushDelivery. Lock-screen text stays generic.
   def deliver(delivery)
-    payload = I18n.with_locale(user.family.locale) do
-      {
-        title: Rails.configuration.x.product_name,
-        body: I18n.t(delivery.insight ? "web_push.notification.body" : "web_push.notification.test_body"),
-        tag: delivery.insight ? "insight-#{delivery.insight_id}" : "web-push-test-#{delivery.id}",
-        data: { path: delivery.insight ? "/insights#insight_#{delivery.insight_id}" : "/insights" }
-      }
-    end
-    WebPush::Client.new.deliver(subscription: self, payload: payload)
+    payload = I18n.with_locale(user.family.locale) { notification_payload(delivery) }
+    ttl = delivery.property_reminder_digest ? Property::Reminders::DELIVERY_TTL.to_i : 300
+    WebPush::Client.new.deliver(subscription: self, payload: payload, ttl: ttl)
   rescue WebPush::Client::TransientError => e
     raise PushDelivery::TransientError, e.message
   end
 
   private
+    def notification_payload(delivery)
+      if delivery.property_reminder_digest
+        digest = delivery.property_reminder_digest
+        {
+          title: Rails.configuration.x.product_name,
+          body: I18n.t("web_push.notification.property_reminder_body"),
+          tag: "property-reminder-#{digest.local_date}",
+          data: { path: digest.notification_path }
+        }
+      elsif delivery.insight
+        {
+          title: Rails.configuration.x.product_name,
+          body: I18n.t("web_push.notification.body"),
+          tag: "insight-#{delivery.insight_id}",
+          data: { path: "/insights#insight_#{delivery.insight_id}" }
+        }
+      else
+        {
+          title: Rails.configuration.x.product_name,
+          body: I18n.t("web_push.notification.test_body"),
+          tag: "web-push-test-#{delivery.id}",
+          data: { path: "/insights" }
+        }
+      end
+    end
+
     def set_endpoint_digest
       if self.class.allowed_endpoint?(endpoint)
         uri = URI.parse(endpoint)

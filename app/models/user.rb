@@ -30,6 +30,8 @@ class User < ApplicationRecord
   has_many :api_keys, dependent: :destroy
   has_many :push_subscriptions, dependent: :destroy
   has_many :web_push_subscriptions, dependent: :destroy
+  has_many :property_reminder_digests, dependent: :destroy
+  has_many :property_reminder_dispatches, dependent: :destroy
   has_many :webauthn_credentials, dependent: :destroy
   has_many :mobile_devices, dependent: :destroy
   has_many :invitations, foreign_key: :inviter_id, dependent: :destroy
@@ -1098,6 +1100,76 @@ class User < ApplicationRecord
     preferences&.dig("push_budget_warnings_enabled") == true
   end
 
+  def property_reminders_enabled?
+    preferences&.dig("property_reminders_enabled") == true
+  end
+
+  def property_installment_reminders_enabled?
+    preferences&.dig("property_installment_reminders_enabled") != false
+  end
+
+  def property_rent_reminders_enabled?
+    preferences&.dig("property_rent_reminders_enabled") != false
+  end
+
+  def property_contract_reminders_enabled?
+    preferences&.dig("property_contract_reminders_enabled") != false
+  end
+
+  def property_due_date_reminders_enabled?
+    preferences&.dig("property_due_date_reminders_enabled") != false
+  end
+
+  def property_overdue_reminders_enabled?
+    preferences&.dig("property_overdue_reminders_enabled") != false
+  end
+
+  def property_installment_lead_days
+    clamp_lead_days(preferences&.dig("property_installment_lead_days"), Property::Reminders::DEFAULT_LEAD_DAYS, Property::Reminders::MAX_LEAD_DAYS)
+  end
+
+  def property_rent_lead_days
+    clamp_lead_days(preferences&.dig("property_rent_lead_days"), Property::Reminders::DEFAULT_LEAD_DAYS, Property::Reminders::MAX_LEAD_DAYS)
+  end
+
+  def property_contract_lead_days
+    clamp_lead_days(preferences&.dig("property_contract_lead_days"), Property::Reminders::DEFAULT_CONTRACT_LEAD_DAYS, Property::Reminders::MAX_CONTRACT_LEAD_DAYS)
+  end
+
+  def property_reminders_enabled_on
+    value = preferences&.dig("property_reminders_enabled_at")
+    return if value.blank?
+
+    Time.zone.parse(value.to_s)&.in_time_zone(family.resolved_time_zone)&.to_date
+  rescue ArgumentError, TypeError
+    nil
+  end
+
+  def update_property_reminder_preferences!(attrs)
+    attrs = attrs.with_indifferent_access
+    with_locked_preferences do |prefs|
+      enabled = ActiveModel::Type::Boolean.new.cast(attrs[:property_reminders_enabled])
+      was_enabled = prefs["property_reminders_enabled"] == true
+      prefs["property_reminders_enabled"] = enabled
+      prefs["property_reminders_enabled_at"] = Time.current.iso8601 if enabled && !was_enabled
+      prefs.delete("property_reminders_enabled_at") unless enabled
+
+      %w[
+        property_installment_reminders_enabled
+        property_rent_reminders_enabled
+        property_contract_reminders_enabled
+        property_due_date_reminders_enabled
+        property_overdue_reminders_enabled
+      ].each do |key|
+        prefs[key] = ActiveModel::Type::Boolean.new.cast(attrs[key]) if attrs.key?(key)
+      end
+
+      prefs["property_installment_lead_days"] = clamp_lead_days(attrs[:property_installment_lead_days], Property::Reminders::DEFAULT_LEAD_DAYS, Property::Reminders::MAX_LEAD_DAYS) if attrs.key?(:property_installment_lead_days)
+      prefs["property_rent_lead_days"] = clamp_lead_days(attrs[:property_rent_lead_days], Property::Reminders::DEFAULT_LEAD_DAYS, Property::Reminders::MAX_LEAD_DAYS) if attrs.key?(:property_rent_lead_days)
+      prefs["property_contract_lead_days"] = clamp_lead_days(attrs[:property_contract_lead_days], Property::Reminders::DEFAULT_CONTRACT_LEAD_DAYS, Property::Reminders::MAX_CONTRACT_LEAD_DAYS) if attrs.key?(:property_contract_lead_days)
+    end
+  end
+
   def preview_features_enabled?
     preferences&.dig("preview_features_enabled") == true
   end
@@ -1114,6 +1186,13 @@ class User < ApplicationRecord
   end
 
   private
+    def clamp_lead_days(value, default, max)
+      days = Integer(value)
+      days.clamp(0, max)
+    rescue ArgumentError, TypeError
+      default
+    end
+
     def apply_ui_layout_defaults
       self.ui_layout = (ui_layout.presence || self.class.default_ui_layout)
     end

@@ -91,10 +91,11 @@ must be completed before declaring push delivery ready for rollout.
 
 # Browser and installed PWA notifications
 
-Browser Web Push is a separate preview feature available in both managed and
-self-hosted installations. It does not require an Apple Developer account or
-change the hosted-only native APNs restrictions above. It reuses existing
-insights; it does not introduce additional financial analysis or thresholds.
+Browser Web Push is available in both managed and self-hosted installations. It
+does not require an Apple Developer account or change the hosted-only native
+APNs restrictions above. Device registration no longer requires preview
+features, so property payment reminders can be enabled on their own. Insight
+notifications still require preview features.
 
 ## Configure Web Push
 
@@ -142,10 +143,10 @@ from request logs and encrypted at rest when Rails encryption is configured.
 
 ## Enable and verify a device
 
-1. Sign in, turn on **Settings → Preferences → Enable preview features**, then
-   select **Enable this device** in **Browser notifications**. Permission is
-   requested only from that button. Each browser profile or installed app must
-   opt in separately.
+1. Sign in and select **Enable this device** in **Settings → Preferences →
+   Browser notifications**. Permission is requested only from that button. Each
+   browser profile or installed app must opt in separately. Preview features are
+   still required for insight notifications.
 2. On iPhone and iPad, use Safari's **Share → Add to Home Screen**, open the
    installed app, sign in there, and enable notifications there. Web Push requires
    iOS/iPadOS 16.4 or later. Other browser and operating system support varies.
@@ -168,7 +169,8 @@ Notifications are bound to the authenticated Sure session. Signing out, revoking
 that session, deactivating the account, or **30 days of session inactivity** stops
 delivery. Open Sure regularly to refresh the existing session; after expiry,
 sign in and enable this device again. The normal session timeout is unchanged.
-Disabling preview features also stops sends. Use **Disable this device** before
+Disabling preview features stops insight sends. Property payment reminders keep
+their own setting. Use **Disable this device** before
 changing accounts on shared devices. When a browser is registered under another
 session or user, the existing subscription's two secret keys prove continuity;
 Sure replaces the old row so queued jobs cannot reach the new account through it.
@@ -201,7 +203,8 @@ failures, HTTP 429, and HTTP 5xx receive at most five provider attempts across
 recovered jobs, with bounded backoff. Each attempt is reserved durably before
 contacting the provider, so an interrupted worker still consumes its attempt;
 other rejections are terminal. Each send has connection and read timeouts and a
-five-minute provider TTL.
+five-minute provider TTL. Property payment reminders use a 12-hour TTL so a
+morning reminder can still arrive if the phone is briefly offline.
 
 `RecoverPushDeliveriesJob` runs every 15 minutes (`config/schedule.yml`) and
 re-enqueues enqueue failures and pending claims abandoned for more than 15
@@ -211,3 +214,18 @@ backlog. A provider acceptance followed by a process
 crash before the database update can still result in a duplicate send. Stable
 notification tags collapse ordinary duplicate presentations where the browser
 supports them; this is not an exactly-once transport guarantee.
+
+## Property payment reminders
+
+Turn on **Property payment reminders** in **Settings → Preferences**. Defaults
+are 3 days before an installment or rent due date, a reminder on the due date,
+one reminder when a payment becomes overdue, and 30 days before a rent contract
+ends. Lead times and each reminder type can be changed there. Reminders send
+once in the morning in the household time zone, grouped into one notification
+per user per day. Paid and cancelled dues are skipped, installment grace periods
+are respected, and contracts that already have a renewal are not treated as
+ending. Only users who can access the property are notified, and those rules
+are checked again at send time. Enabling reminders does not send a backlog of
+old overdue items. Tapping the notification opens the matching property tab or
+the Properties page. If keys or a device are missing, the Properties page shows
+a hint that points at notification setup.
