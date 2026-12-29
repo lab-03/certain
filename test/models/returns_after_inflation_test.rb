@@ -148,6 +148,77 @@ class ReturnsAfterInflationTest < ActiveSupport::TestCase
     assert_equal BigDecimal("250"), view.investment_return
   end
 
+  test "keeps an investment dividend and fee in the return" do
+    brokerage = accounts(:investment)
+    brokerage.update!(exclude_from_reports: false)
+    brokerage.balances.delete_all
+    create_balance(account: brokerage, date: @start_on, balance: 100_000)
+    create_balance(account: brokerage, date: @end_on, balance: 111_500)
+    brokerage.entries.create!(
+      entryable: Transaction.create!(investment_activity_label: "Dividend"),
+      name: "Dividend",
+      date: Date.new(2025, 6, 1),
+      amount: -2_000,
+      currency: "USD"
+    )
+    brokerage.entries.create!(
+      entryable: Transaction.create!(investment_activity_label: "Fee"),
+      name: "Fee",
+      date: Date.new(2025, 7, 1),
+      amount: 500,
+      currency: "USD"
+    )
+    brokerage.entries.create!(
+      entryable: Trade.create!(security: securities(:aapl), qty: 10, price: 500, currency: "USD", investment_activity_label: "Buy"),
+      name: "Buy",
+      date: Date.new(2025, 8, 1),
+      amount: 5_000,
+      currency: "USD"
+    )
+
+    row = build_report.return_rows.find { |item| item.account == brokerage }
+
+    # Balance rose by 11,500 after a 2,000 dividend and a 500 fee. The buy
+    # stayed inside the account. None of those are external flows.
+    assert_equal BigDecimal("11500"), row.views[:household].investment_return
+    assert_equal BigDecimal("0"), row.views[:household].flows
+  end
+
+  test "treats cash salary and spending as flows" do
+    @account.entries.create!(
+      entryable: Transaction.create!,
+      name: "Groceries",
+      date: Date.new(2025, 7, 1),
+      amount: 50,
+      currency: "USD"
+    )
+    @account.balances.where(date: @end_on).delete_all
+    create_balance(account: @account, date: @end_on, balance: 1_250)
+
+    row = build_report.return_rows.find { |item| item.account == @account }
+
+    # Start 1,000, deposit 200, spending 50, end 1,250. Return is 100 only
+    # because the ending balance is 100 above the cash flows.
+    assert_equal :cash_balance, row.measure
+    assert_equal BigDecimal("150"), row.views[:household].flows
+    assert_equal BigDecimal("100"), row.views[:household].investment_return
+  end
+
+  test "leaves liabilities out of the account return list" do
+    loan = accounts(:loan)
+    loan.update!(exclude_from_reports: false)
+    loan.balances.delete_all
+    create_balance(account: loan, date: @start_on, balance: 50_000)
+    create_balance(account: loan, date: @end_on, balance: 40_000)
+
+    report = build_report
+
+    refute_includes report.return_rows.map(&:name), loan.name
+    assert_includes report.rows.map(&:name), loan.name
+    assert_equal BigDecimal("-49000"), report.household_views[:household].start_value
+    assert_equal BigDecimal("-38700"), report.household_views[:household].end_value
+  end
+
   test "hides accounts the user cannot access" do
     private_account = @family.accounts.create!(
       name: "Private cash",

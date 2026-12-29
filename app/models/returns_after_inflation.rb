@@ -53,6 +53,12 @@ class ReturnsAfterInflation
     @rows ||= accounts.map { |account| row_for(account) }
   end
 
+  # Liabilities stay in net worth. Paying down principal is not an investment
+  # return, so they are left out of the per-account list.
+  def return_rows
+    rows.reject { |row| row.account.liability? }
+  end
+
   def missing_rate_currencies
     household_views
     @missing_rates.to_a.sort
@@ -193,7 +199,7 @@ class ReturnsAfterInflation
         capital_paid: capital,
         rent_received: rent,
         expenses: expenses,
-        measure: property ? :property_equity : :account_balance
+        measure: measure_for(account, property)
       )
     end
 
@@ -277,17 +283,51 @@ class ReturnsAfterInflation
       end
     end
 
+    def measure_for(account, property)
+      return :property_equity if property
+      return :cash_balance if account.accountable_type == "Depository"
+      return :investment_balance if investment_account?(account)
+
+      :account_balance
+    end
+
+    def investment_account?(account)
+      account.accountable_type.in?(%w[Investment Crypto])
+    end
+
     def flows_for(account, property)
       if property
         property_flows(property)
+      elsif investment_account?(account)
+        investment_flows(account)
       else
-        transaction_flows(account)
+        cash_flows(account)
       end
     end
 
-    def transaction_flows(account)
-      entries_by_account.fetch(account.id, []).map do |entry|
+    # Salary, spending, and debt payments move cash. They are flows, so they
+    # do not appear as a cash-account return.
+    def cash_flows(account)
+      entries_by_account.fetch(account.id, []).select { |entry| entry.entryable_type == "Transaction" }.map do |entry|
         [ -entry.amount.to_d, entry.date, entry.currency ]
+      end
+    end
+
+    # Dividends, interest, fees, and buys stay inside the investment return.
+    # Only contributions and withdrawals classified as external are flows.
+    def investment_flows(account)
+      classifier = investment_classifiers[account.id]
+      entries_by_account.fetch(account.id, []).filter_map do |entry|
+        flow_class = classifier.classify(entry)
+        next unless flow_class.in?(%i[external_inflow external_outflow])
+
+        [ -entry.amount.to_d, entry.date, entry.currency ]
+      end
+    end
+
+    def investment_classifiers
+      @investment_classifiers ||= accounts.select { |account| investment_account?(account) }.to_h do |account|
+        [ account.id, Portfolio::FlowClassifier.new(scope_account_ids: [ account.id ]) ]
       end
     end
 
@@ -295,11 +335,12 @@ class ReturnsAfterInflation
       @entries_by_account ||= begin
         return {} if account_ids.empty?
 
-        Entry.where(account_id: account_ids, entryable_type: "Transaction")
+        Entry.where(account_id: account_ids, entryable_type: %w[Transaction Trade])
              .where(date: (start_on + 1)..end_on)
              .where(excluded: false)
              .excluding_pending
              .excluding_split_parents
+             .includes(:entryable)
              .order(:date, :id)
              .group_by(&:account_id)
       end

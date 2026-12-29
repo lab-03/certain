@@ -72,13 +72,17 @@
   <%= render DS::Card.new do %>
     <h2 class="text-sm font-medium text-primary mb-1"><%= t(".rows_title") %></h2>
     <p class="text-sm text-secondary mb-4"><%= t(".rows_body") %></p>
-    <% if @report.rows.empty? %>
+    <% if @report.return_rows.empty? %>
       <p class="text-sm text-secondary"><%= t(".rows_empty") %></p>
     <% else %>
       <div class="hidden @lg:block">
-        <%= render DS::Table.new(rows: @report.rows, label: t(".rows_title")) do |table| %>
-          <% table.with_column(t(".account")) { |row| row.name } %>
-          <% table.with_column(t(".measure")) { |row| t(".measures.#{row.measure}") } %>
+        <%= render DS::Table.new(rows: @report.return_rows, label: t(".rows_title")) do |table| %>
+          <% table.with_column(t(".account")) do |row| %>
+            <div>
+              <p class="text-sm text-primary"><%= row.name %></p>
+              <p class="text-xs text-secondary"><%= t(".measures.#{row.measure}") %></p>
+            </div>
+          <% end %>
           <% ReturnsAfterInflation::VIEWS.each do |key| %>
             <% table.with_column(t(".views.#{key}"), numeric: true, class: "privacy-sensitive") do |row| %>
               <% view = row.views[key] %>
@@ -92,7 +96,7 @@
         <% end %>
       </div>
       <ul class="space-y-3 @lg:hidden">
-        <% @report.rows.each do |row| %>
+        <% @report.return_rows.each do |row| %>
           <li class="rounded-lg bg-surface-inset p-3">
             <p class="text-sm font-medium text-primary"><%= row.name %></p>
             <p class="text-sm text-secondary mt-1"><%= t(".measures.#{row.measure}") %></p>
@@ -115,7 +119,7 @@
         <% end %>
       </ul>
       <div class="mt-4 space-y-2">
-        <% @report.rows.select { |row| row.measure == :property_equity }.each do |row| %>
+        <% @report.return_rows.select { |row| row.measure == :property_equity }.each do |row| %>
           <p class="text-sm text-secondary">
             <%= t(".property_detail", name: row.name, paid: format_money(Money.new(row.capital_paid || 0, row.account.currency)), rent: format_money(Money.new(row.rent_received || 0, row.account.currency)), expenses: format_money(Money.new(row.expenses || 0, row.account.currency))) %>
           </p>

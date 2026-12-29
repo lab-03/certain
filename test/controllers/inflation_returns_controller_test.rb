@@ -25,6 +25,7 @@ class InflationReturnsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "After inflation"
     assert_includes response.body, "Planning only"
     assert_includes response.body, "does not ship preset CPI figures"
+    assert_includes response.body, "Liabilities stay in net worth"
   end
 
   test "saves an annual rate and a dated index point" do

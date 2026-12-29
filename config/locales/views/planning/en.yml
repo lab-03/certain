@@ -63,14 +63,14 @@ en:
       household_title: Household net worth
       household_body: End-of-period net worth in %{currency}, USD, start-of-period purchasing power, and grams of 24k gold.
       rows_title: Return by account
-      rows_body: Investment return after money added or withdrawn. Property uses equity after unpaid installments, payments actually made, rent received, and property expenses.
-      rows_empty: No accessible accounts are included in reports.
+      rows_body: Asset returns after external money added or withdrawn. Cash income and spending are flows. Dividends, distributions, and fees inside an investment account stay in the return. Liabilities stay in net worth and are not listed here.
+      rows_empty: No accessible asset accounts are included in reports.
       account: Account
       measure: What this measures
       unavailable: —
       gold_grams: "%{grams} g"
       change_hint: "Change %{change}. Return after flows %{investment}."
-      measure_note: Change in net worth includes money added or withdrawn. Return after flows subtracts those amounts where the records allow.
+      measure_note: Change in net worth includes salary, spending, contributions, and debt payments. Return after flows subtracts recorded cash income and spending, external investment contributions and withdrawals, and property payments. Savings moved between your own accounts net out. Liabilities stay in net worth. Dividends and fees inside an investment account stay in the return.
       observations: Inflation figures
       observations_empty: No dated inflation figures yet.
       inflation_title: Inflation figures
@@ -99,6 +99,8 @@ en:
         real: After inflation
         gold: Grams of gold
       measures:
+        cash_balance: Cash balance, after income and spending
+        investment_balance: Investment balance, after external contributions and withdrawals
         account_balance: Account balance, after recorded deposits and withdrawals
         property_equity: Property equity after unpaid installments, payments, rent, and expenses
       view_reasons:
