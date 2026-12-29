@@ -72,6 +72,8 @@ class Family < ApplicationRecord
   has_many :allocation_buckets, dependent: :destroy
   has_one :windfall_plan, dependent: :destroy
   has_many :cash_raise_sources, dependent: :destroy
+  has_one :inflation_setting, dependent: :destroy
+  has_many :inflation_observations, dependent: :destroy
 
   def categorization_comparisons = ai_comparisons.for_feature(:categorize)
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1638,6 +1638,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_020000) do
     t.string "username"
     t.index ["family_id"], name: "index_indexa_capital_items_on_family_id"
     t.index ["status"], name: "index_indexa_capital_items_on_status"
+  end
+
+  create_table "inflation_observations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.string "currency", limit: 3, null: false
+    t.date "observed_on", null: false
+    t.decimal "index_value", precision: 19, scale: 6, null: false
+    t.string "source_note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id", "currency", "observed_on"], name: "idx_inflation_observations_family_currency_date", unique: true
+    t.index ["family_id"], name: "index_inflation_observations_on_family_id"
+    t.check_constraint "char_length(currency::text) = 3", name: "chk_inflation_observations_currency_length"
+    t.check_constraint "index_value > 0::numeric", name: "chk_inflation_observations_index_positive"
+  end
+
+  create_table "inflation_settings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.decimal "annual_rate", precision: 8, scale: 4
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id"], name: "index_inflation_settings_on_family_id", unique: true
+    t.check_constraint "annual_rate IS NULL OR annual_rate > '-100'::integer::numeric", name: "chk_inflation_settings_annual_rate"
   end
 
   create_table "insights", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -3933,6 +3956,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_020000) do
   add_foreign_key "imports", "imports", column: "source_import_id", on_delete: :nullify
   add_foreign_key "indexa_capital_accounts", "indexa_capital_items"
   add_foreign_key "indexa_capital_items", "families"
+  add_foreign_key "inflation_observations", "families", on_delete: :cascade
+  add_foreign_key "inflation_settings", "families", on_delete: :cascade
   add_foreign_key "insights", "families"
   add_foreign_key "invitations", "families"
   add_foreign_key "invitations", "users", column: "inviter_id"

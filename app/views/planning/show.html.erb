@@ -165,5 +165,37 @@
             ) %>
       </div>
     <% end %>
+
+    <%= render DS::Card.new do %>
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="w-7 h-7 rounded-lg bg-surface-inset text-secondary flex items-center justify-center shrink-0">
+          <%= icon("chart-line", size: "sm") %>
+        </span>
+        <h2 class="text-sm font-medium text-primary shrink-0"><%= t(".inflation_title") %></h2>
+        <div class="ml-auto shrink-0">
+          <%= render DS::Link.new(
+                text: t(".open_inflation"),
+                variant: "secondary",
+                size: "sm",
+                href: inflation_return_path
+              ) %>
+        </div>
+      </div>
+
+      <p class="text-sm text-secondary mb-4"><%= t(".inflation_body") %></p>
+
+      <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+        <%= render DS::Stat.new(
+              label: t(".inflation_period"),
+              value: t(".inflation_period_value"),
+              hint: t(".inflation_period_hint")
+            ) %>
+        <%= render DS::Stat.new(
+              label: t(".inflation_currency"),
+              value: @inflation_returns.currency,
+              hint: t(".inflation_currency_hint")
+            ) %>
+      </div>
+    <% end %>
   </div>
 </div>
