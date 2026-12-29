@@ -10,7 +10,7 @@ zh-TW:
       none_found: 沒有找到新的定期規律。您可以手動新增帳單。
       already_running: 偵測正在執行中，請稍後再回來查看。
     feed:
-      calendar_name: Sure 帳單
+      calendar_name: Certain 帳單
     ai_prompts:
       due_before_paycheck: 下次發薪前有哪些帳單到期？
       subscriptions_up: 今年有哪些訂閱漲價了？
@@ -324,6 +324,6 @@ zh-TW:
         other: '%{count} 筆需要您處理'
       empty:
         title: 還沒有帳單
-        description: 帳單就是您的定期支出。Sure 會從您的交易紀錄中自動找出帳單，您也可以為每筆帳單加上付款連結，直接從這裡付款。
+        description: 帳單就是您的定期支出。Certain 會從您的交易紀錄中自動找出帳單，您也可以為每筆帳單加上付款連結，直接從這裡付款。
         action: 尋找定期交易
-        no_history_description: 還沒有任何交易。連結帳戶或匯入交易紀錄後，Sure 會自動找出您的帳單，您也可以手動新增。
+        no_history_description: 還沒有任何交易。連結帳戶或匯入交易紀錄後，Certain 會自動找出您的帳單，您也可以手動新增。

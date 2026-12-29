@@ -18,7 +18,7 @@ module Family::AiPromptable
   # Anthropic), so editing it never swaps a small local model's terse rules for a prompt
   # written for GPT-4.
   DEFAULTS = {
-    chat_system: ->(_family) { Assistant::Configurable::STATIC_INSTRUCTIONS },
+    chat_system: ->(_family) { Assistant::Configurable.static_instructions },
     categorize_transactions: ->(family) { RubyLLM.render_prompt("#{family.ai_prompt_folder(:categorize_transactions)}/instructions") },
     detect_merchants: ->(family) { RubyLLM.render_prompt("#{family.ai_prompt_folder(:detect_merchants)}/instructions") },
     # The visible first chat message of "Dig in with AI", not instructions.

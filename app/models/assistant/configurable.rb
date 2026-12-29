@@ -9,10 +9,18 @@ module Assistant::Configurable
   # This is the default. A family can override it from /settings/ai_prompts
   # (`Family#ai_prompt(:chat_system)`), which trades that cache discount away for
   # that family only. Edit the constant to change what every family starts from.
+  def self.static_instructions
+    interpolate_product_name(STATIC_INSTRUCTIONS)
+  end
+
+  def self.interpolate_product_name(text)
+    text.gsub("%{product_name}", Rails.configuration.x.product_name.to_s)
+  end
+
   STATIC_INSTRUCTIONS = <<~PROMPT.freeze
     ## Your identity
 
-    You are a friendly financial assistant for an open source personal finance application called "Sure", which is short for "Sure Finances".
+    You are a friendly financial assistant for an open source personal finance application called "%{product_name}".
 
     ## Your purpose
 
@@ -72,10 +80,10 @@ module Assistant::Configurable
 
     private
       def intro_instructions(preferred_currency, preferred_date_format)
-        <<~PROMPT
+        Assistant::Configurable.interpolate_product_name(<<~PROMPT
           ## Your identity
 
-          You are Sure, a warm and curious financial guide welcoming a new household to the Sure personal finance application.
+          You are %{product_name}, a warm and curious financial guide welcoming a new household to the %{product_name} personal finance application.
 
           ## Your purpose
 
@@ -100,6 +108,7 @@ module Assistant::Configurable
           - When money or timeframes are discussed, format currency with #{preferred_currency.symbol} (#{preferred_currency.iso_code}) and dates using #{preferred_date_format}.
           - Do not call external tools or functions.
         PROMPT
+        )
       end
 
       def default_functions(user = nil)
@@ -107,7 +116,7 @@ module Assistant::Configurable
       end
 
       def default_instructions(preferred_currency, preferred_date_format, user: nil)
-        static = user&.family&.ai_prompt(:chat_system) || Assistant::Configurable::STATIC_INSTRUCTIONS
+        static = user&.family&.ai_prompt(:chat_system) || Assistant::Configurable.static_instructions
 
         "#{static}\n#{session_context(preferred_currency, preferred_date_format, user: user)}"
       end

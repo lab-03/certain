@@ -69,14 +69,14 @@ zh-TW:
       covered_title: 這筆交易已屬於某筆帳單
       covered_body: '%{name} 已在追蹤這筆付款，新增帳單會重複計算。'
       covered_open: 開啟帳單
-      covered_suggested_title: Sure 已為這筆付款建議了一筆帳單
+      covered_suggested_title: Certain 已為這筆付款建議了一筆帳單
       covered_suggested_body: '%{name} 正在您的建議中等待確認。確認後即可開始追蹤，新帳單就不會重複計算這筆付款。相符的付款會自動連結，您也可以從帳單中連結這一筆。'
       covered_confirm: 確認帳單
       covered_create_anyway: 仍要另外建立帳單
       covered_income_title: 這筆入帳已屬於某筆收入
       covered_income_body: '%{name} 已在追蹤這筆入帳，再次新增會重複計算。'
       covered_income_open: 開啟收入
-      covered_income_suggested_title: Sure 已建議過這筆收入
+      covered_income_suggested_title: Certain 已建議過這筆收入
       covered_income_suggested_body: '%{name} 正在您的建議中等待確認。新增後即可開始追蹤，這筆入帳就不會被重複計算。相符的入帳會自動連結，您也可以從收入中連結這一筆。'
       covered_income_confirm: 新增收入
       covered_income_create_anyway: 仍要另外新增收入

@@ -112,7 +112,7 @@ zh-TW:
       accounts: 帳戶管理
       financekit_accounts:
         title: Apple 錢包
-        description: 請在 Sure iOS App 中管理 Apple 錢包的連線與同步。
+        description: 請在 Certain iOS App 中管理 Apple 錢包的連線與同步。
       cancel_sync: 取消同步
       manual_accounts:
         other_accounts: 其他帳戶
@@ -268,7 +268,7 @@ zh-TW:
       title: 解除帳戶與供應商的連結？
       description_html: 您即將解除 <strong>%{account_name}</strong> 與 <strong>%{provider_name}</strong> 的連結。解除後這個帳戶會改為手動管理。
       warning_title: 這代表什麼
-      warning_wallet_connection: 這個 Apple 錢包連線中的所有帳戶都會解除連結。其交易與餘額會保留。您可以在 Sure iOS App 中重新設定「錢包」來恢復連線。
+      warning_wallet_connection: 這個 Apple 錢包連線中的所有帳戶都會解除連結。其交易與餘額會保留。您可以在 Certain iOS App 中重新設定「錢包」來恢復連線。
       warning_no_sync: 帳戶將不再與您的供應商自動同步
       warning_manual_updates: 您將需要手動新增交易並更新餘額
       warning_transactions_kept: 所有現有的交易和餘額紀錄將會保留

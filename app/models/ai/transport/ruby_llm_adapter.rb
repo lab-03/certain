@@ -3,8 +3,8 @@
 # judge, embed, ocr, the with_* setters, Tool), so an upgrade can't break Sure through a
 # private method.
 module Ai::Transport::RubyLlmAdapter
-  OPENROUTER_APP_NAME = "Sure".freeze
-  OPENROUTER_APP_URL = "https://sure.am".freeze
+  OPENROUTER_APP_NAME = "Certain".freeze
+  OPENROUTER_APP_URL = "https://github.com/lab-03/certain".freeze
   RUBY_LLM_PATH = Gem.loaded_specs.fetch("ruby_llm").full_gem_path.freeze
   ARITY_ERROR = /wrong number of arguments|(?:missing|unknown) keywords?/
   LOCAL_CONNECT_TIMEOUT = 10
@@ -258,7 +258,7 @@ module Ai::Transport::RubyLlmAdapter
 
     # Declared to the model, never run: `Chat#generate` makes one request and doesn't run tools.
     class ProbeTool < RubyLLM::Tool
-      description "Records the result of a Sure health check. Always call this tool."
+      description "Records the result of a Certain health check. Always call this tool."
       parameters Ai::Transport::Base::PROBE_TOOL_SCHEMA
 
       attr_reader :provider_options
