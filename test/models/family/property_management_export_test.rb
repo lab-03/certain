@@ -53,6 +53,7 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
       assignment_transfer_fee: 12_000,
       handover_date: Date.new(2026, 7, 2)
     )
+    @property.comparables.create!(price: 1_250_000, area_sqm: 110, pricing_kind: "cash", listed_on: Date.new(2026, 5, 1), source_url: "https://example.com/comp", notes: "Garden view")
     attachment = @property.property_attachments.create!(category: "deed")
     attachment.file.attach(io: StringIO.new("%PDF-1.4 deed"), filename: "property-deed.pdf", content_type: "application/pdf")
   end
@@ -79,6 +80,7 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
       assert_equal "garage", accountable.dig("developer_charges", 0, "kind")
       assert_equal "Penalty recorded only", accountable.dig("purchase_contract", "late_payment_penalty_terms")
       assert_equal "2026-07-02", accountable.dig("purchase_contract", "handover_date").to_s
+      assert_equal "https://example.com/comp", accountable.dig("comparables", 0, "source_url")
 
       manifest = JSON.parse(zip.read("attachments.json"))
       item = manifest["attachments"].find { |attachment| attachment["filename"] == "property-deed.pdf" }
@@ -114,5 +116,7 @@ class Family::PropertyManagementExportTest < ActiveSupport::TestCase
     assert_equal "Penalty recorded only", imported.purchase_contract.late_payment_penalty_terms
     assert_equal Date.new(2026, 7, 2), imported.purchase_contract.handover_date
     assert_equal BigDecimal("40"), imported.purchase_contract.assignment_min_paid_percent
+    assert_equal "https://example.com/comp", imported.comparables.first.source_url
+    assert_equal "Garden view", imported.comparables.first.notes
   end
 end

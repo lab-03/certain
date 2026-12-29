@@ -272,7 +272,10 @@ class Family::DataExporter
             end
           )
         end,
-        "expenses" => property.expenses.chronological.map { |expense| expense.as_json(only: %w[category amount incurred_on notes]) }
+        "expenses" => property.expenses.chronological.map { |expense| expense.as_json(only: %w[category amount incurred_on notes]) },
+        "comparables" => property.comparables.chronological.map do |comp|
+          comp.as_json(only: %w[price area_sqm finishing delivery_status delivery_date pricing_kind upfront_amount remaining_term_months source_url listed_on notes excluded])
+        end
       }
     end
 

@@ -345,6 +345,65 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_path(@account)
   end
 
+  test "saves a comparable, rejects unsafe links, and applies a valuation only after confirmation" do
+    @property.update!(area_value: 100, area_unit: "sqm")
+    post property_comparables_path(@account), params: {
+      property_comparable: {
+        price: 1_200_000,
+        area_sqm: 100,
+        pricing_kind: "cash",
+        listed_on: Date.current,
+        source_url: "https://example.com/listing"
+      }
+    }
+    assert_redirected_to account_path(@account, tab: "overview")
+    assert_equal 1, @property.comparables.count
+
+    assert_no_difference "@property.comparables.count" do
+      post property_comparables_path(@account), params: {
+        property_comparable: { price: 1_000_000, area_sqm: 90, pricing_kind: "cash", listed_on: Date.current, source_url: "javascript:alert(1)" }
+      }
+    end
+    assert_redirected_to account_path(@account, tab: "overview")
+
+    get account_path(@account, tab: "overview", price_basis: "target_total_price", price_amount: 1_300_000)
+    assert_response :success
+    assert_match "Resale exit calculator", response.body
+    assert_match "Comparable listings", response.body
+    assert_match "Calculate from", response.body
+
+    submitted = resale_form_params(response.body)
+    submitted["price_amount"] = "1400000"
+    get account_path(@account, submitted)
+    assert_response :success
+    resale = @property.resale_exit(submitted)
+    assert_equal "target_total_price", submitted["price_basis"]
+    assert_equal BigDecimal("1400000"), resale.target_total_price
+    assert_match "1,400,000", response.body
+    assert_match resale.overprice.to_i.to_s, response.body.gsub(/[^\d]/, "")
+
+    balance_before = @account.balance
+    post apply_valuation_property_comparables_path(@account), params: { pricing_kind: "cash" }
+    assert_redirected_to account_path(@account, tab: "overview")
+    assert_equal balance_before, @account.reload.balance
+
+    post apply_valuation_property_comparables_path(@account), params: { pricing_kind: "cash", confirm: "1" }
+    assert_redirected_to account_path(@account, tab: "overview")
+    assert_equal BigDecimal("1200000"), @account.reload.balance
+  end
+
+  test "read-only share cannot save comparables" do
+    @account.share_with!(users(:family_member), permission: "read_only")
+    sign_in users(:family_member)
+
+    assert_no_difference "@property.comparables.count" do
+      post property_comparables_path(@account), params: {
+        property_comparable: { price: 1_000_000, area_sqm: 80, pricing_kind: "cash", listed_on: Date.current }
+      }
+    end
+    assert_redirected_to account_path(@account)
+  end
+
   test "unshared same-family member cannot manage installments" do
     sign_in users(:family_member)
     post property_installment_plan_path(@account), params: {
@@ -358,4 +417,17 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     }
     assert_response :not_found
   end
+
+  private
+    def resale_form_params(body)
+      document = Nokogiri::HTML(body)
+      form = document.css("form").find { |node| node.at_css("[name=price_basis]") }
+      raise "resale form missing" unless form
+
+      form.css("input, select").each_with_object({}) do |field, params|
+        next if field["name"].blank? || field["type"] == "submit"
+
+        params[field["name"]] = field["value"].presence || field.at_css("option[selected]")&.[]("value")
+      end
+    end
 end

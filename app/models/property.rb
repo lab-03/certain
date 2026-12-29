@@ -30,6 +30,7 @@ class Property < ApplicationRecord
   has_one :purchase_contract, class_name: "PropertyPurchaseContract", dependent: :destroy
   has_many :installments, class_name: "PropertyInstallment", dependent: :destroy
   has_many :developer_charges, class_name: "PropertyDeveloperCharge", dependent: :destroy
+  has_many :comparables, class_name: "PropertyComparable", dependent: :destroy
   has_many :rent_contracts, class_name: "PropertyRentContract", dependent: :destroy
   has_many :expenses, class_name: "PropertyExpense", dependent: :destroy
   has_many :property_attachments, as: :attachable, dependent: :destroy
@@ -192,6 +193,14 @@ class Property < ApplicationRecord
 
   def delivery_tracker(as_of: Date.current)
     Property::DeliveryTracker.new(self, as_of: as_of)
+  end
+
+  def market_comps
+    Property::MarketComps.new(self)
+  end
+
+  def resale_exit(inputs = {})
+    Property::ResaleExit.new(self, inputs)
   end
 
   def extra_charge_installments

@@ -69,6 +69,17 @@ en:
     destroy:
       destroyed: Developer charge removed.
       cannot_delete_paid: A charge with recorded payments cannot be deleted.
+  property_comparables:
+    create:
+      created: Comparable listing saved.
+    update:
+      updated: Comparable listing updated.
+    destroy:
+      destroyed: Comparable listing removed.
+    apply_valuation:
+      applied: Suggested value applied as a valuation.
+      confirm_required: Confirm before applying the suggested value as a valuation.
+      no_suggested_value: No suggested value is available for that pricing kind.
   property_purchase_contracts:
     create:
       saved: Contract terms saved.
