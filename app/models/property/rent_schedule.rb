@@ -1,7 +1,10 @@
-# Builds rent dues from a contract. Annual increase compounds on each
-# anniversary of the start date. Amounts stay in the property currency.
+# Builds rent dues from a contract. Period dates are counted from the
+# original start date so a 31st start does not drift after February.
+# Annual increase compounds on each anniversary of the start date.
+# Dues that already have receipts are kept.
 class Property::RentSchedule
   FREQUENCIES = Property::InstallmentSchedule::FREQUENCIES
+  MAX_DUES = 360
 
   def initialize(contract)
     @contract = contract
@@ -11,21 +14,27 @@ class Property::RentSchedule
     currency = @contract.property.account.currency
     months = FREQUENCIES.fetch(@contract.payment_frequency)
     dues = []
-    period_start = @contract.start_date
+    index = 0
 
-    while period_start <= @contract.end_date
-      period_end = [ period_start + months.months - 1.day, @contract.end_date ].min
+    loop do
+      period_start = @contract.start_date + (index * months).months
+      break if period_start > @contract.end_date
+      raise ArgumentError, "rent schedule cannot exceed #{MAX_DUES} dues" if index >= MAX_DUES
+
+      period_end = [ @contract.start_date + ((index + 1) * months).months - 1.day, @contract.end_date ].min
       dues << {
         due_date: period_start,
         period_start: period_start,
         period_end: period_end,
         amount: rent_for(period_start, currency)
       }
-      period_start += months.months
+      index += 1
     end
 
+    desired_dates = dues.map { |attrs| attrs[:due_date] }
+
     PropertyRentDue.transaction do
-      @contract.dues.unpaid.destroy_all
+      @contract.dues.unpaid.where.not(due_date: desired_dates).destroy_all
       dues.each do |attrs|
         existing = @contract.dues.find_by(due_date: attrs[:due_date])
         if existing

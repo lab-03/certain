@@ -3,6 +3,7 @@
 class Property::Portfolio
   EXPIRING_WITHIN_DAYS = 60
   UPCOMING_WITHIN_DAYS = 30
+  LIST_LIMIT = 8
 
   attr_reader :user, :as_of
 
@@ -14,7 +15,7 @@ class Property::Portfolio
   def accounts
     @accounts ||= user.accessible_accounts
                       .where(accountable_type: "Property", status: %w[active draft])
-                      .includes(accountable: [ :address, :installment_plan, :installments, :rent_contracts, :expenses ])
+                      .includes(accountable: [ :installments, :rent_contracts ])
                       .order(:name)
                       .to_a
   end
@@ -26,7 +27,7 @@ class Property::Portfolio
   def totals_by_currency
     accounts.group_by(&:currency).transform_values do |group|
       current_value = group.sum(BigDecimal("0")) { |account| account.balance.to_d }
-      purchase = group.sum(BigDecimal("0")) { |account| account.property.buying_price_amount }
+      purchase = group.sum(BigDecimal("0")) { |account| purchase_amount_for(account) }
       remaining = group.sum(BigDecimal("0")) { |account| account.property.remaining_installments_amount }
       {
         count: group.size,
@@ -65,6 +66,20 @@ class Property::Portfolio
   private
     def property_ids
       @property_ids ||= properties.map(&:id)
+    end
+
+    def purchase_amount_for(account)
+      stored = account.property[:purchase_price]
+      return stored.to_d if stored.present?
+
+      first_valuation_amounts[account.id] || account.balance.to_d
+    end
+
+    def first_valuation_amounts
+      @first_valuation_amounts ||= begin
+        rows = Entry.where(account_id: accounts.map(&:id), entryable_type: "Valuation").order(:account_id, :date).pluck(:account_id, :amount)
+        rows.each_with_object({}) { |(account_id, amount), hash| hash[account_id] ||= amount.to_d }
+      end
     end
 
     def installments_scope

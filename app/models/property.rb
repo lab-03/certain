@@ -162,6 +162,14 @@ class Property < ApplicationRecord
     installments.outstanding.where("due_date >= ?", as_of).chronological.first
   end
 
+  def installment_schedule_groups(as_of: Date.current)
+    schedule_groups(installments.includes(:payments).chronological, as_of: as_of)
+  end
+
+  def rent_due_schedule_groups(contract, as_of: Date.current)
+    schedule_groups(contract.dues.includes(:receipts).chronological, as_of: as_of)
+  end
+
   def overdue_installments(as_of: Date.current)
     installments.outstanding.where("due_date < ?", as_of).chronological
   end
@@ -407,6 +415,14 @@ class Property < ApplicationRecord
   end
 
   private
+    def schedule_groups(rows, as_of:)
+      items = rows.to_a
+      overdue = items.select { |row| row.overdue?(as_of: as_of) }
+      upcoming = items.select { |row| !row.paid? && row.due_date >= as_of }.first(6)
+      priority = (overdue + upcoming).uniq
+      { priority: priority, rest: items - priority }
+    end
+
     def stored_purchase_price_positive
       value = self[:purchase_price]
       return if value.nil?

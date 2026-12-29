@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -2214,7 +2214,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.decimal "received_amount", precision: 19, scale: 4, default: "0.0", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["property_rent_contract_id", "due_date"], name: "idx_on_property_rent_contract_id_due_date_b64976ec01"
+    t.index ["property_rent_contract_id", "due_date"], name: "index_property_rent_dues_on_contract_and_due_date", unique: true
     t.index ["property_rent_contract_id"], name: "index_property_rent_dues_on_property_rent_contract_id"
   end
 

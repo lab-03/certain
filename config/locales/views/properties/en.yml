@@ -24,6 +24,9 @@ en:
       overdue_rent: Overdue rent
       expiring_contracts: Contracts ending soon
       none: None
+      more_rows:
+        one: 1 more
+        other: "%{count} more"
     frequencies:
       monthly: Monthly
       quarterly: Quarterly
@@ -264,6 +267,13 @@ en:
         actions: Actions
         record_payment: Record payment
         empty: No installment schedule yet.
+        manage: Manage
+        paid_on: Paid on
+        save_installment: Save installment
+        delete_installment: Delete installment
+        show_rest: "Show %{count} more"
+        priority_hint: Overdue and upcoming items are shown first.
+        regenerate_keeps_payments: Regenerating keeps installments that already have payments.
       rent:
         collected: Collected
         overdue: Overdue
@@ -294,6 +304,9 @@ en:
         record_receipt: Record receipt
         no_dues: No rent schedule yet.
         empty: No rent contracts yet.
+        edit_contract: Edit contract
+        received_on: Received on
+        show_rest: "Show %{count} more"
       expenses:
         expense_total: Expenses
         net_rental_income: Net rental income

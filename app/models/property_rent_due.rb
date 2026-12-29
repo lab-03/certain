@@ -38,9 +38,10 @@ class PropertyRentDue < ApplicationRecord
   def record_receipt!(amount:, received_on:, notes: nil)
     receipt_amount = amount.to_d
     raise ArgumentError, "amount must be positive" unless receipt_amount.positive?
-    raise ArgumentError, "amount exceeds remaining balance" if receipt_amount > remaining_amount
 
-    transaction do
+    with_lock do
+      raise ArgumentError, "amount exceeds remaining balance" if receipt_amount > remaining_amount
+
       receipt = receipts.create!(amount: receipt_amount, received_on: received_on, notes: notes)
       update!(received_amount: received_amount.to_d + receipt_amount)
       receipt

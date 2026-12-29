@@ -44,13 +44,18 @@ class PropertyInstallment < ApplicationRecord
   def record_payment!(amount:, paid_on:, notes: nil)
     payment_amount = amount.to_d
     raise ArgumentError, "amount must be positive" unless payment_amount.positive?
-    raise ArgumentError, "amount exceeds remaining balance" if payment_amount > remaining_amount
 
-    transaction do
+    with_lock do
+      raise ArgumentError, "amount exceeds remaining balance" if payment_amount > remaining_amount
+
       payment = payments.create!(amount: payment_amount, paid_on: paid_on, notes: notes)
       update!(paid_amount: paid_amount.to_d + payment_amount)
       payment
     end
+  end
+
+  def editable_amount_floor
+    paid_amount.to_d
   end
 
   def refresh_paid_amount!

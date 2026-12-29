@@ -117,6 +117,87 @@ class PropertyManagementTest < ActiveSupport::TestCase
     assert_equal BigDecimal("6500"), @property.net_rental_income
   end
 
+  test "regenerating a plan keeps recorded payments" do
+    plan = @property.create_installment_plan!(
+      total_amount: 100_000,
+      down_payment: 20_000,
+      frequency: "annual",
+      installment_count: 4,
+      start_date: Date.new(2026, 1, 31)
+    )
+    plan.generate_schedule!
+    installment = @property.installments.generated.find_by(kind: "installment")
+    installment.record_payment!(amount: installment.amount, paid_on: Date.current)
+
+    plan.update!(installment_count: 3)
+    plan.generate_schedule!
+
+    installment.reload
+    assert_equal 1, installment.payments.count
+    assert_equal installment.payments.sum(:amount), installment.paid_amount
+    assert PropertyInstallment.exists?(installment.id)
+  end
+
+  test "monthly rent dates stay anchored to a month-end start" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.new(2026, 1, 31),
+      end_date: Date.new(2026, 6, 30),
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      annual_increase_percent: 0,
+      status: "active"
+    )
+    contract.generate_schedule!
+
+    assert_equal(
+      [ Date.new(2026, 1, 31), Date.new(2026, 2, 28), Date.new(2026, 3, 31), Date.new(2026, 4, 30), Date.new(2026, 5, 31), Date.new(2026, 6, 30) ],
+      contract.dues.chronological.map(&:due_date)
+    )
+  end
+
+  test "editing a contract after a receipt keeps the paid due" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.new(2026, 1, 15),
+      end_date: Date.new(2026, 4, 15),
+      rent_amount: 1000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+    paid = contract.dues.chronological.first
+    paid.record_receipt!(amount: paid.amount, received_on: paid.due_date)
+
+    contract.update!(start_date: Date.new(2026, 2, 1), rent_amount: 2000)
+    contract.generate_schedule!
+
+    assert PropertyRentDue.exists?(paid.id)
+    assert paid.reload.paid?
+    assert_equal Date.new(2026, 2, 1), contract.dues.chronological.find { |due| due.due_date >= Date.new(2026, 2, 1) }.due_date
+  end
+
+  test "rejects an unbounded installment count and rent span" do
+    plan = @property.build_installment_plan(
+      total_amount: 100_000,
+      down_payment: 0,
+      frequency: "monthly",
+      installment_count: 100_000,
+      start_date: Date.current
+    )
+    assert_not plan.valid?
+
+    contract = @property.rent_contracts.build(
+      tenant_name: "Nour Ali",
+      start_date: Date.new(2000, 1, 1),
+      end_date: Date.new(2100, 1, 1),
+      rent_amount: 1000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    assert_not contract.valid?
+  end
+
   test "portfolio totals stay grouped by currency and hide unshared properties" do
     other = families(:dylan_family).accounts.create!(
       name: "Cairo flat",

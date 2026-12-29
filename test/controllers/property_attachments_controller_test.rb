@@ -22,6 +22,17 @@ class PropertyAttachmentsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "rejects SVG uploads" do
+    file = Tempfile.new([ "icon", ".svg" ])
+    file.write("<svg xmlns='http://www.w3.org/2000/svg'></svg>")
+    file.rewind
+    upload = Rack::Test::UploadedFile.new(file.path, "image/svg+xml")
+
+    assert_no_difference "@property.property_attachments.count" do
+      post property_attachments_path(@account), params: { attachments: [ upload ], category: "other", attachable_type: "Property" }
+    end
+  end
+
   test "rejects unsupported mime types using Marcel detection" do
     file = fixture_file_upload("test.txt", "text/plain")
 

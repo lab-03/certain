@@ -22,6 +22,7 @@ class PropertyRentContract < ApplicationRecord
   validates :security_deposit, numericality: { greater_than_or_equal_to: 0 }
   validates :status, inclusion: { in: STATUSES }
   validate :end_date_on_or_after_start_date
+  validate :contract_span_within_limit
 
   scope :active, -> { where(status: "active") }
   scope :historical, -> { where(status: %w[ended cancelled]) }
@@ -59,5 +60,12 @@ class PropertyRentContract < ApplicationRecord
       return if end_date >= start_date
 
       errors.add(:end_date, :after_or_equal_to, date: start_date)
+    end
+
+    def contract_span_within_limit
+      return if start_date.blank? || end_date.blank?
+      return if end_date <= start_date + 30.years
+
+      errors.add(:end_date, :less_than_or_equal_to, count: start_date + 30.years)
     end
 end

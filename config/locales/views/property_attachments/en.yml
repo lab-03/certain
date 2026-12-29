@@ -43,8 +43,10 @@ en:
       created: Installment added.
     update:
       updated: Installment updated.
+      amount_below_paid: Amount cannot be less than the amount already paid.
     destroy:
       destroyed: Installment removed.
+      cannot_delete_paid: An installment with payments cannot be deleted.
   property_installment_payments:
     create:
       created: Payment recorded.

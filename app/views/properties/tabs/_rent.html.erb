@@ -1,10 +1,9 @@
 <%# locals: (account:, as_of: Date.current) %>
 <% property = account.property %>
 <% can_write = AccountPolicy.new(Current.user, account).update? %>
-<% active = property.active_rent_contract %>
 
-<div class="space-y-4">
-  <div class="grid grid-cols-1 gap-3 @lg:grid-cols-3">
+<div class="@container space-y-4">
+  <div class="grid grid-cols-2 gap-3">
     <%= render DS::Card.new do %>
       <%= render DS::Stat.new(label: t(".collected"), value: format_money(Money.new(property.collected_rent_amount, account.currency)), value_class: "privacy-sensitive") %>
     <% end %>
@@ -16,9 +15,81 @@
     <% end %>
   </div>
 
-  <% if can_write %>
+  <% property.rent_contracts.chronological.each do |contract| %>
+    <% groups = property.rent_due_schedule_groups(contract, as_of: as_of) %>
     <%= render DS::Card.new do %>
-      <h3 class="text-sm font-medium text-primary mb-3"><%= t(".new_contract") %></h3>
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between mb-3">
+        <div>
+          <h3 class="text-sm font-medium text-primary"><%= contract.tenant_name %></h3>
+          <p class="text-xs text-secondary"><%= l(contract.start_date) %> – <%= l(contract.end_date) %> · <%= t("properties.contract_statuses.#{contract.status}") %></p>
+        </div>
+        <% if can_write && contract.status == "active" %>
+          <%= render DS::Button.new(text: t(".end_contract"), href: end_contract_property_rent_contract_path(account, contract), method: :patch, variant: :outline) %>
+        <% end %>
+      </div>
+      <dl class="space-y-2 mb-4">
+        <%= render DS::DetailRow.new(label: t(".rent_amount"), value: format_money(Money.new(contract.rent_amount, account.currency)), value_class: "privacy-sensitive") %>
+        <%= render DS::DetailRow.new(label: t(".annual_increase_percent"), value: t(".increase_value", pct: contract.annual_increase_percent)) %>
+        <%= render DS::DetailRow.new(label: t(".security_deposit"), value: format_money(Money.new(contract.security_deposit, account.currency)), value_class: "privacy-sensitive") %>
+        <% if contract.tenant_phone.present? %>
+          <%= render DS::DetailRow.new(label: t(".tenant_phone"), value: contract.tenant_phone) %>
+        <% end %>
+      </dl>
+
+      <% if can_write %>
+        <%= render DS::Disclosure.new(title: t(".edit_contract")) do %>
+          <%= styled_form_with model: contract, url: property_rent_contract_path(account, contract), method: :patch, class: "space-y-2" do |form| %>
+            <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
+              <%= form.text_field :tenant_name, label: t(".tenant_name") %>
+              <%= form.text_field :tenant_phone, label: t(".tenant_phone") %>
+              <%= form.email_field :tenant_email, label: t(".tenant_email") %>
+              <%= form.money_field :rent_amount, label: t(".rent_amount"), default_currency: account.currency %>
+              <%= form.select :payment_frequency, PropertyRentContract::FREQUENCIES.map { |frequency| [ t("properties.frequencies.#{frequency}"), frequency ] }, { label: t(".payment_frequency") } %>
+              <%= form.number_field :annual_increase_percent, label: t(".annual_increase_percent"), min: 0, step: "0.01" %>
+              <%= form.money_field :security_deposit, label: t(".security_deposit"), default_currency: account.currency %>
+              <%= form.date_field :start_date, label: t(".start_date") %>
+              <%= form.date_field :end_date, label: t(".end_date") %>
+            </div>
+            <%= form.text_area :notes, label: t(".notes"), rows: 2 %>
+            <div class="flex justify-end">
+              <%= render DS::Button.new(text: t(".save_contract"), type: :submit) %>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+
+      <% if contract.dues.any? %>
+        <% if groups[:priority].any? %>
+          <%= render "properties/schedule_table", account: account, rows: groups[:priority], as_of: as_of, kind: :rent, can_write: can_write, contract: contract %>
+        <% end %>
+        <% if groups[:rest].any? %>
+          <div class="mt-3">
+            <%= render DS::Disclosure.new(title: t(".show_rest", count: groups[:rest].size)) do %>
+              <%= render "properties/schedule_table", account: account, rows: groups[:rest], as_of: as_of, kind: :rent, can_write: can_write, contract: contract %>
+            <% end %>
+          </div>
+        <% end %>
+      <% else %>
+        <p class="text-sm text-secondary"><%= t(".no_dues") %></p>
+      <% end %>
+
+      <div class="mt-4">
+        <%= render "properties/attachments",
+                   account: account,
+                   attachable: contract,
+                   tab: "rent",
+                   can_upload: AccountPolicy.new(Current.user, account).annotate?,
+                   can_delete: can_write %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if property.rent_contracts.none? %>
+    <p class="text-sm text-secondary"><%= t(".empty") %></p>
+  <% end %>
+
+  <% if can_write %>
+    <%= render DS::Disclosure.new(title: t(".new_contract"), variant: :card, open: property.rent_contracts.none?) do %>
       <%= styled_form_with model: PropertyRentContract.new(start_date: Date.current, end_date: 1.year.from_now.to_date, payment_frequency: "monthly", annual_increase_percent: 10, security_deposit: 0), url: property_rent_contracts_path(account), multipart: true do |form| %>
         <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
           <%= form.text_field :tenant_name, label: t(".tenant_name"), required: true %>
@@ -38,60 +109,5 @@
         </div>
       <% end %>
     <% end %>
-  <% end %>
-
-  <% property.rent_contracts.chronological.each do |contract| %>
-    <%= render DS::Card.new do %>
-      <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between mb-3">
-        <div>
-          <h3 class="text-sm font-medium text-primary"><%= contract.tenant_name %></h3>
-          <p class="text-xs text-secondary"><%= l(contract.start_date, format: :long) %> – <%= l(contract.end_date, format: :long) %> · <%= t("properties.contract_statuses.#{contract.status}") %></p>
-        </div>
-        <% if can_write && contract.status == "active" %>
-          <%= render DS::Button.new(text: t(".end_contract"), href: end_contract_property_rent_contract_path(account, contract), method: :patch, variant: :outline) %>
-        <% end %>
-      </div>
-      <dl class="space-y-2 mb-4">
-        <%= render DS::DetailRow.new(label: t(".rent_amount"), value: format_money(Money.new(contract.rent_amount, account.currency)), value_class: "privacy-sensitive") %>
-        <%= render DS::DetailRow.new(label: t(".annual_increase_percent"), value: t(".increase_value", pct: contract.annual_increase_percent)) %>
-        <%= render DS::DetailRow.new(label: t(".security_deposit"), value: format_money(Money.new(contract.security_deposit, account.currency)), value_class: "privacy-sensitive") %>
-        <% if contract.tenant_phone.present? %>
-          <%= render DS::DetailRow.new(label: t(".tenant_phone"), value: contract.tenant_phone) %>
-        <% end %>
-      </dl>
-
-      <% if contract.dues.any? %>
-        <%= render DS::Table.new(rows: contract.dues.chronological, label: t(".rent_schedule"), inset: true) do |table| %>
-          <% table.with_column(t(".due_date")) { |due| l(due.due_date, format: :long) } %>
-          <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive") { |due| format_money(Money.new(due.amount, account.currency)) } %>
-          <% table.with_column(t(".received"), numeric: true, class: "privacy-sensitive") { |due| format_money(Money.new(due.received_amount, account.currency)) } %>
-          <% table.with_column(t(".status")) { |due| t("properties.payment_statuses.#{due.status(as_of: as_of)}") } %>
-          <% table.with_column(t(".actions"), align: :right) do |due| %>
-            <% if can_write && !due.paid? %>
-              <%= styled_form_with url: property_rent_contract_due_receipts_path(account, contract, due), method: :post, class: "flex flex-wrap items-end justify-end gap-2" do |form| %>
-                <%= form.number_field :amount, name: "property_rent_receipt[amount]", value: due.remaining_amount, min: 0, step: "0.01", class: "w-24" %>
-                <%= form.date_field :received_on, name: "property_rent_receipt[received_on]", value: Date.current %>
-                <%= render DS::Button.new(text: t(".record_receipt"), type: :submit) %>
-              <% end %>
-            <% end %>
-          <% end %>
-        <% end %>
-      <% else %>
-        <p class="text-sm text-secondary"><%= t(".no_dues") %></p>
-      <% end %>
-
-      <div class="mt-4">
-        <%= render "properties/attachments",
-                   account: account,
-                   attachable: contract,
-                   tab: "rent",
-                   can_upload: AccountPolicy.new(Current.user, account).annotate?,
-                   can_delete: can_write %>
-      </div>
-    <% end %>
-  <% end %>
-
-  <% if property.rent_contracts.none? %>
-    <p class="text-sm text-secondary"><%= t(".empty") %></p>
   <% end %>
 </div>

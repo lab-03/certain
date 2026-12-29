@@ -33,24 +33,46 @@
 
     <%= render DS::Card.new do %>
       <h2 class="text-sm font-medium text-primary mb-3"><%= t(".properties") %></h2>
-      <%= render DS::Table.new(rows: @portfolio.accounts, label: t(".properties")) do |table| %>
-        <% table.with_column(t(".name")) { |account| link_to(account.name, account_path(account), class: "text-primary hover:underline") } %>
-        <% table.with_column(t(".type")) { |account| Property.short_subtype_label_for(account.property.subtype).to_s } %>
-        <% table.with_column(t(".value"), numeric: true, class: "privacy-sensitive") { |account| format_money(account.balance_money) } %>
-        <% table.with_column(t(".remaining"), numeric: true, class: "privacy-sensitive") { |account| format_money(account.property.remaining_installments_money) } %>
-      <% end %>
+      <div class="hidden @lg:block">
+        <%= render DS::Table.new(rows: @portfolio.accounts, label: t(".properties")) do |table| %>
+          <% table.with_column(t(".name")) { |account| link_to(account.name, account_path(account), class: "text-primary hover:underline") } %>
+          <% table.with_column(t(".type")) { |account| Property.short_subtype_label_for(account.property.subtype).to_s } %>
+          <% table.with_column(t(".value"), numeric: true, class: "privacy-sensitive") { |account| format_money(account.balance_money) } %>
+          <% table.with_column(t(".remaining"), numeric: true, class: "privacy-sensitive") { |account| format_money(account.property.remaining_installments_money) } %>
+        <% end %>
+      </div>
+      <ul class="space-y-3 @lg:hidden">
+        <% @portfolio.accounts.each do |account| %>
+          <li class="flex items-start justify-between gap-3 text-sm">
+            <div class="min-w-0">
+              <%= link_to account.name, account_path(account), class: "text-primary hover:underline" %>
+              <p class="text-xs text-secondary"><%= Property.short_subtype_label_for(account.property.subtype) %></p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="privacy-sensitive whitespace-nowrap"><%= format_money(account.balance_money) %></p>
+              <p class="text-xs text-secondary privacy-sensitive whitespace-nowrap"><%= t(".remaining") %> <%= format_money(account.property.remaining_installments_money) %></p>
+            </div>
+          </li>
+        <% end %>
+      </ul>
     <% end %>
 
-    <div class="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 @lg:grid-cols-2">
       <%= render DS::Card.new do %>
         <h2 class="text-sm font-medium text-primary mb-3"><%= t(".overdue_installments") %></h2>
         <% if @portfolio.overdue_installments.any? %>
           <ul class="space-y-2">
-            <% @portfolio.overdue_installments.each do |installment| %>
-              <li class="flex justify-between gap-3 text-sm">
-                <%= link_to installment.property.account.name, account_path(installment.property.account, tab: "installments"), class: "text-primary hover:underline truncate" %>
-                <span class="privacy-sensitive text-warning"><%= format_money(Money.new(installment.remaining_amount, installment.property.account.currency)) %></span>
+            <% @portfolio.overdue_installments.limit(Property::Portfolio::LIST_LIMIT).each do |installment| %>
+              <li class="text-sm">
+                <div class="flex justify-between gap-3">
+                  <%= link_to installment.property.account.name, account_path(installment.property.account, tab: "installments"), class: "text-primary hover:underline truncate" %>
+                  <span class="privacy-sensitive text-warning shrink-0 whitespace-nowrap"><%= format_money(Money.new(installment.remaining_amount, installment.property.account.currency)) %></span>
+                </div>
+                <p class="text-xs text-secondary"><%= l(installment.due_date, format: "%-d %b %Y") %></p>
               </li>
+            <% end %>
+            <% if @portfolio.overdue_installments.size > Property::Portfolio::LIST_LIMIT %>
+              <li class="text-xs text-secondary"><%= t(".more_rows", count: @portfolio.overdue_installments.size - Property::Portfolio::LIST_LIMIT) %></li>
             <% end %>
           </ul>
         <% else %>
@@ -63,9 +85,12 @@
         <% if @portfolio.upcoming_installments.any? %>
           <ul class="space-y-2">
             <% @portfolio.upcoming_installments.each do |installment| %>
-              <li class="flex justify-between gap-3 text-sm">
-                <%= link_to "#{installment.property.account.name} · #{l(installment.due_date)}", account_path(installment.property.account, tab: "installments"), class: "text-primary hover:underline truncate" %>
-                <span class="privacy-sensitive"><%= format_money(Money.new(installment.remaining_amount, installment.property.account.currency)) %></span>
+              <li class="text-sm">
+                <div class="flex justify-between gap-3">
+                  <%= link_to installment.property.account.name, account_path(installment.property.account, tab: "installments"), class: "text-primary hover:underline truncate" %>
+                  <span class="privacy-sensitive shrink-0 whitespace-nowrap"><%= format_money(Money.new(installment.remaining_amount, installment.property.account.currency)) %></span>
+                </div>
+                <p class="text-xs text-secondary"><%= l(installment.due_date, format: "%-d %b %Y") %></p>
               </li>
             <% end %>
           </ul>
@@ -78,11 +103,17 @@
         <h2 class="text-sm font-medium text-primary mb-3"><%= t(".overdue_rent") %></h2>
         <% if @portfolio.overdue_rent.any? %>
           <ul class="space-y-2">
-            <% @portfolio.overdue_rent.each do |due| %>
-              <li class="flex justify-between gap-3 text-sm">
-                <%= link_to due.property.account.name, account_path(due.property.account, tab: "rent"), class: "text-primary hover:underline truncate" %>
-                <span class="privacy-sensitive text-warning"><%= format_money(Money.new(due.remaining_amount, due.property.account.currency)) %></span>
+            <% @portfolio.overdue_rent.limit(Property::Portfolio::LIST_LIMIT).each do |due| %>
+              <li class="text-sm">
+                <div class="flex justify-between gap-3">
+                  <%= link_to due.property.account.name, account_path(due.property.account, tab: "rent"), class: "text-primary hover:underline truncate" %>
+                  <span class="privacy-sensitive text-warning shrink-0 whitespace-nowrap"><%= format_money(Money.new(due.remaining_amount, due.property.account.currency)) %></span>
+                </div>
+                <p class="text-xs text-secondary"><%= l(due.due_date, format: "%-d %b %Y") %></p>
               </li>
+            <% end %>
+            <% if @portfolio.overdue_rent.size > Property::Portfolio::LIST_LIMIT %>
+              <li class="text-xs text-secondary"><%= t(".more_rows", count: @portfolio.overdue_rent.size - Property::Portfolio::LIST_LIMIT) %></li>
             <% end %>
           </ul>
         <% else %>

@@ -72,6 +72,19 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     refute_match @account.name, response.body
   end
 
+  test "read-only share cannot record an installment payment" do
+    installment = @property.installments.create!(kind: "one_off", due_date: Date.current, amount: 1000)
+    @account.share_with!(users(:family_member), permission: "read_only")
+    sign_in users(:family_member)
+
+    assert_no_difference "PropertyInstallmentPayment.count" do
+      post property_installment_payments_path(@account, installment), params: {
+        property_installment_payment: { amount: 100, paid_on: Date.current }
+      }
+    end
+    assert_redirected_to account_path(@account)
+  end
+
   test "unshared same-family member cannot manage installments" do
     sign_in users(:family_member)
     post property_installment_plan_path(@account), params: {
