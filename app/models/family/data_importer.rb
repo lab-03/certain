@@ -32,7 +32,12 @@ class Family::DataImporter
   end
 
   SUPPORTED_TYPES = %w[Account Balance Category Tag Merchant ProviderMerchant RecurringTransaction RecurrenceRule RecurringOccurrence RecurringAllocation RecurringPriceChange RecurringMatchRejection Transaction Transfer RejectedTransfer Trade Holding Valuation Budget BudgetCategory Rule].freeze
-  PROPERTY_DETAIL_ATTRIBUTES = %w[year_built area_value area_unit].freeze
+  PROPERTY_DETAIL_ATTRIBUTES = %w[
+    year_built area_value area_unit purchase_price purchase_date
+    compound_name developer building unit floor map_url
+    bedrooms bathrooms garden_area roof_area finishing_status furnishing
+    parking_spaces delivery_date ownership_share occupancy_status details_notes
+  ].freeze
   PROPERTY_ADDRESS_ATTRIBUTES = %w[line1 line2 locality region county postal_code country].freeze
   VEHICLE_DETAIL_ATTRIBUTES = %w[make model year mileage_value mileage_unit].freeze
   GOLD_ASSET_DETAIL_ATTRIBUTES = %w[
@@ -515,6 +520,8 @@ class Family::DataImporter
           log_failed_opening_balance_import(account, old_id, result) unless result.success?
         end
 
+        restore_property_management!(account.accountable, accountable_data) if created && account.accountable.is_a?(Property)
+
         map_source!(:accounts, old_id, account)
         @created_account_ids << account.id if created
         increment_summary("Account", created ? :created : :updated)
@@ -529,6 +536,58 @@ class Family::DataImporter
 
       address_data = accountable_data["address"]
       property.build_address(address_data.slice(*PROPERTY_ADDRESS_ATTRIBUTES)) if address_data.is_a?(Hash)
+    end
+
+    def restore_property_management!(property, accountable_data)
+      restore_installment_plan!(property, accountable_data["installment_plan"])
+      Array.wrap(accountable_data["installments"]).each { |row| restore_installment!(property, row) }
+      Array.wrap(accountable_data["rent_contracts"]).each { |row| restore_rent_contract!(property, row) }
+      Array.wrap(accountable_data["expenses"]).each { |row| restore_expense!(property, row) }
+    end
+
+    def restore_installment_plan!(property, data)
+      return unless data.is_a?(Hash)
+
+      property.create_installment_plan!(data.slice("total_amount", "down_payment", "frequency", "installment_count", "start_date", "notes"))
+    end
+
+    def restore_installment!(property, data)
+      return unless data.is_a?(Hash)
+
+      installment = property.installments.create!(
+        data.slice("kind", "label", "position", "due_date", "amount", "paid_amount", "notes").merge(
+          property_installment_plan: property.installment_plan
+        )
+      )
+      Array.wrap(data["payments"]).each do |payment|
+        installment.payments.create!(payment.slice("amount", "paid_on", "notes"))
+      end
+      installment.refresh_paid_amount! if installment.payments.any?
+    end
+
+    def restore_rent_contract!(property, data)
+      return unless data.is_a?(Hash)
+
+      contract = property.rent_contracts.create!(
+        data.slice(
+          "tenant_name", "tenant_email", "tenant_phone", "start_date", "end_date",
+          "rent_amount", "payment_frequency", "annual_increase_percent", "security_deposit",
+          "status", "notes"
+        )
+      )
+      Array.wrap(data["dues"]).each do |due_data|
+        due = contract.dues.create!(due_data.slice("due_date", "period_start", "period_end", "amount", "received_amount"))
+        Array.wrap(due_data["receipts"]).each do |receipt|
+          due.receipts.create!(receipt.slice("amount", "received_on", "notes"))
+        end
+        due.refresh_received_amount! if due.receipts.any?
+      end
+    end
+
+    def restore_expense!(property, data)
+      return unless data.is_a?(Hash)
+
+      property.expenses.create!(data.slice("category", "amount", "incurred_on", "notes"))
     end
 
     # What the vehicle form edits. A missing or null value keeps the model's

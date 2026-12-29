@@ -1,0 +1,82 @@
+---
+en:
+  property_attachments:
+    category: Category
+    browse_to_add: Browse to add files
+    upload: Upload
+    uploaded_one: File uploaded
+    uploaded_many: "%{count} files uploaded"
+    deleted: File deleted
+    no_attachments: No files yet.
+    no_files_selected: Choose at least one file.
+    too_many_parts: "You can upload at most %{count} files at once."
+    cannot_exceed: "A record cannot have more than %{count} files."
+    invalid_category: Choose a valid file category.
+    empty_file: "File %{index} is empty."
+    too_large: "File %{index} is too large (maximum %{max_mb}MB)."
+    invalid_format: "File %{index} has unsupported format (%{file_format})."
+    select_up_to: "Up to %{count} files, %{size} MB each. %{used} already uploaded."
+    max_reached: "%{count} of %{max} files uploaded."
+    categories:
+      purchase_contract: Purchase contract
+      deed: Deed
+      floor_plan: Floor plan
+      photos: Photos
+      receipts: Receipts
+      other: Other
+  property_installment_plans:
+    create:
+      saved: Payment plan saved.
+    update:
+      saved: Payment plan saved.
+    destroy:
+      destroyed: Payment plan removed.
+  property_installments:
+    kinds:
+      down_payment: Down payment
+      installment: Installment
+      installment_n: "Installment %{number}"
+      maintenance_deposit: Maintenance deposit
+      delivery: Delivery payment
+      one_off: One-off payment
+    create:
+      created: Installment added.
+    update:
+      updated: Installment updated.
+    destroy:
+      destroyed: Installment removed.
+  property_installment_payments:
+    create:
+      created: Payment recorded.
+    destroy:
+      destroyed: Payment removed.
+  property_rent_contracts:
+    create:
+      created: Rent contract saved.
+    update:
+      updated: Rent contract updated.
+    destroy:
+      destroyed: Rent contract removed.
+    generate_schedule:
+      schedule_generated: Rent schedule generated.
+    end_contract:
+      ended: Rent contract ended.
+  property_rent_receipts:
+    create:
+      created: Rent receipt recorded.
+    destroy:
+      destroyed: Rent receipt removed.
+  property_expenses:
+    categories:
+      maintenance: Maintenance
+      finishing: Finishing
+      utilities: Utilities
+      fees: Fees
+      taxes: Taxes
+      other: Other
+    create:
+      created: Expense saved.
+    update:
+      updated: Expense updated.
+    destroy:
+      destroyed: Expense removed.

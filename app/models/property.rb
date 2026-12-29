@@ -9,12 +9,28 @@ class Property < ApplicationRecord
     "investment_property" => { short: "Investment Property", long: "Investment Property" },
     "second_home" => { short: "Second Home", long: "Second Home" },
     "apartment" => { short: "Apartment", long: "Apartment" },
+    "villa" => { short: "Villa", long: "Villa" },
+    "twin_house" => { short: "Twin House", long: "Twin House" },
+    "duplex" => { short: "Duplex", long: "Duplex" },
+    "chalet" => { short: "Chalet", long: "Chalet" },
+    "office" => { short: "Office", long: "Office" },
+    "shop" => { short: "Shop", long: "Shop" },
+    "clinic" => { short: "Clinic", long: "Clinic" },
     "plot" => { short: "Plot", long: "Plot / Land" },
     "commercial" => { short: "Commercial", long: "Commercial Property" },
     "agri_land" => { short: "Agri Land", long: "Agricultural Land" }
   }.freeze
 
+  FINISHING_STATUSES = %w[core_and_shell semi_finished fully_finished luxury].freeze
+  FURNISHINGS = %w[unfurnished semi_furnished furnished].freeze
+  OCCUPANCY_STATUSES = %w[owner_occupied rented vacant under_construction delivered].freeze
+
   has_one :address, as: :addressable, dependent: :destroy
+  has_one :installment_plan, class_name: "PropertyInstallmentPlan", dependent: :destroy
+  has_many :installments, class_name: "PropertyInstallment", dependent: :destroy
+  has_many :rent_contracts, class_name: "PropertyRentContract", dependent: :destroy
+  has_many :expenses, class_name: "PropertyExpense", dependent: :destroy
+  has_many :property_attachments, as: :attachable, dependent: :destroy
   # Transactions with this tag count as the property's purchase costs. The
   # tag must be one of the family's own. A property not yet attached to a
   # saved account cannot reach the family, so Account checks it on create.
@@ -23,7 +39,16 @@ class Property < ApplicationRecord
 
   accepts_nested_attributes_for :address
 
-  attribute :area_unit, :string, default: "sqft"
+  attribute :area_unit, :string, default: "sqm"
+
+  validate :stored_purchase_price_positive
+  validates :finishing_status, inclusion: { in: FINISHING_STATUSES }, allow_blank: true
+  validates :furnishing, inclusion: { in: FURNISHINGS }, allow_blank: true
+  validates :occupancy_status, inclusion: { in: OCCUPANCY_STATUSES }, allow_blank: true
+  validates :ownership_share, numericality: { greater_than: 0, less_than_or_equal_to: 100 }, allow_nil: true
+  validates :bedrooms, :parking_spaces, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+  validates :bathrooms, :garden_area, :roof_area, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
+  validate :map_url_is_http
 
   class << self
     def icon
@@ -59,12 +84,140 @@ class Property < ApplicationRecord
     locked?(:area_value) || locked?(:area_unit)
   end
 
+  # Stored buying price stays put when the current value changes. Existing
+  # properties without a stored price keep using the opening valuation.
   def purchase_price
+    buying_price_money
+  end
+
+  def buying_price_money
+    currency = account&.currency
+    if self[:purchase_price].present?
+      return Money.new(self[:purchase_price], currency) if currency
+      return self[:purchase_price]
+    end
+    return unless account
+
     first_valuation_amount
   end
 
+  def buying_price_amount
+    buying_price_money&.amount.to_d
+  end
+
+  def buying_date
+    self[:purchase_date].presence || first_valuation_entry&.date
+  end
+
+  def area_in_sqm
+    return nil unless area_value.to_d.positive?
+
+    unit = area_unit.to_s.strip.downcase
+    value = area_value.to_d
+    case unit
+    when "sqm" then value
+    when "sqft" then value / BigDecimal(SQFT_PER_SQM.to_s)
+    else
+      nil
+    end
+  end
+
+  def purchase_price_per_sqm
+    price_per_sqm(buying_price_money)
+  end
+
+  def current_price_per_sqm
+    price_per_sqm(account&.balance_money)
+  end
+
+  def gain_loss
+    current = account&.balance_money
+    purchase = buying_price_money
+    return if current.nil? || purchase.nil?
+
+    current - purchase
+  end
+
+  def remaining_installments_amount
+    installments.sum(BigDecimal("0"), &:remaining_amount)
+  end
+
+  def remaining_installments_money
+    Money.new(remaining_installments_amount, account.currency)
+  end
+
+  def equity_money
+    account.balance_money - remaining_installments_money
+  end
+
+  def installment_progress
+    total = installments.sum(BigDecimal("0")) { |installment| installment.amount.to_d }
+    return if total.zero?
+
+    paid = installments.sum(BigDecimal("0")) { |installment| installment.paid_amount.to_d }
+    ((paid / total) * 100).round(1)
+  end
+
+  def next_installment(as_of: Date.current)
+    installments.outstanding.where("due_date >= ?", as_of).chronological.first
+  end
+
+  def overdue_installments(as_of: Date.current)
+    installments.outstanding.where("due_date < ?", as_of).chronological
+  end
+
+  def active_rent_contract
+    rent_contracts.active.order(start_date: :desc).first
+  end
+
+  def collected_rent_amount
+    PropertyRentDue.joins(:property_rent_contract)
+                   .where(property_rent_contracts: { property_id: id })
+                   .sum(:received_amount)
+                   .to_d
+  end
+
+  def overdue_rent_amount(as_of: Date.current)
+    PropertyRentDue.joins(:property_rent_contract)
+                   .where(property_rent_contracts: { property_id: id, status: "active" })
+                   .outstanding
+                   .where("property_rent_dues.due_date < ?", as_of)
+                   .sum(Arel.sql("property_rent_dues.amount - property_rent_dues.received_amount"))
+                   .to_d
+  end
+
+  def expense_total(from: nil, to: nil)
+    scope = expenses
+    scope = scope.in_period(from, to) if from && to
+    scope.sum(:amount).to_d
+  end
+
+  # Operating result from recorded rent receipts minus recorded property
+  # expenses. Cost-tag purchase transactions stay on the cost-basis cards
+  # and are not subtracted again here.
+  def net_rental_income(from: nil, to: nil)
+    collected = if from && to
+      PropertyRentReceipt.joins(property_rent_due: :property_rent_contract)
+                         .where(property_rent_contracts: { property_id: id })
+                         .where(received_on: from..to)
+                         .sum(:amount)
+                         .to_d
+    else
+      collected_rent_amount
+    end
+    collected - expense_total(from: from, to: to)
+  end
+
+  def rental_yield
+    contract = active_rent_contract
+    value = account&.balance.to_d
+    return if contract.nil? || value.zero?
+
+    ((contract.annual_rent / value) * 100).round(2)
+  end
+
   def trend
-    Trend.new(current: account.balance_money, previous: first_valuation_amount)
+    Trend.new(current: account.balance_money, previous: buying_price_money)
   end
 
   # Whether the given family owns this property's cost tag. An id that
@@ -91,7 +244,9 @@ class Property < ApplicationRecord
 
     purchase = first_valuation_entry
     family_currency = account.family.currency
-    previous = convert_with_stored_rate(purchase.amount_money, family_currency, purchase.date)
+    previous_money = buying_price_money
+    previous_date = buying_date || purchase.date
+    previous = convert_with_stored_rate(previous_money, family_currency, previous_date)
     current = convert_with_stored_rate(account.balance_money, family_currency, Date.current)
     return nil if previous.nil? || current.nil?
 
@@ -151,7 +306,7 @@ class Property < ApplicationRecord
   def cost_basis_for(user)
     currency = account.family.currency
     purchase = first_valuation_entry
-    purchase_value = convert_with_stored_rate(first_valuation_amount, currency, purchase&.date || Date.current)
+    purchase_value = convert_with_stored_rate(buying_price_money, currency, buying_date || purchase&.date || Date.current)
     costs = purchase_costs_for(user)
     return nil if purchase_value.nil? || costs.nil?
 
@@ -241,7 +396,43 @@ class Property < ApplicationRecord
     false
   end
 
+  def remember_purchase!(price:, date:)
+    update!(purchase_price: price, purchase_date: date)
+  end
+
+  def serializable_hash(options = nil)
+    super.tap do |hash|
+      hash["purchase_price"] = self[:purchase_price]&.to_s
+    end
+  end
+
   private
+    def stored_purchase_price_positive
+      value = self[:purchase_price]
+      return if value.nil?
+      return if value.to_d.positive?
+
+      errors.add(:purchase_price, :greater_than, count: 0)
+    end
+
+    def map_url_is_http
+      return if map_url.blank?
+
+      uri = URI.parse(map_url)
+      return if uri.is_a?(URI::HTTP) && uri.host.present?
+
+      errors.add(:map_url, :invalid)
+    rescue URI::InvalidURIError
+      errors.add(:map_url, :invalid)
+    end
+
+    def price_per_sqm(money)
+      sqm = area_in_sqm
+      return if money.nil? || sqm.nil? || sqm.zero?
+
+      Property::MoneyRounding.round(money.amount.to_d / sqm, money.currency.iso_code)
+    end
+
     def cost_tag_in_family
       family = account&.family
       return if family.nil? || cost_tag_in?(family)

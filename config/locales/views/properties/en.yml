@@ -4,8 +4,65 @@ en:
     edit:
       edit: Edit %{account}
       title: Enter property manually
+    index:
+      title: Properties
+      subtitle: Purchase, installments, rent, and documents for the properties you can access.
+      add_property: Add property
+      empty_title: No properties yet
+      empty_description: Add a property to track its purchase, installments, rent, and files.
+      properties_count: "Properties (%{currency})"
+      current_value: "Current value (%{currency})"
+      remaining_installments: "Remaining installments (%{currency})"
+      equity: "Equity (%{currency})"
+      properties: Properties
+      name: Name
+      type: Type
+      value: Value
+      remaining: Remaining
+      overdue_installments: Overdue installments
+      upcoming_installments: Upcoming installments
+      overdue_rent: Overdue rent
+      expiring_contracts: Contracts ending soon
+      none: None
+    frequencies:
+      monthly: Monthly
+      quarterly: Quarterly
+      semi_annual: Semi-annual
+      annual: Annual
+    finishing_statuses:
+      core_and_shell: Core and shell
+      semi_finished: Semi-finished
+      fully_finished: Fully finished
+      luxury: Luxury
+    furnishings:
+      unfurnished: Unfurnished
+      semi_furnished: Semi-furnished
+      furnished: Furnished
+    occupancy_statuses:
+      owner_occupied: Owner occupied
+      rented: Rented
+      vacant: Vacant
+      under_construction: Under construction
+      delivered: Delivered
+    payment_statuses:
+      pending: Pending
+      partial: Partial
+      paid: Paid
+      overdue: Overdue
+    contract_statuses:
+      draft: Draft
+      active: Active
+      ended: Ended
+      cancelled: Cancelled
     form:
       address_line1: Street address
+      address_line2: Address line 2
+      compound_name: Compound / project
+      developer: Developer
+      building: Building
+      unit: Unit
+      floor: Floor
+      map_url: Map link
       address_line1_placeholder: 123 Main St
       area: Living area
       area_placeholder: '2000'
@@ -96,6 +153,26 @@ en:
       cost_tag_label: "Cost tag (optional)"
       cost_tag_prompt: "None"
       cost_tag_hint: "Transactions with this tag, such as notary fees and taxes, count towards the property's cost basis."
+      purchase_price_label: Buying price
+      purchase_date_label: Purchase date
+      compound_name_label: Compound / project
+      developer_label: Developer
+      building_label: Building
+      unit_label: Unit
+      floor_label: Floor
+      map_url_label: Map link
+      bedrooms_label: Bedrooms
+      bathrooms_label: Bathrooms
+      parking_spaces_label: Parking spaces
+      garden_area_label: Garden area
+      roof_area_label: Roof area
+      finishing_status_label: Finishing
+      furnishing_label: Furnishing
+      occupancy_status_label: Occupancy
+      delivery_date_label: Delivery date
+      ownership_share_label: Ownership share (%)
+      details_notes_label: Property notes
+      optional_blank: Not set
     overview:
       living_area: Living Area
       market_value: Market Value
@@ -127,6 +204,114 @@ en:
         valuation_source: "Valued by %{provider}, last updated %{date}"
         link_valuation: "Update value automatically with %{provider}"
         link_valuation_description: "This property's value is only updated manually."
+        purchase_date: Purchase date
+        purchase_price_per_sqm: Purchase price per m²
+        current_price_per_sqm: Current price per m²
+        gain_loss: Gain / loss
+        remaining_installments: Remaining installments
+        equity: Equity
+        location_and_details: Location and details
+        compound_name: Compound / project
+        developer: Developer
+        building_unit: Building / unit
+        floor: Floor
+        map_url: Map
+        open_map: Open map
+        bedrooms: Bedrooms
+        bathrooms: Bathrooms
+        garden_area: Garden area
+        roof_area: Roof area
+        finishing_status: Finishing
+        furnishing: Furnishing
+        parking_spaces: Parking spaces
+        delivery_date: Delivery date
+        ownership_share: Ownership share
+        ownership_share_value: "%{share}%"
+        occupancy_status: Occupancy
+        details_notes: Notes
+        rental_summary: Rental summary
+        collected_rent: Collected rent
+        net_rental_income: Net rental income
+        rental_yield: Rental yield
+        rental_yield_value: "%{pct}%"
+      installments:
+        paid: Paid
+        remaining: Remaining
+        next_due: Next due
+        none: None
+        progress: Progress
+        progress_value: "%{pct}%"
+        overdue_count:
+          one: 1 overdue
+          other: "%{count} overdue"
+        net_worth_note: Remaining installments and equity are shown here. Net worth still uses the property's current value, so a linked loan is not counted twice.
+        plan_title: Payment plan
+        total_amount: Total price
+        down_payment: Down payment
+        frequency: Frequency
+        installment_count: Number of installments
+        start_date: Start date
+        notes: Notes
+        generate_schedule: Generate schedule
+        add_one_off: Add a one-off payment
+        kind: Type
+        label: Label
+        due_date: Due date
+        amount: Amount
+        add_installment: Add installment
+        schedule: Schedule
+        status: Status
+        actions: Actions
+        record_payment: Record payment
+        empty: No installment schedule yet.
+      rent:
+        collected: Collected
+        overdue: Overdue
+        yield: Rental yield
+        yield_value: "%{pct}%"
+        none: None
+        new_contract: New rent contract
+        tenant_name: Tenant name
+        tenant_phone: Tenant phone
+        tenant_email: Tenant email
+        rent_amount: Rent amount
+        payment_frequency: Payment frequency
+        annual_increase_percent: Annual increase %
+        security_deposit: Security deposit
+        start_date: Start date
+        end_date: End date
+        notes: Notes
+        contract_files: Contract files
+        save_contract: Save contract
+        end_contract: End contract
+        increase_value: "%{pct}%"
+        rent_schedule: Rent schedule
+        due_date: Due date
+        amount: Amount
+        received: Received
+        status: Status
+        actions: Actions
+        record_receipt: Record receipt
+        no_dues: No rent schedule yet.
+        empty: No rent contracts yet.
+      expenses:
+        expense_total: Expenses
+        net_rental_income: Net rental income
+        rental_yield: Rental yield
+        yield_value: "%{pct}%"
+        none: None
+        cost_tag_note: These expenses are for operating the property. Purchase costs tagged on transactions stay on the overview cost basis and are not counted again here.
+        add_expense: Add expense
+        category: Category
+        amount: Amount
+        incurred_on: Date
+        notes: Notes
+        receipts: Receipts
+        save_expense: Save expense
+        expense_list: Expenses
+        empty: No expenses recorded yet.
+      documents:
+        title: Documents
     update_balances:
       invalid_currency: "Choose a currency from the list."
       invalid_purchase_date: "Enter a purchase date that isn't in the future or more than 30 years ago."
@@ -154,6 +339,27 @@ en:
       agri_land:
         short: Agri Land
         long: Agricultural Land
+      villa:
+        short: Villa
+        long: Villa
+      twin_house:
+        short: Twin House
+        long: Twin House
+      duplex:
+        short: Duplex
+        long: Duplex
+      chalet:
+        short: Chalet
+        long: Chalet
+      office:
+        short: Office
+        long: Office
+      shop:
+        short: Shop
+        long: Shop
+      clinic:
+        short: Clinic
+        long: Clinic
     form_tabs:
       address: Address
       aria_label: Property details

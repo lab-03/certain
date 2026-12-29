@@ -1,0 +1,88 @@
+require "test_helper"
+
+class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    sign_in @user = users(:family_admin)
+    @account = accounts(:property)
+    @property = @account.property
+  end
+
+  test "portfolio lists accessible properties" do
+    get properties_path
+    assert_response :success
+    assert_match @account.name, response.body
+  end
+
+  test "creates a payment plan and records a payment" do
+    post property_installment_plan_path(@account), params: {
+      property_installment_plan: {
+        total_amount: 100_000,
+        down_payment: 20_000,
+        frequency: "annual",
+        installment_count: 4,
+        start_date: Date.current
+      }
+    }
+    assert_redirected_to account_path(@account, tab: "installments")
+    installment = @property.installments.generated.find_by(kind: "installment")
+    assert installment
+
+    post property_installment_payments_path(@account, installment), params: {
+      property_installment_payment: { amount: installment.amount, paid_on: Date.current }
+    }
+    assert_redirected_to account_path(@account, tab: "installments")
+    assert installment.reload.paid?
+  end
+
+  test "creates a rent contract and records a receipt" do
+    post property_rent_contracts_path(@account), params: {
+      property_rent_contract: {
+        tenant_name: "Mona Hassan",
+        tenant_phone: "01111111111",
+        start_date: Date.current,
+        end_date: 1.year.from_now.to_date,
+        rent_amount: 12_000,
+        payment_frequency: "monthly",
+        annual_increase_percent: 10,
+        security_deposit: 24_000
+      }
+    }
+    assert_redirected_to account_path(@account, tab: "rent")
+    contract = @property.rent_contracts.last
+    due = contract.dues.chronological.first
+
+    post property_rent_contract_due_receipts_path(@account, contract, due), params: {
+      property_rent_receipt: { amount: due.amount, received_on: Date.current }
+    }
+    assert due.reload.paid?
+  end
+
+  test "creates a property expense" do
+    assert_difference "@property.expenses.count", 1 do
+      post property_expenses_path(@account), params: {
+        property_expense: { category: "maintenance", amount: 750, incurred_on: Date.current, notes: "AC service" }
+      }
+    end
+  end
+
+  test "another family cannot open the property portfolio of this family" do
+    sign_in users(:empty)
+    get properties_path
+    assert_response :success
+    refute_match @account.name, response.body
+  end
+
+  test "unshared same-family member cannot manage installments" do
+    sign_in users(:family_member)
+    post property_installment_plan_path(@account), params: {
+      property_installment_plan: {
+        total_amount: 100_000,
+        down_payment: 10_000,
+        frequency: "annual",
+        installment_count: 2,
+        start_date: Date.current
+      }
+    }
+    assert_response :not_found
+  end
+end

@@ -1,0 +1,110 @@
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    </div>
+    <%= render DS::Link.new(text: t(".add_property"), href: new_property_path, variant: :primary, frame: :modal) %>
+  </header>
+
+  <% if @portfolio.accounts.empty? %>
+    <%= render DS::EmptyState.new(icon: "home", title: t(".empty_title"), description: t(".empty_description")) do |empty| %>
+      <% empty.with_action do %>
+        <%= render DS::Link.new(text: t(".add_property"), href: new_property_path, variant: :primary, frame: :modal) %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <% @portfolio.totals_by_currency.each do |currency, totals| %>
+      <section class="grid grid-cols-1 gap-3 @lg:grid-cols-2 @3xl:grid-cols-4">
+        <%= render DS::Card.new do %>
+          <%= render DS::Stat.new(label: t(".properties_count", currency: currency), value: totals[:count].to_s) %>
+        <% end %>
+        <%= render DS::Card.new do %>
+          <%= render DS::Stat.new(label: t(".current_value", currency: currency), value: format_money(Money.new(totals[:current_value], currency)), value_class: "privacy-sensitive") %>
+        <% end %>
+        <%= render DS::Card.new do %>
+          <%= render DS::Stat.new(label: t(".remaining_installments", currency: currency), value: format_money(Money.new(totals[:remaining_installments], currency)), value_class: "privacy-sensitive") %>
+        <% end %>
+        <%= render DS::Card.new do %>
+          <%= render DS::Stat.new(label: t(".equity", currency: currency), value: format_money(Money.new(totals[:equity], currency)), value_class: "privacy-sensitive") %>
+        <% end %>
+      </section>
+    <% end %>
+
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-3"><%= t(".properties") %></h2>
+      <%= render DS::Table.new(rows: @portfolio.accounts, label: t(".properties")) do |table| %>
+        <% table.with_column(t(".name")) { |account| link_to(account.name, account_path(account), class: "text-primary hover:underline") } %>
+        <% table.with_column(t(".type")) { |account| Property.short_subtype_label_for(account.property.subtype).to_s } %>
+        <% table.with_column(t(".value"), numeric: true, class: "privacy-sensitive") { |account| format_money(account.balance_money) } %>
+        <% table.with_column(t(".remaining"), numeric: true, class: "privacy-sensitive") { |account| format_money(account.property.remaining_installments_money) } %>
+      <% end %>
+    <% end %>
+
+    <div class="grid grid-cols-1 gap-4 @3xl:grid-cols-2">
+      <%= render DS::Card.new do %>
+        <h2 class="text-sm font-medium text-primary mb-3"><%= t(".overdue_installments") %></h2>
+        <% if @portfolio.overdue_installments.any? %>
+          <ul class="space-y-2">
+            <% @portfolio.overdue_installments.each do |installment| %>
+              <li class="flex justify-between gap-3 text-sm">
+                <%= link_to installment.property.account.name, account_path(installment.property.account, tab: "installments"), class: "text-primary hover:underline truncate" %>
+                <span class="privacy-sensitive text-warning"><%= format_money(Money.new(installment.remaining_amount, installment.property.account.currency)) %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-sm text-secondary"><%= t(".none") %></p>
+        <% end %>
+      <% end %>
+
+      <%= render DS::Card.new do %>
+        <h2 class="text-sm font-medium text-primary mb-3"><%= t(".upcoming_installments") %></h2>
+        <% if @portfolio.upcoming_installments.any? %>
+          <ul class="space-y-2">
+            <% @portfolio.upcoming_installments.each do |installment| %>
+              <li class="flex justify-between gap-3 text-sm">
+                <%= link_to "#{installment.property.account.name} · #{l(installment.due_date)}", account_path(installment.property.account, tab: "installments"), class: "text-primary hover:underline truncate" %>
+                <span class="privacy-sensitive"><%= format_money(Money.new(installment.remaining_amount, installment.property.account.currency)) %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-sm text-secondary"><%= t(".none") %></p>
+        <% end %>
+      <% end %>
+
+      <%= render DS::Card.new do %>
+        <h2 class="text-sm font-medium text-primary mb-3"><%= t(".overdue_rent") %></h2>
+        <% if @portfolio.overdue_rent.any? %>
+          <ul class="space-y-2">
+            <% @portfolio.overdue_rent.each do |due| %>
+              <li class="flex justify-between gap-3 text-sm">
+                <%= link_to due.property.account.name, account_path(due.property.account, tab: "rent"), class: "text-primary hover:underline truncate" %>
+                <span class="privacy-sensitive text-warning"><%= format_money(Money.new(due.remaining_amount, due.property.account.currency)) %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-sm text-secondary"><%= t(".none") %></p>
+        <% end %>
+      <% end %>
+
+      <%= render DS::Card.new do %>
+        <h2 class="text-sm font-medium text-primary mb-3"><%= t(".expiring_contracts") %></h2>
+        <% if @portfolio.expiring_contracts.any? %>
+          <ul class="space-y-2">
+            <% @portfolio.expiring_contracts.each do |contract| %>
+              <li class="flex justify-between gap-3 text-sm">
+                <%= link_to contract.property.account.name, account_path(contract.property.account, tab: "rent"), class: "text-primary hover:underline truncate" %>
+                <span class="text-secondary"><%= l(contract.end_date, format: :long) %></span>
+              </li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="text-sm text-secondary"><%= t(".none") %></p>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

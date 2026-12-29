@@ -2510,7 +2510,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
 
     property = @family.accounts.find_by!(name: "Null Unit Land").accountable
     assert_equal 50, property.area_value
-    assert_equal "sqft", property.area_unit
+    assert_equal "sqm", property.area_unit
   end
 
   test "round trips raw balance history through full export" do

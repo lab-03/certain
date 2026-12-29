@@ -1,0 +1,53 @@
+class PropertyRentDue < ApplicationRecord
+  belongs_to :property_rent_contract
+  has_many :receipts, class_name: "PropertyRentReceipt", dependent: :destroy
+  has_many :property_attachments, as: :attachable, dependent: :destroy
+
+  validates :due_date, :period_start, :period_end, presence: true
+  validates :amount, numericality: { greater_than: 0 }
+  validates :received_amount, numericality: { greater_than_or_equal_to: 0 }
+
+  scope :outstanding, -> { where("received_amount < amount") }
+  scope :unpaid, -> { where(received_amount: 0) }
+  scope :chronological, -> { order(:due_date, :created_at) }
+
+  def property
+    property_rent_contract.property
+  end
+
+  def remaining_amount
+    [ amount.to_d - received_amount.to_d, BigDecimal("0") ].max
+  end
+
+  def paid?
+    received_amount.to_d >= amount.to_d
+  end
+
+  def overdue?(as_of: Date.current)
+    !paid? && due_date < as_of
+  end
+
+  def status(as_of: Date.current)
+    return "paid" if paid?
+    return "overdue" if overdue?(as_of: as_of)
+    return "partial" if received_amount.to_d.positive?
+
+    "pending"
+  end
+
+  def record_receipt!(amount:, received_on:, notes: nil)
+    receipt_amount = amount.to_d
+    raise ArgumentError, "amount must be positive" unless receipt_amount.positive?
+    raise ArgumentError, "amount exceeds remaining balance" if receipt_amount > remaining_amount
+
+    transaction do
+      receipt = receipts.create!(amount: receipt_amount, received_on: received_on, notes: notes)
+      update!(received_amount: received_amount.to_d + receipt_amount)
+      receipt
+    end
+  end
+
+  def refresh_received_amount!
+    update!(received_amount: receipts.sum(:amount))
+  end
+end

@@ -1,0 +1,79 @@
+require "test_helper"
+
+class Family::PropertyManagementExportTest < ActiveSupport::TestCase
+  setup do
+    @family = families(:dylan_family)
+    @account = accounts(:property)
+    @property = @account.property
+    @property.update!(
+      purchase_price: 400_000,
+      purchase_date: Date.new(2024, 6, 1),
+      compound_name: "Palm Hills",
+      developer: "PHD",
+      bedrooms: 3
+    )
+    plan = @property.create_installment_plan!(
+      total_amount: 400_000,
+      down_payment: 80_000,
+      frequency: "annual",
+      installment_count: 4,
+      start_date: Date.new(2024, 6, 1)
+    )
+    plan.generate_schedule!
+    @property.installments.generated.first.record_payment!(amount: 80_000, paid_on: Date.new(2024, 6, 1))
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Export Tenant",
+      start_date: Date.new(2025, 1, 1),
+      end_date: Date.new(2025, 12, 31),
+      rent_amount: 10_000,
+      payment_frequency: "annual",
+      status: "active"
+    )
+    contract.generate_schedule!
+    @property.expenses.create!(category: "fees", amount: 500, incurred_on: Date.new(2025, 2, 1))
+    attachment = @property.property_attachments.create!(category: "deed")
+    attachment.file.attach(io: StringIO.new("%PDF-1.4 deed"), filename: "property-deed.pdf", content_type: "application/pdf")
+  end
+
+  test "exports property management data and attachment metadata" do
+    zip_data = Family::DataExporter.new(@family).generate_export
+
+    Zip::File.open_buffer(zip_data) do |zip|
+      account_line = zip.read("all.ndjson").each_line.find do |line|
+        payload = JSON.parse(line)
+        payload["type"] == "Account" && payload.dig("data", "id") == @account.id
+      end
+      accountable = JSON.parse(account_line).dig("data", "accountable")
+
+      assert_equal "Palm Hills", accountable["compound_name"]
+      assert_equal "400000.0", accountable["purchase_price"].to_s.sub(/\.0+\z/, ".0")
+      assert_equal 4, accountable.dig("installment_plan", "installment_count")
+      assert accountable["installments"].any?
+      assert_equal "Export Tenant", accountable["rent_contracts"].first["tenant_name"]
+      assert_equal "fees", accountable["expenses"].first["category"]
+
+      manifest = JSON.parse(zip.read("attachments.json"))
+      item = manifest["attachments"].find { |attachment| attachment["filename"] == "property-deed.pdf" }
+      assert_equal "PropertyAttachment", item["record_type"]
+      assert_equal @account.id, item["account_id"]
+      assert_equal "deed", item["category"]
+    end
+  end
+
+  test "imports property management data from an export" do
+    zip_data = Family::DataExporter.new(@family).generate_export
+    ndjson = nil
+    Zip::File.open_buffer(zip_data) { |zip| ndjson = zip.read("all.ndjson") }
+
+    target = Family.create!(name: "Imported Property Family", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+    Family::DataImporter.new(target, ndjson).import!
+
+    imported = target.accounts.find_by!(name: @account.name).property
+    assert_equal "Palm Hills", imported.compound_name
+    assert_equal BigDecimal("400000"), imported[:purchase_price]
+    assert_equal 4, imported.installment_plan.installment_count
+    assert imported.installments.any?
+    assert_equal "Export Tenant", imported.rent_contracts.first.tenant_name
+    assert_equal "fees", imported.expenses.first.category
+  end
+end

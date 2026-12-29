@@ -217,7 +217,7 @@ class Family::DataExporter
     end
 
     def attachment_manifest_items
-      (transaction_attachment_manifest_items + family_document_attachment_manifest_items + gold_asset_attachment_manifest_items)
+      (transaction_attachment_manifest_items + family_document_attachment_manifest_items + gold_asset_attachment_manifest_items + property_attachment_manifest_items)
         .sort_by { |item| [ item[:record_type], item[:record_id].to_s, item[:filename].to_s, item[:id].to_s ] }
     end
 
@@ -238,6 +238,69 @@ class Family::DataExporter
             )
           end
         end
+    end
+
+    def property_management_payload(property)
+      {
+        "installment_plan" => property.installment_plan&.as_json(only: %w[total_amount down_payment frequency installment_count start_date notes]),
+        "installments" => property.installments.chronological.includes(:payments).map do |installment|
+          installment.as_json(only: %w[kind label position due_date amount paid_amount notes]).merge(
+            "payments" => installment.payments.map { |payment| payment.as_json(only: %w[amount paid_on notes]) }
+          )
+        end,
+        "rent_contracts" => property.rent_contracts.chronological.includes(dues: :receipts).map do |contract|
+          contract.as_json(only: %w[
+            tenant_name tenant_email tenant_phone start_date end_date rent_amount
+            payment_frequency annual_increase_percent security_deposit status notes
+          ]).merge(
+            "dues" => contract.dues.chronological.map do |due|
+              due.as_json(only: %w[due_date period_start period_end amount received_amount]).merge(
+                "receipts" => due.receipts.map { |receipt| receipt.as_json(only: %w[amount received_on notes]) }
+              )
+            end
+          )
+        end,
+        "expenses" => property.expenses.chronological.map { |expense| expense.as_json(only: %w[category amount incurred_on notes]) }
+      }
+    end
+
+    def property_attachment_manifest_items
+      property_ids = @family.accounts.where(accountable_type: "Property").select(:accountable_id)
+      attachments = PropertyAttachment.where(id: family_property_attachment_ids(property_ids)).includes(file_attachment: :blob)
+
+      attachments.filter_map do |property_attachment|
+        next unless property_attachment.file.attached?
+
+        attachment_manifest_item(
+          property_attachment.file.attachment,
+          record_type: "PropertyAttachment",
+          record_id: property_attachment.id,
+          extra: {
+            account_id: property_attachment.account&.id,
+            category: property_attachment.category,
+            attachable_type: property_attachment.attachable_type,
+            attachable_id: property_attachment.attachable_id
+          }
+        )
+      end
+    end
+
+    def family_property_attachment_ids(property_ids)
+      installment_ids = PropertyInstallment.where(property_id: property_ids).select(:id)
+      payment_ids = PropertyInstallmentPayment.where(property_installment_id: installment_ids).select(:id)
+      contract_ids = PropertyRentContract.where(property_id: property_ids).select(:id)
+      due_ids = PropertyRentDue.where(property_rent_contract_id: contract_ids).select(:id)
+      receipt_ids = PropertyRentReceipt.where(property_rent_due_id: due_ids).select(:id)
+      expense_ids = PropertyExpense.where(property_id: property_ids).select(:id)
+
+      PropertyAttachment.where(attachable_type: "Property", attachable_id: property_ids)
+        .or(PropertyAttachment.where(attachable_type: "PropertyInstallment", attachable_id: installment_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyInstallmentPayment", attachable_id: payment_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyRentContract", attachable_id: contract_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyRentDue", attachable_id: due_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyRentReceipt", attachable_id: receipt_ids))
+        .or(PropertyAttachment.where(attachable_type: "PropertyExpense", attachable_id: expense_ids))
+        .select(:id)
     end
 
     def gold_asset_attachment_manifest_items
@@ -316,8 +379,11 @@ class Family::DataExporter
         )
         # A property's address lives in its own table, so it is not part of
         # the accountable's columns.
-        if account.accountable.is_a?(Property) && (address = account.accountable.address)
-          data["accountable"]["address"] = address.as_json(only: Family::DataImporter::PROPERTY_ADDRESS_ATTRIBUTES)
+        if account.accountable.is_a?(Property)
+          if (address = account.accountable.address)
+            data["accountable"]["address"] = address.as_json(only: Family::DataImporter::PROPERTY_ADDRESS_ATTRIBUTES)
+          end
+          data["accountable"].merge!(property_management_payload(account.accountable))
         end
 
         lines << {

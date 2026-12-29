@@ -177,6 +177,17 @@ module ApplicationHelper
   # width it has, and the hub is a wide, multi-section page. `desktop_only`
   # is filtered out of the mobile bar in the layout, the mirror of the
   # `mobile_only` flag the Assistant entry uses.
+  def properties_nav_item
+    {
+      name: t("layouts.application.nav.properties"),
+      path: properties_path,
+      icon: "home",
+      icon_custom: false,
+      active: page_active?(properties_path),
+      desktop_only: true
+    }
+  end
+
   def portfolio_nav_item
     preview_gated_nav_item(
       {

@@ -67,7 +67,9 @@ class UI::AccountPage < ApplicationComponent
       account.loan.amortizable? ? [ :activity, :overview, :schedule, :extra_repayments ] : [ :activity, :overview ]
     when "CreditCard"
       [ :activity, :overview ]
-    when "Property", "Vehicle", "GoldAsset"
+    when "Property"
+      [ :activity, :overview, :installments, :rent, :expenses, :documents ]
+    when "Vehicle", "GoldAsset"
       [ :activity, :overview ]
     else
       [ :activity ]
@@ -115,12 +117,12 @@ class UI::AccountPage < ApplicationComponent
     case tab
     when :activity
       activity_feed
-    when :overview
+    when :overview, :installments, :rent, :expenses, :documents
       # Accountable is responsible for implementing the partial in the correct
       # folder. These tabs show date-sensitive figures and take the page's one
       # reference date, like the Schedule tab does.
       locals = { account: account }
-      locals[:as_of] = as_of if %w[Loan CreditCard].include?(account.accountable_type)
+      locals[:as_of] = as_of if %w[Loan CreditCard].include?(account.accountable_type) || (account.accountable_type == "Property" && tab != :overview)
       render "#{accountable_view_folder}/tabs/#{tab}", **locals
     when :holdings
       # Accountable is responsible for implementing the partial in the correct folder

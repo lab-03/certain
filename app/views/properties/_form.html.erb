@@ -48,7 +48,17 @@
                                       label: t("properties.form.country"),
                                       placeholder: t("properties.form.country_placeholder") %>
         </div>
+        <%= address_form.text_field :line2, label: t("properties.form.address_line2") %>
       <% end %>
+
+      <%= property_form.text_field :compound_name, label: t("properties.form.compound_name") %>
+      <%= property_form.text_field :developer, label: t("properties.form.developer") %>
+      <div class="flex items-center gap-2">
+        <%= property_form.text_field :building, label: t("properties.form.building") %>
+        <%= property_form.text_field :unit, label: t("properties.form.unit") %>
+        <%= property_form.text_field :floor, label: t("properties.form.floor") %>
+      </div>
+      <%= property_form.url_field :map_url, label: t("properties.form.map_url") %>
     <% end %>
   </div>
 <% end %>
