@@ -81,8 +81,17 @@ class PropertyRentContract < ApplicationRecord
   end
 
   def apply_one_off_raise!(effective_on:, kind:, value:, notes: nil)
+    effective_on = effective_on.is_a?(Date) ? effective_on : Date.iso8601(effective_on.to_s)
+    if effective_on < start_date || effective_on > end_date
+      raise ArgumentError, I18n.t("property_rent_raises.create.outside_contract")
+    end
+
     preview = pricing.preview_one_off(effective_on: effective_on, kind: kind, value: value)
-    transaction do
+    with_lock do
+      if rent_raises.one_off.exists?(effective_on: effective_on)
+        raise ArgumentError, I18n.t("property_rent_raises.create.duplicate")
+      end
+
       rent_raises.create!(
         effective_on: effective_on,
         kind: kind,
@@ -92,6 +101,18 @@ class PropertyRentContract < ApplicationRecord
         resulting_rent: preview[:resulting_rent],
         notes: notes
       )
+      @pricing = nil
+      refresh_unpaid_dues_from!(effective_on)
+    end
+  end
+
+  def remove_one_off_raise!(rent_raise)
+    raise ArgumentError, I18n.t("property_rent_raises.destroy.not_one_off") unless rent_raise.source == "one_off"
+
+    with_lock do
+      effective_on = rent_raise.effective_on
+      rent_raise.destroy!
+      rent_raises.reset
       @pricing = nil
       refresh_unpaid_dues_from!(effective_on)
     end
@@ -111,7 +132,7 @@ class PropertyRentContract < ApplicationRecord
     end
 
     transaction do
-      update!(status: "ended") if status == "active"
+      update!(status: "ended") if status == "active" && end_date < Date.current
       successor = property.rent_contracts.create!(
         tenant_name: tenant_name,
         tenant_email: tenant_email,

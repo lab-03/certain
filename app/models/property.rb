@@ -163,10 +163,11 @@ class Property < ApplicationRecord
   end
 
   def next_rent_due
-    contract = active_rent_contract
-    return unless contract
-
-    contract.dues.outstanding.chronological.first
+    PropertyRentDue.joins(:property_rent_contract)
+                   .where(property_rent_contracts: { property_id: id, status: %w[active ended] })
+                   .outstanding
+                   .chronological
+                   .first
   end
 
   def installment_payoff_on
@@ -220,7 +221,7 @@ class Property < ApplicationRecord
 
   def overdue_rent_amount(as_of: Date.current)
     PropertyRentDue.joins(:property_rent_contract)
-                   .where(property_rent_contracts: { property_id: id, status: "active" })
+                   .where(property_rent_contracts: { property_id: id, status: %w[active ended] })
                    .outstanding
                    .where("property_rent_dues.due_date < ?", as_of)
                    .sum(Arel.sql("property_rent_dues.amount - property_rent_dues.received_amount"))

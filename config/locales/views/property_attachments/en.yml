@@ -74,6 +74,11 @@ en:
     create:
       created: Rent raise applied to future dues that have no receipt.
       invalid_date: Enter a valid raise date.
+      duplicate: A one-off raise already exists on that date.
+      outside_contract: The raise date must fall within the contract.
+    destroy:
+      destroyed: One-off raise removed. Dues with a receipt were left unchanged.
+      not_one_off: Only a one-off raise can be removed.
   property_rent_receipts:
     create:
       created: Rent receipt recorded.

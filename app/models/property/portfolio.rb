@@ -153,7 +153,7 @@ class Property::Portfolio
     def rent_dues_scope
       PropertyRentDue.outstanding
                      .joins(:property_rent_contract)
-                     .where(property_rent_contracts: { property_id: property_ids, status: "active" })
+                     .where(property_rent_contracts: { property_id: property_ids, status: %w[active ended] })
                      .includes(property_rent_contract: { property: :account })
     end
 end

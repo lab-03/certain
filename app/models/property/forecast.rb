@@ -89,12 +89,7 @@ class Property::Forecast
     end
 
     def horizon_finish
-      if bucket == "year"
-        years = months / 12
-        (as_of.beginning_of_year + (years - 1).years).end_of_year
-      else
-        (as_of.beginning_of_month + (months - 1).months).end_of_month
-      end
+      (as_of.beginning_of_month + (months - 1).months).end_of_month
     end
 
     def rent_cashflows(horizon_end)
@@ -129,14 +124,15 @@ class Property::Forecast
     end
 
     def bucket_starts
-      count = bucket == "year" ? months / 12 : months
-      step = bucket == "year" ? 12 : 1
-      start_on = bucket == "year" ? as_of.beginning_of_year : as_of.beginning_of_month
-      Array.new(count) { |index| start_on + (index * step).months }
+      month_starts = Array.new(months) { |index| as_of.beginning_of_month + index.months }
+      return month_starts if bucket == "month"
+
+      month_starts.map(&:beginning_of_year).uniq
     end
 
     def bucket_end(start_on)
-      bucket == "year" ? start_on.end_of_year : start_on.end_of_month
+      finish = bucket == "year" ? start_on.end_of_year : start_on.end_of_month
+      [ finish, horizon_finish ].min
     end
 
     def bucket_label(start_on)
@@ -148,7 +144,12 @@ class Property::Forecast
     end
 
     def expense_for(start_on, finish_on)
-      months_in_bucket = bucket == "year" ? 12 : 1
+      months_in_bucket = 0
+      cursor = [ start_on, as_of.beginning_of_month ].max.beginning_of_month
+      while cursor <= finish_on
+        months_in_bucket += 1
+        cursor = cursor.next_month
+      end
       Property::MoneyRounding.round(monthly_expense_estimate * months_in_bucket, property.account.currency)
     end
 end

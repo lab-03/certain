@@ -3,7 +3,7 @@
 <% can_write = AccountPolicy.new(Current.user, account).update? %>
 
 <div class="@container space-y-4">
-  <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_rent"), record: property.next_rent_due, kind: :rent, as_of: as_of, can_write: can_write, contract: property.active_rent_contract %>
+  <%= render "properties/next_payment", account: account, title: t("properties.next_payment.next_rent"), record: property.next_rent_due, kind: :rent, as_of: as_of, can_write: can_write, contract: property.next_rent_due&.property_rent_contract %>
 
   <div class="grid grid-cols-1 gap-3 @lg:grid-cols-2">
     <%= render DS::Card.new do %>
@@ -79,6 +79,13 @@
               </li>
             <% end %>
           </ul>
+          <% if can_write %>
+            <% contract.rent_raises.one_off.chronological.each do |rent_raise| %>
+              <div class="mt-2">
+                <%= render DS::Button.new(text: t(".remove_raise", date: l(rent_raise.effective_on, format: "%-d %b %Y")), href: property_rent_contract_raise_path(account, contract, rent_raise), method: :delete, variant: :outline_destructive) %>
+              </div>
+            <% end %>
+          <% end %>
         </div>
       <% end %>
 

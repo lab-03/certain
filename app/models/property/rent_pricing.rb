@@ -25,7 +25,8 @@ class Property::RentPricing
   end
 
   def history(as_of: Date.current)
-    events_through(as_of, continue_after_end: false).map do |event|
+    horizon = [ as_of, @contract.end_date ].compact.max
+    events_through(horizon, continue_after_end: false).map do |event|
       previous = amount_before(event)
       event.merge(previous_rent: previous, resulting_rent: apply(previous, event[:kind], event[:value]))
     end

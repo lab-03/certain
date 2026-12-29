@@ -120,6 +120,18 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     }
     assert_redirected_to account_path(@account, tab: "rent")
 
+    assert_no_difference "contract.rent_raises.count" do
+      post property_rent_contract_raises_path(@account, contract), params: {
+        property_rent_raise: { effective_on: 1.month.from_now.to_date.iso8601, kind: "percent", value: 5 }
+      }
+    end
+    assert_redirected_to account_path(@account, tab: "rent")
+
+    rent_raise = contract.rent_raises.one_off.first
+    delete property_rent_contract_raise_path(@account, contract, rent_raise)
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal 0, contract.rent_raises.count
+
     post renew_property_rent_contract_path(@account, contract), params: {
       property_rent_contract: { start_date: contract.start_date, end_date: contract.end_date, rent_amount: 11_000 }
     }

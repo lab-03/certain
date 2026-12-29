@@ -421,6 +421,7 @@ en:
         apply_raise: Apply raise
         raise_keeps_receipts: Dues that already have a receipt stay unchanged. Only future dues with no receipt are updated.
         invalid_preview_date: Enter a valid preview date.
+        remove_raise: "Remove raise on %{date}"
         renew_contract: Renew contract
       expenses:
         expense_total: Expenses

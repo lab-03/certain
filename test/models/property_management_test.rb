@@ -294,7 +294,7 @@ class PropertyManagementTest < ActiveSupport::TestCase
     contract.generate_schedule!
     successor = contract.renew!(start_date: Date.new(2027, 1, 1), end_date: Date.new(2027, 12, 31), rent_amount: 12_000)
 
-    assert_equal "ended", contract.reload.status
+    assert_equal "active", contract.reload.status
     assert_equal contract.id, successor.renewed_from_id
     assert_equal BigDecimal("12000"), successor.dues.first.amount
     assert_equal 1, contract.dues.count
@@ -342,6 +342,85 @@ class PropertyManagementTest < ActiveSupport::TestCase
     expected = (((@account.reload.balance.to_d - 100_000) / 100_000) * 100).round(1)
     assert_equal expected, analytics.appreciation_percent
     assert_equal "rented", analytics.occupancy
+  end
+
+  test "ended contract unpaid rent stays in overdue totals and arrears" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.current - 2.months,
+      end_date: Date.current - 1.day,
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+    contract.update!(status: "ended")
+
+    assert @property.overdue_rent_amount.positive?
+    assert_equal @property.overdue_rent_amount, @property.forecast.arrears[:rent]
+  end
+
+  test "renewal before the current contract ends keeps remaining dues collectible" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.current.beginning_of_month,
+      end_date: 2.months.from_now.to_date,
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+    successor = contract.renew!(start_date: contract.end_date + 1.day, end_date: contract.end_date + 1.year, rent_amount: 12_000)
+
+    assert_equal "active", contract.reload.status
+    remaining = contract.dues.outstanding.chronological.first
+    assert remaining
+    assert_equal remaining, @property.next_rent_due
+    remaining.record_receipt!(amount: remaining.remaining_amount, received_on: Date.current)
+    assert remaining.reload.paid?
+    assert successor.dues.any?
+    forecast = @property.forecast(months: 12, bucket: "month")
+    assert forecast.periods.sum { |period| period[:rent] }.positive?
+  end
+
+  test "monthly and yearly forecasts cover the same period and totals" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.current.beginning_of_month,
+      end_date: 18.months.from_now.to_date,
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+    monthly = @property.forecast(months: 12, bucket: "month")
+    yearly = @property.forecast(months: 12, bucket: "year")
+
+    assert_equal 12, monthly.periods.size
+    assert_equal monthly.totals, yearly.totals
+    assert_operator yearly.periods.size, :>=, 1
+  end
+
+  test "duplicate and out-of-range one-off raises are rejected and a raise can be removed" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.new(2026, 1, 1),
+      end_date: Date.new(2026, 12, 31),
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      annual_increase_percent: 0,
+      status: "active"
+    )
+    contract.generate_schedule!
+    contract.apply_one_off_raise!(effective_on: Date.new(2026, 3, 1), kind: "percent", value: 5)
+    assert_raises(ArgumentError) { contract.apply_one_off_raise!(effective_on: Date.new(2026, 3, 1), kind: "percent", value: 5) }
+    assert_raises(ArgumentError) { contract.apply_one_off_raise!(effective_on: Date.new(2027, 1, 1), kind: "percent", value: 5) }
+    assert_includes contract.pricing.history.map { |event| event[:effective_on] }, Date.new(2026, 3, 1)
+
+    march = contract.dues.find_by!(due_date: Date.new(2026, 3, 1))
+    assert_equal BigDecimal("10500"), march.amount
+    contract.remove_one_off_raise!(contract.rent_raises.one_off.first)
+    assert_equal BigDecimal("10000"), march.reload.amount
   end
 
   test "portfolio totals stay grouped by currency and hide unshared properties" do

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -2245,6 +2245,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_150000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["property_rent_contract_id", "effective_on"], name: "idx_on_property_rent_contract_id_effective_on_838fa6c631"
+    t.index ["property_rent_contract_id", "effective_on"], name: "index_property_rent_raises_one_off_on_contract_and_date", unique: true, where: "((source)::text = 'one_off'::text)"
     t.index ["property_rent_contract_id"], name: "index_property_rent_raises_on_property_rent_contract_id"
   end
 
