@@ -116,9 +116,10 @@ class Property::Portfolio
   end
 
   def expiring_contracts
-    PropertyRentContract.active
-                        .where(property_id: property_ids)
-                        .where(end_date: as_of..(as_of + EXPIRING_WITHIN_DAYS))
+    PropertyRentContract.where(property_id: property_ids)
+                        .where.not(status: %w[draft cancelled])
+                        .where("COALESCE(termination_date, end_date) BETWEEN ? AND ?", as_of, as_of + EXPIRING_WITHIN_DAYS)
+                        .where("start_date <= ?", as_of)
                         .includes(property: :account)
                         .order(:end_date)
   end
@@ -154,6 +155,7 @@ class Property::Portfolio
       PropertyRentDue.outstanding
                      .joins(:property_rent_contract)
                      .where(property_rent_contracts: { property_id: property_ids, status: %w[active ended] })
+                     .where("property_rent_dues.received_amount > 0 OR property_rent_contracts.termination_date IS NULL OR property_rent_dues.due_date <= property_rent_contracts.termination_date")
                      .includes(property_rent_contract: { property: :account })
     end
 end

@@ -163,11 +163,7 @@ class Property < ApplicationRecord
   end
 
   def next_rent_due
-    PropertyRentDue.joins(:property_rent_contract)
-                   .where(property_rent_contracts: { property_id: id, status: %w[active ended] })
-                   .outstanding
-                   .chronological
-                   .first
+    counting_rent_dues.outstanding.chronological.first
   end
 
   def installment_payoff_on
@@ -184,7 +180,7 @@ class Property < ApplicationRecord
   end
 
   def filtered_rent_dues(contract, status, as_of: Date.current)
-    rows = contract.dues.includes(:receipts).chronological.to_a
+    rows = contract.dues.includes(:receipts).chronological.select { |due| contract.counts_due?(due) }
     filter_schedule_rows(rows, status, as_of)
   end
 
@@ -208,8 +204,22 @@ class Property < ApplicationRecord
     installments.outstanding.where("due_date + grace_period_days < ?", as_of).chronological
   end
 
-  def active_rent_contract
-    rent_contracts.active.order(start_date: :desc).first
+  def active_rent_contract(as_of: Date.current)
+    rent_contracts.where.not(status: %w[draft cancelled])
+                  .select { |contract| contract.in_effect?(as_of: as_of) }
+                  .max_by(&:start_date)
+  end
+
+  def counting_rent_dues
+    PropertyRentDue.joins(:property_rent_contract)
+                   .where(property_rent_contracts: { property_id: id, status: %w[active ended] })
+                   .where("property_rent_dues.received_amount > 0 OR property_rent_contracts.termination_date IS NULL OR property_rent_dues.due_date <= property_rent_contracts.termination_date")
+  end
+
+  def current_occupancy(as_of: Date.current)
+    return "rented" if active_rent_contract(as_of: as_of)
+
+    occupancy_status
   end
 
   def collected_rent_amount
@@ -220,12 +230,10 @@ class Property < ApplicationRecord
   end
 
   def overdue_rent_amount(as_of: Date.current)
-    PropertyRentDue.joins(:property_rent_contract)
-                   .where(property_rent_contracts: { property_id: id, status: %w[active ended] })
-                   .outstanding
-                   .where("property_rent_dues.due_date < ?", as_of)
-                   .sum(Arel.sql("property_rent_dues.amount - property_rent_dues.received_amount"))
-                   .to_d
+    counting_rent_dues.outstanding
+                      .where("property_rent_dues.due_date < ?", as_of)
+                      .sum(Arel.sql("property_rent_dues.amount - property_rent_dues.received_amount"))
+                      .to_d
   end
 
   def expense_total(from: nil, to: nil)

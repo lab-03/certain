@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -2215,9 +2215,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_160000) do
     t.decimal "raise_value", precision: 19, scale: 4
     t.integer "raise_interval_months", default: 12, null: false
     t.uuid "renewed_from_id"
+    t.date "termination_date"
     t.index ["property_id", "status"], name: "index_property_rent_contracts_on_property_id_and_status"
     t.index ["property_id"], name: "index_property_rent_contracts_on_property_id"
     t.index ["renewed_from_id"], name: "index_property_rent_contracts_on_renewed_from_id"
+    t.index ["renewed_from_id"], name: "index_property_rent_contracts_one_renewal", unique: true, where: "(renewed_from_id IS NOT NULL)"
   end
 
   create_table "property_rent_dues", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|

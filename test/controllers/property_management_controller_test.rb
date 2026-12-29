@@ -138,6 +138,10 @@ class PropertyManagementControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_path(@account, tab: "rent")
     assert_equal "active", contract.reload.status
 
+    patch end_contract_property_rent_contract_path(@account, contract), params: { termination_date: Date.current }
+    assert_redirected_to account_path(@account, tab: "rent")
+    assert_equal Date.current, contract.reload.termination_date
+
     get account_path(@account, tab: "overview", forecast_months: 12, forecast_bucket: "month", continue_rent: 1)
     assert_response :success
     get account_path(@account, tab: "installments", schedule_status: "overdue")

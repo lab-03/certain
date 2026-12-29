@@ -119,7 +119,7 @@
     <%= render DS::DetailRow.new(label: t(".parking_spaces"), value: account.property.parking_spaces&.to_s || t(".unknown")) %>
     <%= render DS::DetailRow.new(label: t(".delivery_date"), value: account.property.delivery_date ? l(account.property.delivery_date, format: :long) : t(".unknown")) %>
     <%= render DS::DetailRow.new(label: t(".ownership_share"), value: account.property.ownership_share ? t(".ownership_share_value", share: account.property.ownership_share) : t(".unknown")) %>
-    <%= render DS::DetailRow.new(label: t(".occupancy_status"), value: account.property.occupancy_status.present? ? t("properties.occupancy_statuses.#{account.property.occupancy_status}") : t(".unknown")) %>
+    <%= render DS::DetailRow.new(label: t(".occupancy_status"), value: account.property.current_occupancy.present? ? t("properties.occupancy_statuses.#{account.property.current_occupancy}") : t(".unknown")) %>
     <% if account.property.details_notes.present? %>
       <%= render DS::DetailRow.new(label: t(".details_notes"), value: account.property.details_notes) %>
     <% end %>

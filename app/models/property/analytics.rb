@@ -54,7 +54,7 @@ class Property::Analytics
   end
 
   def occupancy
-    property.occupancy_status
+    property.current_occupancy(as_of: as_of)
   end
 
   def expenses_by_category

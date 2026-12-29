@@ -391,6 +391,7 @@ en:
         contract_files: Contract files
         save_contract: Save contract
         end_contract: End contract
+        end_contract_confirm: End this contract on the selected date? Unpaid dues after that date will stop counting. Dues with a receipt stay.
         increase_value: "%{pct}%"
         rent_schedule: Rent schedule
         due_date: Due date

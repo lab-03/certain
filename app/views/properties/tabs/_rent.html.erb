@@ -25,8 +25,13 @@
           <h3 class="text-sm font-medium text-primary"><%= contract.tenant_name %></h3>
           <p class="text-xs text-secondary"><%= l(contract.start_date, format: "%-d %b %Y") %> – <%= l(contract.end_date, format: "%-d %b %Y") %> · <%= t("properties.contract_statuses.#{contract.status}") %></p>
         </div>
-        <% if can_write && contract.status == "active" %>
-          <%= render DS::Button.new(text: t(".end_contract"), href: end_contract_property_rent_contract_path(account, contract), method: :patch, variant: :outline) %>
+        <% if can_write && contract.in_effect?(as_of: as_of) %>
+          <%= render DS::Disclosure.new(title: t(".end_contract")) do %>
+            <%= form_with url: end_contract_property_rent_contract_path(account, contract), method: :patch, class: "space-y-2" do %>
+              <%= date_field_tag :termination_date, as_of, autocomplete: "off" %>
+              <%= render DS::Button.new(text: t(".end_contract"), type: :submit, variant: :outline_destructive, confirm: t(".end_contract_confirm")) %>
+            <% end %>
+          <% end %>
         <% end %>
       </div>
       <dl class="space-y-2 mb-4">
@@ -119,6 +124,7 @@
             <% end %>
           <% end %>
 
+          <% unless contract.successor? %>
           <%= render DS::Disclosure.new(title: t(".renew_contract")) do %>
             <%= styled_form_with model: contract, url: renew_property_rent_contract_path(account, contract), method: :post, class: "space-y-2" do |form| %>
               <%= form.date_field :start_date, value: contract.end_date + 1.day, label: t(".start_date") %>
@@ -126,6 +132,7 @@
               <%= form.money_field :rent_amount, value: contract.current_rent(as_of: as_of), label: t(".rent_amount"), default_currency: account.currency %>
               <%= render DS::Button.new(text: t(".renew_contract"), type: :submit) %>
             <% end %>
+          <% end %>
           <% end %>
         </div>
       <% end %>

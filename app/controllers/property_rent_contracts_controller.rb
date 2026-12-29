@@ -20,6 +20,10 @@ class PropertyRentContractsController < ApplicationController
       redirect_to_property_tab("rent", alert: t(".receipted_overlap"))
       return
     end
+    if @contract.renewal_dates_overlap?
+      redirect_to_property_tab("rent", alert: t(".chain_overlap"))
+      return
+    end
 
     @contract.save!
     @contract.generate_schedule! if @contract.status == "active"
@@ -54,8 +58,10 @@ class PropertyRentContractsController < ApplicationController
   end
 
   def end_contract
-    @contract.update!(status: "ended")
+    @contract.end_early!(termination_date: params[:termination_date].presence || Date.current)
     redirect_to_property_tab("rent", notice: t(".ended"))
+  rescue ArgumentError, Date::Error => e
+    redirect_to_property_tab("rent", alert: e.message)
   end
 
   private

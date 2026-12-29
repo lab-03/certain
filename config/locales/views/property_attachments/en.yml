@@ -61,15 +61,18 @@ en:
     update:
       updated: Rent contract updated.
       receipted_overlap: This change would overlap a rent period that already has a receipt.
+      chain_overlap: This change would overlap the other contract in the renewal chain.
     destroy:
       destroyed: Rent contract removed.
     generate_schedule:
       schedule_generated: Rent schedule generated.
     end_contract:
       ended: Rent contract ended.
+      invalid_date: Enter a termination date within the contract.
     renew:
       renewed: Rent contract renewed.
       overlaps: A renewal must start after the current contract ends.
+      already_renewed: This contract already has a renewal.
   property_rent_raises:
     create:
       created: Rent raise applied to future dues that have no receipt.

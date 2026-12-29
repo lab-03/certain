@@ -29,7 +29,7 @@ class Property::Forecast
   def arrears
     @arrears ||= begin
       rent = property.rent_contracts.includes(:dues).sum(BigDecimal("0")) do |contract|
-        contract.dues.sum(BigDecimal("0")) { |due| due.due_date < as_of && !due.paid? ? due.remaining_amount : 0 }
+        contract.dues.sum(BigDecimal("0")) { |due| contract.counts_due?(due) && due.due_date < as_of && !due.paid? ? due.remaining_amount : 0 }
       end
       installments = property.installments.outstanding.sum(BigDecimal("0")) { |row| row.due_date < as_of ? row.remaining_amount : 0 }
       { rent: rent, installments: installments, total: rent + installments }
@@ -96,16 +96,18 @@ class Property::Forecast
       events = []
       property.rent_contracts.includes(:dues, :rent_raises).find_each do |contract|
         contract.dues.each do |due|
+          next unless contract.counts_due?(due)
           next if due.paid?
           next if due.due_date < as_of
           next if due.due_date > horizon_end
 
           events << { date: due.due_date, amount: due.remaining_amount }
         end
-        next unless continue_rent && contract.status == "active" && contract.end_date < horizon_end
+        next unless continue_rent && !contract.manually_ended? && !contract.successor? && contract.effective_end_date < horizon_end
+        next if contract.status.in?(%w[draft cancelled])
 
         months_step = Property::RentSchedule::FREQUENCIES.fetch(contract.payment_frequency)
-        cursor = contract.end_date + 1.day
+        cursor = contract.effective_end_date + 1.day
         while cursor <= horizon_end
           events << { date: cursor, amount: contract.pricing.amount_on(cursor, continue_after_end: true) } if cursor >= as_of
           cursor += months_step.months

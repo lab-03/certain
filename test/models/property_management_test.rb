@@ -423,6 +423,88 @@ class PropertyManagementTest < ActiveSupport::TestCase
     assert_equal BigDecimal("10000"), march.reload.amount
   end
 
+  test "a contract can be renewed only once and yield follows the contract in effect today" do
+    @account.update!(balance: 1_000_000)
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.current.beginning_of_month,
+      end_date: 2.months.from_now.to_date,
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+    contract.renew!(start_date: contract.end_date + 1.day, end_date: contract.end_date + 1.year, rent_amount: 20_000)
+
+    assert_raises(ArgumentError) { contract.renew!(start_date: contract.end_date + 1.day, end_date: contract.end_date + 1.year, rent_amount: 20_000) }
+    assert_equal contract, @property.active_rent_contract
+    assert_equal BigDecimal("12.0"), @property.rental_yield
+    assert_equal "rented", @property.current_occupancy
+
+    travel_to contract.end_date + 1.day do
+      assert_equal BigDecimal("20000"), @property.active_rent_contract.rent_amount
+      assert_equal BigDecimal("24.0"), @property.rental_yield
+    end
+  end
+
+  test "continuation applies only after the last contract and not after a manual end" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.current.beginning_of_month,
+      end_date: 1.month.from_now.to_date,
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+    successor = contract.renew!(start_date: contract.end_date + 1.day, end_date: 3.months.from_now.to_date, rent_amount: 20_000)
+    continued = @property.forecast(months: 12, bucket: "month", continue_rent: true)
+    plain = @property.forecast(months: 12, bucket: "month", continue_rent: false)
+    assert continued.totals[:rent] >= plain.totals[:rent]
+
+    successor.end_early!(termination_date: successor.start_date)
+    stopped = @property.forecast(months: 12, bucket: "month", continue_rent: true)
+    without_continuation = @property.forecast(months: 12, bucket: "month", continue_rent: false)
+    assert_equal without_continuation.totals[:rent], stopped.totals[:rent]
+  end
+
+  test "ending early keeps owed dues and drops later unpaid dues from arrears" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.current.beginning_of_month,
+      end_date: 6.months.from_now.to_date,
+      rent_amount: 8_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    contract.generate_schedule!
+    later = contract.dues.chronological.last
+    contract.end_early!(termination_date: Date.current)
+
+    assert contract.counts_due?(contract.dues.chronological.first)
+    assert_not contract.counts_due?(later)
+    travel_to later.due_date + 1.day do
+      refute_includes @property.counting_rent_dues.outstanding.map(&:id), later.id
+      assert @property.overdue_rent_amount(as_of: Date.current) < later.amount + contract.dues.where("due_date <= ?", contract.termination_date).sum(:amount)
+    end
+  end
+
+  test "editing either contract in a renewal chain cannot overlap" do
+    contract = @property.rent_contracts.create!(
+      tenant_name: "Nour Ali",
+      start_date: Date.new(2026, 1, 1),
+      end_date: Date.new(2026, 6, 30),
+      rent_amount: 10_000,
+      payment_frequency: "monthly",
+      status: "active"
+    )
+    successor = contract.renew!(start_date: Date.new(2026, 7, 1), end_date: Date.new(2026, 12, 31), rent_amount: 11_000)
+    contract.end_date = Date.new(2026, 7, 15)
+    assert contract.renewal_dates_overlap?
+    successor.start_date = Date.new(2026, 6, 1)
+    assert successor.renewal_dates_overlap?
+  end
+
   test "portfolio totals stay grouped by currency and hide unshared properties" do
     other = families(:dylan_family).accounts.create!(
       name: "Cairo flat",

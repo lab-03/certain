@@ -15,6 +15,7 @@ class PropertyRentContract < ApplicationRecord
   has_many :rent_raises, class_name: "PropertyRentRaise", foreign_key: :property_rent_contract_id, dependent: :destroy, inverse_of: :property_rent_contract
   has_many :property_attachments, as: :attachable, dependent: :destroy
   belongs_to :renewed_from, class_name: "PropertyRentContract", optional: true
+  has_one :renewal, class_name: "PropertyRentContract", foreign_key: :renewed_from_id, inverse_of: :renewed_from
 
   validates :tenant_name, presence: true
   validates :start_date, :end_date, presence: true
@@ -28,6 +29,7 @@ class PropertyRentContract < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validate :end_date_on_or_after_start_date
   validate :contract_span_within_limit
+  validate :renewal_chain_does_not_overlap
   before_validation :sync_raise_rule
 
   scope :active, -> { where(status: "active") }
@@ -51,7 +53,48 @@ class PropertyRentContract < ApplicationRecord
   end
 
   def ending_soon?(as_of: Date.current, within: Property::Portfolio::EXPIRING_WITHIN_DAYS)
-    status == "active" && end_date.present? && end_date >= as_of && end_date <= as_of + within
+    in_effect?(as_of: as_of) && effective_end_date >= as_of && effective_end_date <= as_of + within
+  end
+
+  def effective_end_date
+    termination_date || end_date
+  end
+
+  def in_effect?(as_of: Date.current)
+    return false if status.in?(%w[draft cancelled])
+    return false if start_date.blank? || effective_end_date.blank?
+
+    start_date <= as_of && effective_end_date >= as_of
+  end
+
+  def manually_ended?
+    termination_date.present?
+  end
+
+  def successor?
+    id.present? && PropertyRentContract.exists?(renewed_from_id: id)
+  end
+
+  def renewal_dates_overlap?
+    predecessor = renewed_from_id.present? ? PropertyRentContract.find_by(id: renewed_from_id) : nil
+    return true if predecessor && start_date.present? && start_date <= predecessor.effective_end_date
+
+    successor = id.present? ? PropertyRentContract.find_by(renewed_from_id: id) : nil
+    successor.present? && effective_end_date.present? && successor.start_date.present? && effective_end_date >= successor.start_date
+  end
+
+  def counts_due?(due)
+    return true if due.received_amount.to_d.positive?
+    return false if termination_date.present? && due.due_date > termination_date
+
+    true
+  end
+
+  def end_early!(termination_date: Date.current)
+    date = termination_date.is_a?(Date) ? termination_date : Date.iso8601(termination_date.to_s)
+    raise ArgumentError, I18n.t("property_rent_contracts.end_contract.invalid_date") if date < start_date || date > end_date
+
+    update!(status: "ended", termination_date: date)
   end
 
   def annual_rent
@@ -127,12 +170,13 @@ class PropertyRentContract < ApplicationRecord
 
   def renew!(start_date:, end_date:, rent_amount:, annual_increase_percent: nil, raise_kind: nil, raise_value: nil, raise_interval_months: nil)
     renewal_start = start_date.is_a?(Date) ? start_date : Date.iso8601(start_date.to_s)
-    if renewal_start <= end_date_was_or_current
+    if renewal_start <= effective_end_date
       raise ArgumentError, I18n.t("property_rent_contracts.renew.overlaps")
     end
+    raise ArgumentError, I18n.t("property_rent_contracts.renew.already_renewed") if PropertyRentContract.exists?(renewed_from_id: id)
 
     transaction do
-      update!(status: "ended") if status == "active" && end_date < Date.current
+      update!(status: "ended") if status == "active" && effective_end_date < Date.current
       successor = property.rent_contracts.create!(
         tenant_name: tenant_name,
         tenant_email: tenant_email,
@@ -153,6 +197,8 @@ class PropertyRentContract < ApplicationRecord
       successor.generate_schedule!
       successor
     end
+  rescue ActiveRecord::RecordNotUnique
+    raise ArgumentError, I18n.t("property_rent_contracts.renew.already_renewed")
   end
 
   private
@@ -174,6 +220,17 @@ class PropertyRentContract < ApplicationRecord
         self.raise_value = annual_increase_percent if raise_value.blank? || (annual_increase_percent_changed? && !raise_value_changed?)
         self.annual_increase_percent = raise_value if raise_value.present? && raise_interval_months.to_i == 12
       end
+    end
+
+    def renewal_chain_does_not_overlap
+      if renewed_from && start_date.present? && start_date <= renewed_from.effective_end_date
+        errors.add(:start_date, :greater_than, count: renewed_from.effective_end_date)
+      end
+      successor = id.present? ? PropertyRentContract.find_by(renewed_from_id: id) : nil
+      return if successor.nil? || effective_end_date.blank? || successor.start_date.blank?
+      return if effective_end_date < successor.start_date
+
+      errors.add(:end_date, :less_than, count: successor.start_date)
     end
 
     def contract_span_within_limit

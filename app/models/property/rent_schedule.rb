@@ -17,10 +17,10 @@ class Property::RentSchedule
 
     loop do
       period_start = @contract.start_date + (index * months).months
-      break if period_start > @contract.end_date
+      break if period_start > @contract.effective_end_date
       raise ArgumentError, "rent schedule cannot exceed #{MAX_DUES} dues" if index >= MAX_DUES
 
-      period_end = [ @contract.start_date + ((index + 1) * months).months - 1.day, @contract.end_date ].min
+      period_end = [ @contract.start_date + ((index + 1) * months).months - 1.day, @contract.effective_end_date ].min
       rows << { due_date: period_start, period_start: period_start, period_end: period_end }
       index += 1
     end
