@@ -5,10 +5,8 @@ class Settings::PreferencesController < ApplicationController
     @user = Current.user
     @family_members = Current.family.users.where.not(id: @user.id).where(active: true)
     @budget_shares = @user.budget_shares_given.index_by(&:viewer_id)
-    if @user.preview_features_enabled?
-      @web_push_public_key = WebPush::Client.vapid[:public_key] if WebPush::Client.configured?
-      @web_push_registrations = @user.web_push_subscriptions.where(session: Current.session).pluck(:id, :endpoint_digest).to_h
-    end
+    @web_push_public_key = WebPush::Client.vapid[:public_key] if WebPush::Client.configured?
+    @web_push_registrations = @user.web_push_subscriptions.where(session: Current.session).pluck(:id, :endpoint_digest).to_h
   end
 
   # Writes per-user boolean preferences stored in the JSONB `users.preferences`
@@ -17,8 +15,20 @@ class Settings::PreferencesController < ApplicationController
   # UsersController#update flow (which expects a full user form payload).
   def update
     @user = Current.user
-    user_params = params.permit(user: [ :preview_features_enabled, :push_budget_warnings_enabled ]).fetch(:user, {})
+    user_params = params.permit(user: [
+      :preview_features_enabled, :push_budget_warnings_enabled,
+      :property_reminders_enabled, :property_installment_reminders_enabled,
+      :property_rent_reminders_enabled, :property_contract_reminders_enabled,
+      :property_due_date_reminders_enabled, :property_overdue_reminders_enabled,
+      :property_installment_lead_days, :property_rent_lead_days, :property_contract_lead_days
+    ]).fetch(:user, {})
     preview_changed = false
+    reminder_keys = user_params.keys.map(&:to_sym) & %i[
+      property_reminders_enabled property_installment_reminders_enabled
+      property_rent_reminders_enabled property_contract_reminders_enabled
+      property_due_date_reminders_enabled property_overdue_reminders_enabled
+      property_installment_lead_days property_rent_lead_days property_contract_lead_days
+    ]
 
     @user.with_locked_preferences do |updated_prefs|
       if user_params.key?(:preview_features_enabled)
@@ -31,6 +41,8 @@ class Settings::PreferencesController < ApplicationController
           ActiveModel::Type::Boolean.new.cast(user_params[:push_budget_warnings_enabled])
       end
     end
+
+    @user.update_property_reminder_preferences!(user_params.to_h.symbolize_keys) if reminder_keys.any?
 
     sync_manual_loans if preview_changed
     redirect_to settings_preferences_path

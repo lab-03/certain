@@ -8,6 +8,7 @@ class PropertiesController < ApplicationController
 
   def index
     @portfolio = Property::Portfolio.new(user: Current.user)
+    @property_reminder_setup_hint = property_reminder_setup_hint
     @timeline_days = params[:timeline_days].to_i == 90 ? 90 : 30
     @forecast_months = params[:forecast_months].presence || 12
     @forecast_bucket = params[:forecast_bucket].presence || "month"
@@ -345,6 +346,18 @@ class PropertiesController < ApplicationController
                 :ownership_share, :occupancy_status, :details_notes
               ]
             )
+    end
+
+    def property_reminder_setup_hint
+      return unless Current.user.property_reminders_enabled?
+      return if @portfolio.accounts.empty?
+
+      unless WebPush::Client.configured? || Apns::Client.available?
+        return { message: t("properties.index.reminder_unconfigured"), path: settings_preferences_path }
+      end
+      return if Current.user.web_push_subscriptions.any?(&:eligible?) || Current.user.push_subscriptions.any?(&:eligible?)
+
+      { message: t("properties.index.reminder_no_device"), path: settings_preferences_path }
     end
 
     def set_property

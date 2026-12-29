@@ -18,7 +18,7 @@ class WebPushSubscriptionsController < ApplicationController
   end
 
   def show
-    delivery = @subscription.push_deliveries.where(insight_id: nil).order(created_at: :desc).first
+    delivery = @subscription.push_deliveries.where(insight_id: nil, property_reminder_digest_id: nil).order(created_at: :desc).first
     render json: { id: @subscription.id, test_status: delivery&.status }
   end
 
@@ -40,7 +40,7 @@ class WebPushSubscriptionsController < ApplicationController
 
   private
     def require_browser_push_preview
-      unless Current.user.preview_features_enabled? && Current.session.user_id == Current.user.id
+      unless Current.session.user_id == Current.user.id
         render json: { error: t("web_push.errors.preview") }, status: :forbidden
       end
     end

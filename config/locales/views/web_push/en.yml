@@ -1,7 +1,7 @@
 en:
   web_push:
     title: Browser notifications
-    description: Receive new high-priority insights on this browser or installed app. Notifications hide financial details on your lock screen.
+    description: Receive property payment reminders and, if preview features are on, high-priority insights on this browser or installed app. Notifications hide financial details on your lock screen.
     enable: Enable this device
     disable: Disable this device
     test: Test this device
@@ -11,6 +11,7 @@ en:
     notification:
       body: A new financial alert is available. Open Certain to review it.
       test_body: Your test notification has arrived. Open Certain to continue.
+      property_reminder_body: A property payment reminder is ready. Open Certain to review it.
     status:
       checking: Checking this device…
       enabled: Notifications are enabled for this device and session.
@@ -28,7 +29,7 @@ en:
       expired: The test is still queued. Check background workers or try another test later.
     errors:
       registration: Could not register this device. Try disabling it, then enabling it again.
-      preview: Enable preview features before using browser notifications.
+      preview: This browser session cannot manage notifications.
       unconfigured: Browser notifications have not been configured on this server.
       rate_limited: Too many notification requests. Wait a minute, then try again.
       enqueue: Could not queue the test notification. Try again later.

@@ -1,0 +1,23 @@
+en:
+  property_reminders:
+    title: Property payment reminders
+    description: Morning reminders for installments, rent, and contracts ending soon. Amounts and tenant names stay off the lock screen.
+    enable: Property payment reminders
+    enable_hint: Send one grouped notification in the morning in your household time zone.
+    installments: Installment reminders
+    installments_hint: Upcoming, due, and overdue purchase installments.
+    rent: Rent reminders
+    rent_hint: Upcoming, due, and overdue rent.
+    contracts: Contract ending reminders
+    contracts_hint: Remind before a rent contract ends, unless it already has a renewal.
+    due_date: Remind on the due date
+    due_date_hint: Send a reminder on the morning a payment is due.
+    overdue: Remind when a payment becomes overdue
+    overdue_hint: Send once after the due date, or after an installment grace period.
+    installment_lead: Days before an installment
+    installment_lead_hint: Default is 3 days. Use 0 to skip the advance reminder.
+    rent_lead: Days before rent is due
+    rent_lead_hint: Default is 3 days. Use 0 to skip the advance reminder.
+    contract_lead: Days before a contract ends
+    contract_lead_hint: Default is 30 days.
+    save: Save reminder settings

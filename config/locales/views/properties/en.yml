@@ -8,6 +8,9 @@ en:
       title: Properties
       subtitle: Purchase, installments, rent, and documents for the properties you can access.
       add_property: Add property
+      reminder_unconfigured: Property reminders cannot be delivered until browser notifications are configured.
+      reminder_no_device: Property reminders cannot be delivered until this account enables a notification device.
+      reminder_setup: Open notification settings
       empty_title: No properties yet
       empty_description: Add a property to track its purchase, installments, rent, and files.
       properties_count: "Properties (%{currency})"

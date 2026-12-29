@@ -7,6 +7,13 @@
     <%= render DS::Link.new(text: t(".add_property"), href: new_property_path, variant: :primary, frame: :modal) %>
   </header>
 
+  <% if @property_reminder_setup_hint %>
+    <%= render DS::Alert.new(variant: :info) do %>
+      <p><%= @property_reminder_setup_hint[:message] %></p>
+      <p><%= link_to t(".reminder_setup"), @property_reminder_setup_hint[:path], class: "text-primary underline" %></p>
+    <% end %>
+  <% end %>
+
   <% if @portfolio.accounts.empty? %>
     <%= render DS::EmptyState.new(icon: "home", title: t(".empty_title"), description: t(".empty_description")) do |empty| %>
       <% empty.with_action do %>

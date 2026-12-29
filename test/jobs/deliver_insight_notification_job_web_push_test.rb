@@ -39,11 +39,12 @@ class DeliverInsightNotificationJobWebPushTest < ActiveJob::TestCase
 
   test "delivers generic lock screen content and a same origin insight link" do
     delivery = enqueue_delivery
-    @client.expects(:deliver).with do |subscription:, payload:|
+    @client.expects(:deliver).with do |subscription:, payload:, ttl:|
       subscription.id == @subscription.id &&
         payload[:title] == "Certain" &&
         payload[:body] == I18n.t("web_push.notification.body") &&
         payload[:data][:path] == "/insights#insight_#{@insight.id}" &&
+        ttl == 300 &&
         !payload.to_json.include?(@insight.title) && !payload.to_json.include?(@insight.body)
     end.returns(:accepted)
     2.times { DeliverInsightNotificationJob.perform_now(push_delivery_id: delivery.id) }
@@ -53,8 +54,8 @@ class DeliverInsightNotificationJobWebPushTest < ActiveJob::TestCase
   test "localizes the generic payload with the family locale" do
     @insight.family.update!(locale: "de")
     delivery = enqueue_delivery
-    @client.expects(:deliver).with do |subscription:, payload:|
-      payload[:body] == I18n.t("web_push.notification.body", locale: :de)
+    @client.expects(:deliver).with do |subscription:, payload:, ttl:|
+      payload[:body] == I18n.t("web_push.notification.body", locale: :de) && ttl == 300
     end.returns(:accepted)
     DeliverInsightNotificationJob.perform_now(push_delivery_id: delivery.id)
   end
