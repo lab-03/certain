@@ -31,7 +31,7 @@ class Family::DataImporter
     end
   end
 
-  SUPPORTED_TYPES = %w[Account Balance Category Tag Merchant ProviderMerchant RecurringTransaction RecurrenceRule RecurringOccurrence RecurringAllocation RecurringPriceChange RecurringMatchRejection Transaction Transfer RejectedTransfer Trade Holding Valuation Budget BudgetCategory Rule].freeze
+  SUPPORTED_TYPES = %w[Account Balance Category Tag Merchant ProviderMerchant RecurringTransaction RecurrenceRule RecurringOccurrence RecurringAllocation RecurringPriceChange RecurringMatchRejection Transaction Transfer RejectedTransfer Trade Holding Valuation Budget BudgetCategory Rule PaydayBucket AllocationBucket AllocationMapping WindfallPlan].freeze
   PROPERTY_DETAIL_ATTRIBUTES = %w[
     year_built area_value area_unit purchase_price purchase_date
     compound_name developer building unit floor map_url
@@ -80,7 +80,9 @@ class Family::DataImporter
     transactions: "Transaction",
     budgets: "Budget",
     securities: "Security",
-    rules: "Rule"
+    rules: "Rule",
+    payday_buckets: "PaydayBucket",
+    allocation_buckets: "AllocationBucket"
   }.freeze
   SUMMARY_KEYS = {
     "Account" => "accounts",
@@ -103,7 +105,11 @@ class Family::DataImporter
     "Valuation" => "valuations",
     "Budget" => "budgets",
     "BudgetCategory" => "budget_categories",
-    "Rule" => "rules"
+    "Rule" => "rules",
+    "PaydayBucket" => "payday_buckets",
+    "AllocationBucket" => "allocation_buckets",
+    "AllocationMapping" => "allocation_mappings",
+    "WindfallPlan" => "windfall_plans"
   }.freeze
 
   # account_targets maps source account IDs to existing accounts that the
@@ -124,7 +130,9 @@ class Family::DataImporter
       transactions: {},
       budgets: {},
       securities: {},
-      rules: {}
+      rules: {},
+      payday_buckets: {},
+      allocation_buckets: {}
     }
     account_targets.each { |source_id, account| @id_mappings[:accounts][source_id] = account.id }
     @security_cache = {}
@@ -166,6 +174,10 @@ class Family::DataImporter
       import_budgets(records["Budget"] || [])
       import_budget_categories(records["BudgetCategory"] || [])
       import_rules(records["Rule"] || [])
+      import_payday_buckets(records["PaydayBucket"] || [])
+      import_allocation_buckets(records["AllocationBucket"] || [])
+      import_allocation_mappings(records["AllocationMapping"] || [])
+      import_windfall_plan(records["WindfallPlan"] || [])
     end
 
     recompute_rollover_chains
@@ -1914,6 +1926,101 @@ class Family::DataImporter
 
     # New rules are appended after the family's existing ones, in the exported
     # run order; rules that already exist keep their place.
+    def import_payday_buckets(records)
+      records.each do |record|
+        data = record["data"]
+        old_id = data["id"]
+        require_source_id!("PaydayBucket", old_id)
+
+        bucket = mapped_record(:payday_buckets, old_id, @family.payday_buckets, record_type: "PaydayBucket")
+        created = bucket.blank?
+        bucket ||= @family.payday_buckets.build
+        destination_id = mapped_id(:accounts, data["destination_account_id"], record_type: "PaydayBucket", required: false)
+        bucket.assign_attributes(
+          name: data["name"],
+          percent: data["percent"],
+          position: data["position"] || 0,
+          destination_account_id: destination_id
+        )
+        bucket.save!
+        map_source!(:payday_buckets, old_id, bucket)
+        increment_summary("PaydayBucket", created ? :created : :updated)
+      end
+    end
+
+    def import_allocation_buckets(records)
+      records.each do |record|
+        data = record["data"]
+        old_id = data["id"]
+        require_source_id!("AllocationBucket", old_id)
+
+        bucket = mapped_record(:allocation_buckets, old_id, @family.allocation_buckets, record_type: "AllocationBucket")
+        created = bucket.blank?
+        bucket ||= @family.allocation_buckets.build
+        bucket.assign_attributes(
+          name: data["name"],
+          target_percent: data["target_percent"],
+          position: data["position"] || 0
+        )
+        bucket.save!
+        map_source!(:allocation_buckets, old_id, bucket)
+        increment_summary("AllocationBucket", created ? :created : :updated)
+      end
+    end
+
+    def import_allocation_mappings(records)
+      records.each do |record|
+        data = record["data"]
+        bucket_id = mapped_id(:allocation_buckets, data["allocation_bucket_id"], record_type: "AllocationMapping")
+        account_id = mapped_id(:accounts, data["account_id"], record_type: "AllocationMapping")
+        next unless bucket_id && account_id
+
+        security = imported_mapping_security(data)
+        mapping = AllocationMapping.find_or_initialize_by(
+          allocation_bucket_id: bucket_id,
+          account_id: account_id,
+          security_id: security&.id
+        )
+        created = mapping.new_record?
+        mapping.save!
+        increment_summary("AllocationMapping", created ? :created : :updated)
+      end
+    end
+
+    def imported_mapping_security(data)
+      return if data["security_id"].blank? && data["ticker"].blank?
+
+      if data["ticker"].present?
+        find_or_create_security(
+          data["ticker"],
+          data["security_currency"],
+          old_security_id: data["security_id"]
+        )
+      else
+        mapped_security_id = mapped_id(:securities, data["security_id"], record_type: "AllocationMapping", required: false)
+        Security.find_by(id: mapped_security_id || data["security_id"])
+      end
+    end
+
+    def import_windfall_plan(records)
+      record = records.last
+      return if record.blank?
+
+      data = record["data"]
+      plan = WindfallPlan.for(@family)
+      created = plan.new_record?
+      goal_id = data["goal_id"]
+      goal_id = nil unless goal_id.present? && @family.goals.exists?(id: goal_id)
+      plan.assign_attributes(
+        discretionary_percent: data["discretionary_percent"],
+        goal_percent: data["goal_percent"],
+        investments_percent: data["investments_percent"],
+        goal_id: goal_id
+      )
+      plan.save!
+      increment_summary("WindfallPlan", created ? :created : :updated)
+    end
+
     def import_rules(records)
       records = records.each_with_index.sort_by do |record, index|
         position = Integer(record.dig("data", "position"), exception: false)

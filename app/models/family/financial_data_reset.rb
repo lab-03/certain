@@ -126,6 +126,7 @@ class Family::FinancialDataReset
       scope(:account_statements).destroy_all
       scope(:import_sessions).destroy_all
       scope(:import_profiles).destroy_all
+      family.payday_checklist_items.destroy_all
       scope(:entries).destroy_all
       scope(:holdings).destroy_all
       scope(:balances).destroy_all

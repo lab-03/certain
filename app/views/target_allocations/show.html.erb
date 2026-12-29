@@ -1,0 +1,140 @@
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header>
+    <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+  </header>
+
+  <%= render DS::Alert.new(message: t(".plan_only"), variant: :info) %>
+
+  <% if @allocation.missing_rate_currencies.any? %>
+    <%= render DS::Alert.new(
+          title: t(".missing_rates_title"),
+          message: t(".missing_rates", currencies: @allocation.missing_rate_currencies.to_sentence),
+          variant: :warning
+        ) %>
+  <% end %>
+
+  <% if @allocation.rows.any? %>
+    <section class="grid grid-cols-1 @lg:grid-cols-3 gap-3">
+      <%= render DS::Card.new do %>
+        <%= render DS::Stat.new(
+              label: t(".mapped_total"),
+              value: format_money(Money.new(@allocation.total_actual, @allocation.currency)),
+              value_class: "privacy-sensitive"
+            ) %>
+      <% end %>
+      <%= render DS::Card.new do %>
+        <%= render DS::Stat.new(
+              label: t(".unmapped_total"),
+              value: format_money(Money.new(@allocation.unmapped_value, @allocation.currency)),
+              value_class: "privacy-sensitive"
+            ) %>
+      <% end %>
+      <%= render DS::Card.new do %>
+        <%= render DS::Stat.new(
+              label: t(".bucket_count"),
+              value: @allocation.buckets.size.to_s
+            ) %>
+      <% end %>
+    </section>
+
+    <%= render DS::Card.new do %>
+      <h2 class="text-sm font-medium text-primary mb-3"><%= t(".drift_title") %></h2>
+      <%= render DS::Table.new(rows: @allocation.rows, inset: true, label: t(".drift_title")) do |table| %>
+        <% table.with_column(t(".bucket"), row_header: true) { |row| capture do %>
+          <div><%= row.bucket.name %></div>
+          <div class="text-xs text-secondary"><%= row.mapped_labels.to_sentence.presence || t(".mapped_none") %></div>
+        <% end } %>
+        <% table.with_column(t(".actual"), numeric: true, class: "privacy-sensitive") { |row| format_money(Money.new(row.actual, @allocation.currency)) } %>
+        <% table.with_column(t(".actual_percent"), numeric: true, hide_below: :lg) { |row| number_to_percentage(row.actual_percent, precision: 1) } %>
+        <% table.with_column(t(".target_percent"), numeric: true, hide_below: :md) { |row| number_to_percentage(row.target_percent, precision: 1) } %>
+        <% table.with_column(t(".drift"), numeric: true, class: "privacy-sensitive") { |row| format_money(Money.new(row.drift_amount, @allocation.currency)) } %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= render DS::EmptyState.new(icon: "chart-pie", title: t(".empty_title"), description: t(".empty_body")) %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".contribution_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".contribution_body") %></p>
+    <%= form_with url: target_allocation_path, method: :get, class: "space-y-4" do %>
+      <div>
+        <label class="block text-sm font-medium text-primary mb-1" for="contribution"><%= t(".contribution_amount") %></label>
+        <%= text_field_tag :contribution, params[:contribution], class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+      </div>
+      <%= render DS::Button.new(text: t(".plan_contribution"), type: "submit") %>
+    <% end %>
+
+    <% if @contribution_plan.any? %>
+      <div class="mt-4">
+        <%= render DS::Table.new(rows: @contribution_plan, inset: true, label: t(".contribution_title")) do |table| %>
+          <% table.with_column(t(".bucket"), row_header: true) { |row| row.name } %>
+          <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive") { |row| format_money(Money.new(row.amount, @allocation.currency)) } %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <h2 class="text-sm font-medium text-primary mb-1"><%= t(".settings_title") %></h2>
+    <p class="text-sm text-secondary mb-4"><%= t(".settings_body") %></p>
+
+    <% if Current.user.guest? %>
+      <p class="text-sm text-secondary"><%= t(".guest_readonly") %></p>
+    <% else %>
+      <%= form_with url: target_allocation_path, method: :patch, class: "space-y-6" do %>
+        <% if @bucket_errors.present? %>
+          <%= render DS::Alert.new(message: planning_bucket_errors(@bucket_errors), variant: :error) %>
+        <% end %>
+
+        <% @buckets.each_with_index do |bucket, index| %>
+          <div class="space-y-3 border-b border-primary pb-4">
+            <%= hidden_field_tag "allocation_buckets[#{index}][id]", bucket.id %>
+            <div class="grid grid-cols-1 @lg:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-sm font-medium text-primary mb-1"><%= t(".bucket_name") %></label>
+                <%= text_field_tag "allocation_buckets[#{index}][name]", bucket.name, class: "form-field__input", placeholder: t(".bucket_name_placeholder"), autocomplete: "off" %>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-primary mb-1"><%= t(".target_percent") %></label>
+                <%= text_field_tag "allocation_buckets[#{index}][target_percent]", bucket.target_percent, class: "form-field__input", inputmode: "decimal", autocomplete: "off" %>
+              </div>
+            </div>
+
+            <fieldset>
+              <legend class="text-sm font-medium text-primary mb-2"><%= t(".map_accounts") %></legend>
+              <%= hidden_field_tag "allocation_buckets[#{index}][account_ids][]", "" %>
+              <div class="grid grid-cols-1 @lg:grid-cols-2 gap-2">
+                <% @allocation.mappable_accounts.each do |account| %>
+                  <label class="flex items-center gap-2 text-sm text-primary">
+                    <%= check_box_tag "allocation_buckets[#{index}][account_ids][]", account.id, bucket.persisted? && bucket.allocation_mappings.any? { |mapping| mapping.account_id == account.id && mapping.security_id.nil? } %>
+                    <%= account.name %>
+                  </label>
+                <% end %>
+              </div>
+            </fieldset>
+
+            <% if @allocation.mappable_holdings.any? %>
+              <fieldset>
+                <legend class="text-sm font-medium text-primary mb-2"><%= t(".map_holdings") %></legend>
+                <%= hidden_field_tag "allocation_buckets[#{index}][holding_keys][]", "" %>
+                <div class="grid grid-cols-1 @lg:grid-cols-2 gap-2">
+                  <% @allocation.mappable_holdings.each do |account, holding| %>
+                    <% key = "#{account.id}:#{holding.security_id}" %>
+                    <label class="flex items-center gap-2 text-sm text-primary">
+                      <%= check_box_tag "allocation_buckets[#{index}][holding_keys][]", key, bucket.persisted? && bucket.allocation_mappings.any? { |mapping| mapping.account_id == account.id && mapping.security_id == holding.security_id } %>
+                      <%= "#{account.name} · #{holding.security.ticker}" %>
+                    </label>
+                  <% end %>
+                </div>
+              </fieldset>
+            <% end %>
+          </div>
+        <% end %>
+
+        <%= render DS::Button.new(text: t(".save"), type: "submit") %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

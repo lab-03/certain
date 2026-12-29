@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -259,6 +259,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
     t.text "user_token"
     t.index ["family_id"], name: "index_akahu_items_on_family_id"
     t.index ["status"], name: "index_akahu_items_on_status"
+  end
+
+  create_table "allocation_buckets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.string "name", null: false
+    t.decimal "target_percent", precision: 7, scale: 4, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id", "position"], name: "index_allocation_buckets_on_family_id_and_position"
+    t.index ["family_id"], name: "index_allocation_buckets_on_family_id"
+    t.check_constraint "\"position\" >= 0", name: "chk_allocation_buckets_position"
+    t.check_constraint "target_percent > 0::numeric AND target_percent <= 100::numeric", name: "chk_allocation_buckets_target_percent"
+  end
+
+  create_table "allocation_mappings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "allocation_bucket_id", null: false
+    t.uuid "account_id", null: false
+    t.uuid "security_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id", "security_id"], name: "idx_allocation_mappings_account_security", unique: true, where: "(security_id IS NOT NULL)"
+    t.index ["account_id"], name: "idx_allocation_mappings_whole_account", unique: true, where: "(security_id IS NULL)"
+    t.index ["account_id"], name: "index_allocation_mappings_on_account_id"
+    t.index ["allocation_bucket_id"], name: "index_allocation_mappings_on_allocation_bucket_id"
+    t.index ["security_id"], name: "index_allocation_mappings_on_security_id"
   end
 
   create_table "api_keys", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -2063,6 +2089,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
     t.index ["page_key"], name: "index_page_cache_entries_on_page_key", unique: true
   end
 
+  create_table "payday_buckets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.string "name", null: false
+    t.decimal "percent", precision: 7, scale: 4, null: false
+    t.integer "position", default: 0, null: false
+    t.uuid "destination_account_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["destination_account_id"], name: "index_payday_buckets_on_destination_account_id"
+    t.index ["family_id", "position"], name: "index_payday_buckets_on_family_id_and_position"
+    t.index ["family_id"], name: "index_payday_buckets_on_family_id"
+    t.check_constraint "\"position\" >= 0", name: "chk_payday_buckets_position"
+    t.check_constraint "percent > 0::numeric AND percent <= 100::numeric", name: "chk_payday_buckets_percent"
+  end
+
+  create_table "payday_checklist_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.uuid "payday_bucket_id", null: false
+    t.string "source_key", null: false
+    t.boolean "completed", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id", "source_key", "payday_bucket_id"], name: "idx_payday_checklist_items_unique_source", unique: true
+    t.index ["family_id"], name: "index_payday_checklist_items_on_family_id"
+    t.index ["payday_bucket_id"], name: "index_payday_checklist_items_on_payday_bucket_id"
+  end
+
   create_table "plaid_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.decimal "available_balance", precision: 19, scale: 4
     t.datetime "created_at", null: false
@@ -3605,6 +3658,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
     t.index ["user_id"], name: "index_weekly_cleanup_runs_on_user_id"
   end
 
+  create_table "windfall_plans", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.decimal "discretionary_percent", precision: 7, scale: 4, default: "20.0", null: false
+    t.decimal "goal_percent", precision: 7, scale: 4, default: "30.0", null: false
+    t.decimal "investments_percent", precision: 7, scale: 4, default: "50.0", null: false
+    t.uuid "goal_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id"], name: "index_windfall_plans_on_family_id", unique: true
+    t.index ["goal_id"], name: "index_windfall_plans_on_goal_id"
+    t.check_constraint "discretionary_percent >= 0::numeric AND discretionary_percent <= 100::numeric", name: "chk_windfall_plans_discretionary"
+    t.check_constraint "goal_percent >= 0::numeric AND goal_percent <= 100::numeric", name: "chk_windfall_plans_goal"
+    t.check_constraint "investments_percent >= 0::numeric AND investments_percent <= 100::numeric", name: "chk_windfall_plans_investments"
+  end
+
   create_table "wise_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "balance_id", null: false
     t.datetime "created_at", null: false
@@ -3657,6 +3725,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
   add_foreign_key "ai_generation_runs", "families", on_delete: :cascade
   add_foreign_key "akahu_accounts", "akahu_items"
   add_foreign_key "akahu_items", "families"
+  add_foreign_key "allocation_buckets", "families", on_delete: :cascade
+  add_foreign_key "allocation_mappings", "accounts", on_delete: :cascade
+  add_foreign_key "allocation_mappings", "allocation_buckets", on_delete: :cascade
+  add_foreign_key "allocation_mappings", "securities", on_delete: :cascade
   add_foreign_key "api_keys", "users"
   add_foreign_key "balances", "accounts", on_delete: :cascade
   add_foreign_key "binance_accounts", "binance_items"
@@ -3775,6 +3847,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
   add_foreign_key "onchain_wallet_accounts", "onchain_wallet_items"
   add_foreign_key "onchain_wallet_items", "families"
   add_foreign_key "page_cache_entries", "families", on_delete: :cascade
+  add_foreign_key "payday_buckets", "accounts", column: "destination_account_id", on_delete: :nullify
+  add_foreign_key "payday_buckets", "families", on_delete: :cascade
+  add_foreign_key "payday_checklist_items", "families", on_delete: :cascade
+  add_foreign_key "payday_checklist_items", "payday_buckets", on_delete: :cascade
   add_foreign_key "plaid_accounts", "plaid_items"
   add_foreign_key "plaid_items", "families"
   add_foreign_key "plaid_items", "users", column: "owner_id", on_delete: :nullify
@@ -3884,6 +3960,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_210000) do
   add_foreign_key "webauthn_credentials", "users"
   add_foreign_key "weekly_cleanup_runs", "families", on_delete: :cascade
   add_foreign_key "weekly_cleanup_runs", "users", on_delete: :cascade
+  add_foreign_key "windfall_plans", "families", on_delete: :cascade
+  add_foreign_key "windfall_plans", "goals", on_delete: :nullify
   add_foreign_key "wise_accounts", "wise_items", on_delete: :cascade
   add_foreign_key "wise_items", "families"
 end
