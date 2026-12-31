@@ -1,6 +1,5 @@
 # Build the Certain image, publish it to GHCR, and roll it out on the VPS.
-# Existing publish.yml still owns multi-arch release images; this workflow
-# only produces the linux/amd64 tags the VPS compose stack pulls.
+# Produces the linux/amd64 tags the VPS compose stack pulls.
 
 name: Deploy Certain
 
@@ -12,7 +11,6 @@ on:
       - '**.md'
       - 'docs/**'
       - 'LICENSE'
-  workflow_dispatch:
 
 concurrency:
   group: deploy-certain
@@ -27,27 +25,8 @@ env:
   HEALTH_URL: https://certain.saddev.tech/up
 
 jobs:
-  require-main:
-    name: Require main
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Fail unless this run is on main
-        env:
-          REF: ${{ github.ref }}
-        run: |
-          set -euo pipefail
-          if [[ "${REF}" != "refs/heads/main" ]]; then
-            echo "Deploy Certain only builds, publishes :latest, and deploys from main." >&2
-            echo "Refusing ${REF}." >&2
-            exit 1
-          fi
-          echo "Ref ${REF} is allowed."
-
   build-and-push:
     name: Build and push image
-    needs: require-main
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -101,7 +80,6 @@ jobs:
   deploy:
     name: Deploy to VPS
     needs: build-and-push
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

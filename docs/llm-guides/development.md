@@ -53,18 +53,13 @@ Inspect autocorrections before committing; keep the diff focused. Record checks
 and any failures accurately. Focused tests help during development but do not
 replace the required full pre-PR suite.
 
-The Ruby CI security job also runs `bundle exec bundler-audit check --update`.
-Unlike Brakeman (application-code analysis), this checks locked gem versions
-against ruby-advisory-db, refreshing the database on each run. Advisory matches
-and database-update failures fail the job. Fix affected dependencies rather than
-adding blanket ignores; a version match still needs application-specific triage.
-
-CI has its own executable definition in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)
-and callers. Its unit and system jobs are separate; CI runs system tests even though
-the local checklist makes them conditional on applicability. Local ERB lint is an
-existing additional requirement. Passing local checks does not replace the
-[contributor requirement](../../CONTRIBUTING.md#making-a-pull-request) for green
-GitHub checks and an up-to-date branch before requesting review.
+GitHub Actions runs the Minitest suite on pull requests
+([`.github/workflows/pr.yml`](../../.github/workflows/pr.yml)) and deploys on
+pushes to `main` ([`.github/workflows/deploy-certain.yml`](../../.github/workflows/deploy-certain.yml)).
+The PR job runs `bin/rails test`; it does not run system tests, linters, or
+security scans. Those remain local pre-PR checks. Passing local checks does not
+replace the [contributor requirement](../../CONTRIBUTING.md#making-a-pull-request)
+for green GitHub checks and an up-to-date branch before requesting review.
 
 ## System tests in a devcontainer
 
