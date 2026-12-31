@@ -52,11 +52,6 @@ To get setup for local development, you have two options:
 
 All PRs should target the `main` branch.
 
-### Automated Security Scanning
+### Continuous integration
 
-Every pull request to the `main` branch automatically runs a Pipelock security scan. This scan analyzes your PR diff for:
-
-- Leaked secrets (API keys, tokens, credentials)
-- Agent security risks (misconfigurations, exposed credentials, missing controls)
-
-The scan runs as part of the CI pipeline and typically completes in ~30 seconds. If security issues are found, the CI check will fail. You don't need to configure anything—the security scanning is automatic and zero-configuration.
+Pull requests run the Minitest suite. Merges to `main` deploy the app.
